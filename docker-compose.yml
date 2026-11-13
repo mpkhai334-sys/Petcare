@@ -1,0 +1,48 @@
+services:
+  app:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: petcare-app
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/var/www
+    environment:
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: petcare
+      DB_USERNAME: root
+      DB_PASSWORD: rootpassword
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - petcare-network
+
+  db:
+    image: mysql:8.0
+    container_name: petcare-db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: petcare
+      MYSQL_ROOT_PASSWORD: rootpassword
+    ports:
+      - "3307:3306" # Port 3307 di luar biar gak tabrakan sama MySQL XAMPP lokal
+    volumes:
+      - petcare-mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-prootpassword"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - petcare-network
+
+volumes:
+  petcare-mysql-data:
+
+networks:
+  petcare-network:
+    driver: bridge
