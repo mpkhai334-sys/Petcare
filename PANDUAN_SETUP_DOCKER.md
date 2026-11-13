@@ -2,6 +2,13 @@
 
 Dokumen ini adalah panduan lengkap langkah demi langkah untuk menjalankan project **PetCare Dashboard** menggunakan **Docker**. Dengan metode ini, Anda **TIDAK PERLU** menginstall PHP, Composer, MySQL, atau XAMPP secara manual di komputer/laptop Anda.
 
+> [!WARNING]
+> ### ⚠️ STATUS PENGERJAAN: FASE 3 (BELUM BISA DIGUNAKAN)
+> Project ini **sedang aktif dikembangkan**:
+> - Baru menyelesaikan **Fase 2** (Database Migration, Models, & Seeder).
+> - Frontend UI (React) dan endpoint fungsional lainnya belum aktif.
+> - Tes keberhasilan instalasi saat ini hanya sampai respon `{"message":"pong"}` pada endpoint `GET /api/ping`.
+
 ---
 
 ## 📌 Prasyarat (Requirements)

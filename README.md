@@ -10,6 +10,14 @@
 
 > **Dashboard manajemen klinik hewan** berbasis web untuk dokter hewan dan admin klinik. Kelola konsultasi, booking, reservasi ruangan, dan rekam medis hewan dalam satu platform.
 
+> [!WARNING]
+> ### ⚠️ PERHATIAN: PROJECT MASIH DALAM TAHAP PENGEMBANGAN (FASE 3)
+> Repository ini **belum siap digunakan secara penuh (not production-ready)**:
+> - Backend saat ini baru menyelesaikan **Fase 2** (Database Migration, Model Relasi, dan Seeder Dummy Data).
+> - **Fase 3 (Autentikasi API / Login-Logout) sedang dikerjakan.**
+> - Endpoint modul (Booking, Rekam Medis, Chat) dan Tampilan Frontend (React) **belum tersedia**.
+> - Saat dijalankan, baru endpoint tes `GET /api/ping` yang dapat merespons.
+
 ---
 
 ## 📋 Daftar Isi
