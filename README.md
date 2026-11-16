@@ -25,6 +25,7 @@
 - [Fitur Utama](#-fitur-utama)
 - [Tech Stack](#-tech-stack)
 - [Struktur Folder](#-struktur-folder)
+- [Laporan Progress UTS Kelompok Ambalogi (PDF & MD)](LAPORAN_PROGRESS_UTS.md)
 - [Panduan Setup Cepat via Docker (Rekomendasi)](PANDUAN_SETUP_DOCKER.md)
 - [Prasyarat Manual](#-prasyarat)
 - [Instalasi Manual](#-instalasi)
