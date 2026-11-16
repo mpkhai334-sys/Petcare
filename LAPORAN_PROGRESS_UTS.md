@@ -105,16 +105,25 @@ Mengembangkan REST API untuk CRUD Master Data (Fase 4), menyusun algoritma detek
 ### 3.2 Anggota: Reza Daffa Prananda (NPM: 011250043)
 
 #### A. Bagian yang Dikerjakan
-Frontend UI Engineering, perancangan antarmuka React, persiapan alur data state TanStack React Query, dan perancangan integrasi modul Booking Janji Temu.
+Frontend UI Engineering, inisialisasi arsitektur React 19 + Vite 8 di folder `frontend/`, perancangan tata letak antarmuka web, dan persiapan integrasi modul Booking.
 
 #### B. Implementasi yang Sudah Dibuat
-Mempelajari spesifikasi API kontrak `/api/v1/auth` yang telah disediakan backend, merancang struktur routing proteksi token di sisi frontend, dan menyusun spesifikasi kebutuhan form booking pasien.
+* Menginisialisasi arsitektur frontend modern menggunakan **Vite** dan **React 19** pada direktori `frontend/`.
+* Mengonfigurasi `vite.config.js`, dependensi `package.json`, aset dasar, styling awal `App.css`, serta template komponen root `App.jsx`.
+* Menyiapkan fondasi antarmuka klien yang siap dihubungkan ke REST API Backend Laravel melalui Axios.
 
-#### C. Kendala dan Penyelesaian
-Penyesuaian skema autentikasi token bearer dari API backend; diselesaikan melalui sinkronisasi dokumen workflow `PETCARE_WORKFLOW.md`.
+#### C. Bukti Pengerjaan & Kontribusi GitHub
+* **Akun Kontributor:** Reza Daffa Prananda (`rezadaffap6@gmail.com`)
+* **Commit Hash:** `ea443ae`
+* **Pesan Commit:** `Add React frontend to Petcare`
+* **Perubahan Kode:** 16 files changed (+1.956 lines)
+* **Status:** Berhasil di-push langsung ke branch `main` repositori resmi.
 
-#### D. Target Berikutnya Menuju UAS
-Menginisialisasi project React Vite (Fase 9), membangun layout sidebar dashboard, dan menyusun halaman form Booking terintegrasi API (Fase 10.2).
+#### D. Kendala dan Penyelesaian
+* *Kendala:* Penyelarasan dependensi node_modules dan vite build tool di lingkungan Windows; diselesaikan melalui konfigurasi `.gitignore` frontend yang tepat sehingga dependensi tidak membebani repositori git.
+
+#### E. Target Berikutnya Menuju UAS
+Mengintegrasikan Tailwind CSS dengan tema palet teal-ungu, membangun layout sidebar dashboard, dan menyusun halaman form Booking terintegrasi API (Fase 10.2).
 
 ---
 
