@@ -172,4 +172,34 @@ class AuthTest extends TestCase
 
         $profileResponse->assertStatus(401);
     }
+
+    public function test_role_middleware_allows_user_with_permitted_role(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $token = $admin->createToken('web')->plainTextToken;
+
+        \Illuminate\Support\Facades\Route::get('/api/v1/test-admin-only', fn () => response()->json(['message' => 'ok']))
+            ->middleware(['auth:sanctum', 'role:admin']);
+
+        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->getJson('/api/v1/test-admin-only');
+
+        $response->assertStatus(200)
+            ->assertJson(['message' => 'ok']);
+    }
+
+    public function test_role_middleware_blocks_user_with_forbidden_role(): void
+    {
+        $doctor = User::factory()->create(['role' => 'doctor', 'is_active' => true]);
+        $token = $doctor->createToken('web')->plainTextToken;
+
+        \Illuminate\Support\Facades\Route::get('/api/v1/test-admin-only', fn () => response()->json(['message' => 'ok']))
+            ->middleware(['auth:sanctum', 'role:admin']);
+
+        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->getJson('/api/v1/test-admin-only');
+
+        $response->assertStatus(403)
+            ->assertJson(['message' => 'Forbidden']);
+    }
 }
