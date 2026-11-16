@@ -20,7 +20,7 @@ class UserResource extends JsonResource
             'email'          => $this->email,
             'role'           => $this->role,
             'specialization' => $this->specialization,
-            'avatar'         => $this->avatar,
+            'avatar'         => $this->avatar ? (str_starts_with($this->avatar, 'http') ? $this->avatar : asset('storage/' . $this->avatar)) : null,
             'is_active'      => (bool) $this->is_active,
             'created_at'     => $this->created_at?->toISOString(),
             'updated_at'     => $this->updated_at?->toISOString(),

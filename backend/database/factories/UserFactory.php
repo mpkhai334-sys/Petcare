@@ -25,12 +25,48 @@ class UserFactory extends Factory
     public function definition(): array
     {
         return [
-            'name' => fake()->name(),
-            'email' => fake()->unique()->safeEmail(),
+            'name'              => fake()->name(),
+            'email'             => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),
-            'password' => static::$password ??= Hash::make('password'),
-            'remember_token' => Str::random(10),
+            'password'          => static::$password ??= Hash::make('password'),
+            'role'              => 'doctor',
+            'specialization'    => null,
+            'avatar'            => null,
+            'is_active'         => true,
+            'remember_token'    => Str::random(10),
         ];
+    }
+
+    /**
+     * Indicate that the user is an admin.
+     */
+    public function admin(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role'           => 'admin',
+            'specialization' => null,
+        ]);
+    }
+
+    /**
+     * Indicate that the user is a doctor.
+     */
+    public function doctor(?string $specialization = null): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role'           => 'doctor',
+            'specialization' => $specialization ?? fake()->randomElement(['Bedah Hewan', 'Dermatologi Hewan', 'Gigi & Mulut Hewan']),
+        ]);
+    }
+
+    /**
+     * Indicate that the user is inactive.
+     */
+    public function inactive(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'is_active' => false,
+        ]);
     }
 
     /**

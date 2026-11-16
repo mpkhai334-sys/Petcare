@@ -202,4 +202,36 @@ class AuthTest extends TestCase
         $response->assertStatus(403)
             ->assertJson(['message' => 'Forbidden']);
     }
+
+    public function test_user_can_login_with_case_insensitive_email(): void
+    {
+        User::factory()->create([
+            'email'     => 'andi@petcare.id',
+            'password'  => Hash::make('password'),
+            'is_active' => true,
+        ]);
+
+        $response = $this->postJson('/api/v1/auth/login', [
+            'email'    => '  ANDI@PETCARE.ID  ',
+            'password' => 'password',
+        ]);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'user' => [
+                    'email' => 'andi@petcare.id',
+                ],
+            ]);
+    }
+
+    public function test_role_middleware_returns_401_if_request_has_no_authenticated_user(): void
+    {
+        \Illuminate\Support\Facades\Route::get('/api/v1/test-direct-role', fn () => response()->json(['message' => 'ok']))
+            ->middleware('role:admin');
+
+        $response = $this->getJson('/api/v1/test-direct-role');
+
+        $response->assertStatus(401)
+            ->assertJson(['message' => 'Unauthenticated.']);
+    }
 }
