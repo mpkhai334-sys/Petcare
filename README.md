@@ -224,7 +224,7 @@ Base URL: `/api/v1`
 - [x] Fase 0 — Persiapan Environment
 - [x] Fase 1 — Setup Backend Laravel (Sanctum, CORS, Middleware)
 - [x] Fase 2 — Migration, Model & Relasi, Seeder
-- [ ] Fase 3 — Autentikasi (Login/Logout/Me)
+- [x] Fase 3 — Autentikasi (Login/Logout/Me)
 - [ ] Fase 4 — CRUD Master Data
 - [ ] Fase 5 — Modul Booking
 - [ ] Fase 6 — Modul Reservasi Ruangan
