@@ -1,0 +1,240 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Reservation\CheckAvailabilityRequest;
+use App\Http\Requests\Reservation\StoreReservationRequest;
+use App\Http\Requests\Reservation\UpdateReservationRequest;
+use App\Http\Requests\Reservation\UpdateReservationStatusRequest;
+use App\Http\Resources\ReservationResource;
+use App\Http\Resources\RoomResource;
+use App\Models\Reservation;
+use App\Models\Room;
+use App\Services\ReservationService;
+use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Throwable;
+
+class ReservationController extends Controller
+{
+    private const RELATIONS = [
+        'room',
+        'booking.pet',
+        'booking.owner',
+        'booking.doctor',
+        'booking.service',
+    ];
+
+    public function __construct(
+        private readonly ReservationService $reservationService,
+    ) {
+    }
+
+    public function index(Request $request): AnonymousResourceCollection
+    {
+        $perPage = min(max((int) $request->integer('per_page', 15), 1), 100);
+        $query = Reservation::query()->with(self::RELATIONS);
+
+        if ($request->filled('room_id') && is_numeric($request->query('room_id'))) {
+            $query->where('room_id', $request->integer('room_id'));
+        }
+
+        if ($request->filled('booking_id') && is_numeric($request->query('booking_id'))) {
+            $query->where('booking_id', $request->integer('booking_id'));
+        }
+
+        if (is_string($request->query('status')) && $request->query('status') !== '') {
+            $query->where('status', $request->query('status'));
+        }
+
+        $hasChronologicalFilter = false;
+
+        if (($date = $this->parseDateParam($request->query('date'))) !== null) {
+            $hasChronologicalFilter = true;
+            $query->where('start_at', '<=', $date->copy()->endOfDay()->format('Y-m-d H:i:s'))
+                ->where('end_at', '>=', $date->copy()->startOfDay()->format('Y-m-d H:i:s'));
+        }
+
+        if (($startFrom = $this->parseDateTimeParam($request->query('start_from'), false)) !== null) {
+            $hasChronologicalFilter = true;
+            $query->where('start_at', '>=', $startFrom->format('Y-m-d H:i:s'));
+        }
+
+        if (($endTo = $this->parseDateTimeParam($request->query('end_to'), true)) !== null) {
+            $query->where('end_at', '<=', $endTo->format('Y-m-d H:i:s'));
+        }
+
+        if (is_string($request->query('search')) && ($search = trim($request->query('search'))) !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('notes', 'like', "%{$search}%")
+                    ->orWhereHas('room', fn ($r) => $r->where('name', 'like', "%{$search}%"))
+                    ->orWhereHas('booking', function ($b) use ($search) {
+                        $b->where('code', 'like', "%{$search}%")
+                            ->orWhereHas('pet', fn ($p) => $p->where('name', 'like', "%{$search}%"));
+                    });
+            });
+        }
+
+        $hasChronologicalFilter ? $query->orderBy('start_at') : $query->latest('start_at');
+
+        return ReservationResource::collection($query->paginate($perPage));
+    }
+
+    public function availability(CheckAvailabilityRequest $request): JsonResponse
+    {
+        $validated = $request->validated();
+
+        if (! empty($validated['date']) && empty($validated['start_at']) && empty($validated['end_at'])) {
+            $day = Carbon::createFromFormat('Y-m-d', $validated['date']);
+            $dayStart = $day->copy()->startOfDay()->format('Y-m-d H:i:s');
+            $dayEnd = $day->copy()->endOfDay()->format('Y-m-d H:i:s');
+
+            $rooms = Room::query()
+                ->where('is_active', true)
+                ->when(! empty($validated['room_id']), fn ($q) => $q->where('id', (int) $validated['room_id']))
+                ->with([
+                    'reservations' => fn ($q) => $q
+                        ->whereIn('status', ['reserved', 'in_use'])
+                        ->where('start_at', '<=', $dayEnd)
+                        ->where('end_at', '>=', $dayStart)
+                        ->with(['booking.pet', 'booking.owner', 'booking.doctor', 'booking.service'])
+                        ->orderBy('start_at'),
+                ])
+                ->orderBy('name')
+                ->get();
+
+            $timeline = $rooms->map(fn (Room $room) => [
+                'room'  => new RoomResource($room),
+                'slots' => ReservationResource::collection($room->reservations),
+            ])->values();
+
+            return response()->json([
+                'date' => $validated['date'],
+                'data' => $timeline,
+            ]);
+        }
+
+        $room = Room::findOrFail($validated['room_id']);
+        $startAt = Carbon::parse($validated['start_at']);
+        $endAt = Carbon::parse($validated['end_at']);
+        $excludeId = isset($validated['exclude_id']) ? (int) $validated['exclude_id'] : null;
+
+        if (! $room->is_active) {
+            return response()->json([
+                'available' => false,
+                'reason'    => 'Ruangan sedang tidak aktif.',
+                'room'      => new RoomResource($room),
+                'conflicts' => [],
+            ]);
+        }
+
+        $conflicts = $this->reservationService->findConflicts($room->id, $startAt, $endAt, $excludeId);
+        $conflicts->load(['booking.pet', 'booking.doctor', 'booking.service']);
+        $available = $conflicts->isEmpty();
+
+        return response()->json([
+            'available' => $available,
+            'reason'    => $available ? null : 'Ruangan sudah direservasi pada rentang waktu tersebut.',
+            'room'      => new RoomResource($room),
+            'conflicts' => ReservationResource::collection($conflicts),
+        ]);
+    }
+
+    public function store(StoreReservationRequest $request): JsonResponse
+    {
+        $reservation = $this->reservationService->create($request->validated(), $request->user());
+        $reservation->load(self::RELATIONS);
+
+        return response()->json([
+            'message' => 'Reservasi ruangan berhasil ditambahkan.',
+            'data'    => new ReservationResource($reservation),
+        ], 201);
+    }
+
+    public function show(Reservation $reservation): JsonResponse
+    {
+        $reservation->load(self::RELATIONS);
+
+        return response()->json([
+            'data' => new ReservationResource($reservation),
+        ]);
+    }
+
+    public function update(UpdateReservationRequest $request, Reservation $reservation): JsonResponse
+    {
+        $updated = $this->reservationService->update($reservation, $request->validated(), $request->user());
+        $updated->load(self::RELATIONS);
+
+        return response()->json([
+            'message' => 'Reservasi ruangan berhasil diperbarui.',
+            'data'    => new ReservationResource($updated),
+        ]);
+    }
+
+    public function updateStatus(UpdateReservationStatusRequest $request, Reservation $reservation): JsonResponse
+    {
+        $updated = $this->reservationService->transitionStatus(
+            $reservation,
+            $request->validated('status'),
+            $request->user(),
+        );
+        $updated->load(self::RELATIONS);
+
+        return response()->json([
+            'message' => 'Status reservasi ruangan berhasil diperbarui.',
+            'data'    => new ReservationResource($updated),
+        ]);
+    }
+
+    public function destroy(Reservation $reservation): JsonResponse
+    {
+        if (in_array($reservation->status, ['in_use', 'finished'], true)) {
+            return response()->json([
+                'message' => 'Reservasi yang sedang berlangsung atau sudah selesai tidak dapat dihapus.',
+            ], 409);
+        }
+
+        $reservation->delete();
+
+        return response()->json([
+            'message' => 'Reservasi ruangan berhasil dihapus.',
+        ]);
+    }
+
+    private function parseDateParam(mixed $value): ?Carbon
+    {
+        if (! is_string($value) || trim($value) === '') {
+            return null;
+        }
+
+        try {
+            $parsed = Carbon::createFromFormat('Y-m-d', trim($value));
+
+            return $parsed !== false ? $parsed : null;
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    private function parseDateTimeParam(mixed $value, bool $endOfDayIfDateOnly): ?Carbon
+    {
+        if (! is_string($value) || ($trimmed = trim($value)) === '') {
+            return null;
+        }
+
+        try {
+            $parsed = Carbon::parse($trimmed);
+
+            if ($endOfDayIfDateOnly && preg_match('/^\d{4}-\d{2}-\d{2}$/', $trimmed) === 1) {
+                return $parsed->endOfDay();
+            }
+
+            return $parsed;
+        } catch (Throwable) {
+            return null;
+        }
+    }
+}

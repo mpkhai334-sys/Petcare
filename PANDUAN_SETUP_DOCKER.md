@@ -3,10 +3,10 @@
 Dokumen ini adalah panduan lengkap langkah demi langkah untuk menjalankan project **PetCare Dashboard** menggunakan **Docker**. Dengan metode ini, Anda **TIDAK PERLU** menginstall PHP, Composer, MySQL, atau XAMPP secara manual di komputer/laptop Anda.
 
 > [!WARNING]
-> ### ⚠️ STATUS PENGERJAAN: FASE 4 SELESAI (DALAM PENGEMBANGAN)
+> ### ⚠️ STATUS PENGERJAAN: FASE 6 & 6B SELESAI (DALAM PENGEMBANGAN)
 > Project ini **sedang aktif dikembangkan**:
-> - Backend telah menyelesaikan **Fase 0–4**: Setup Laravel & Sanctum, Database Migration/Models/Seeder, **Autentikasi API** (`/api/v1/auth/*`), dan **CRUD Master Data** (`/owners`, `/pets`, `/services`, `/rooms`, `/users`, `/doctors`).
-> - Modul transaksi (**Fase 5–8**: Booking, Reservasi Ruangan, Rekam Medis, Dashboard, Chat Realtime) dan integrasi UI penuh di `frontend/` (baru tersedia scaffold awal React 19 + Vite 8) **masih dalam pengembangan**.
+> - Backend telah menyelesaikan **Fase 0–4, Fase 6, dan Fase 6B**: Autentikasi API (`/api/v1/auth/*`), **CRUD Master Data** (`/owners`, `/pets`, `/services`, `/rooms`, `/users`, `/doctors`), **Reservasi Ruangan** (`/reservations`, `/reservations/availability`), dan **Rekam Medis / EMR** (`/medical-records`, `/pets/{id}/medical-records`).
+> - **Fase 5 (Modul Booking)**, **Fase 7–8 (Dashboard & Chat Realtime)**, serta integrasi UI penuh di `frontend/` (baru tersedia scaffold awal React 19 + Vite 8) **masih dalam pengembangan**.
 
 ---
 

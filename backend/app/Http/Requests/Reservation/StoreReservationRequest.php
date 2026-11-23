@@ -1,0 +1,48 @@
+<?php
+
+namespace App\Http\Requests\Reservation;
+
+use Illuminate\Foundation\Http\FormRequest;
+
+class StoreReservationRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    /**
+     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     */
+    public function rules(): array
+    {
+        return [
+            'room_id'    => ['required', 'integer', 'exists:rooms,id'],
+            'booking_id' => ['nullable', 'integer', 'exists:bookings,id'],
+            'start_at'   => ['required', 'date'],
+            'end_at'     => ['required', 'date', 'after:start_at'],
+            'notes'      => ['nullable', 'string', 'max:2000'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'room_id.required'   => 'Ruangan wajib dipilih.',
+            'room_id.integer'    => 'ID ruangan tidak valid.',
+            'room_id.exists'     => 'Data ruangan tidak ditemukan.',
+            'booking_id.integer' => 'ID booking tidak valid.',
+            'booking_id.exists'  => 'Data booking tidak ditemukan.',
+            'start_at.required'  => 'Waktu mulai reservasi wajib diisi.',
+            'start_at.date'      => 'Format waktu mulai tidak valid.',
+            'end_at.required'    => 'Waktu selesai reservasi wajib diisi.',
+            'end_at.date'        => 'Format waktu selesai tidak valid.',
+            'end_at.after'       => 'Waktu selesai harus lebih besar dari waktu mulai.',
+            'notes.string'       => 'Catatan harus berupa teks.',
+            'notes.max'          => 'Catatan maksimal 2000 karakter.',
+        ];
+    }
+}

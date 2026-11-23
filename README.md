@@ -11,14 +11,15 @@
 > **Dashboard manajemen klinik hewan** berbasis web untuk dokter hewan dan admin klinik. Kelola konsultasi, booking, reservasi ruangan, dan rekam medis hewan dalam satu platform.
 
 > [!NOTE]
-> ### 🐾 STATUS PENGEMBANGAN: FASE 0–5 TUNTAS (TESTED & VERIFIED)
+> ### 🐾 STATUS PENGEMBANGAN: FASE 0–6B TUNTAS
 > Repository ini dalam tahap pengembangan aktif:
 > - **Fase 0–2:** Setup Infrastruktur, Database Migration 13 tabel, Model Relasi, dan Seeder Dummy Data.
 > - **Fase 3:** Autentikasi API Sanctum (`login`, `logout`, `me`) & Proteksi Brute-Force + Inactive User.
 > - **Fase 4:** CRUD Master Data lengkap (`owners`, `pets`, `services`, `rooms`, `users`, `doctors`) & Role RBAC.
 > - **Fase 5:** Modul Transaksi Booking Janji Temu & Algoritma Pencegahan Bentrok Jadwal Dokter.
-> - **Fase 6–8:** Modul Reservasi Ruangan, Rekam Medis (EMR), Dashboard Statistik, dan Chat Realtime WebSocket.
-> - **Frontend (React 19 + Vite):** Scaffold awal siap diintegrasikan pada Fase 9–10.
+> - **Fase 6 & 6B:** Modul Reservasi Ruangan (`/reservations`) serta Riwayat & Rekam Medis / EMR (`/medical-records`).
+> - **Fase 7–8 (Dalam Rencana):** Endpoint Dashboard Statistik dan Chat Realtime WebSocket.
+> - **Frontend (React 19 + Vite 8):** Scaffold awal siap diintegrasikan pada Fase 9–10.
 
 ---
 
@@ -76,11 +77,12 @@ petcare/
 ├── backend/                 # Laravel 13 (API)
 │   ├── app/
 │   │   ├── Http/
-│   │   │   ├── Controllers/Api/   # Auth, Owner, Pet, Service, Room, User
+│   │   │   ├── Controllers/Api/   # Auth, Owner, Pet, Service, Room, User, Reservation, MedicalRecord
 │   │   │   ├── Middleware/        # RoleMiddleware, EnsureUserIsActive
-│   │   │   ├── Requests/          # Auth, Owner, Pet, Room, Service, User
-│   │   │   └── Resources/         # User, Owner, Pet, Service, Room
+│   │   │   ├── Requests/          # Auth, Owner, Pet, Room, Service, User, Reservation, MedicalRecord
+│   │   │   └── Resources/         # User, Owner, Pet, Service, Room, Reservation, MedicalRecord
 │   │   ├── Models/                # 10 Eloquent models
+│   │   ├── Services/              # ReservationService, MedicalRecordService
 │   │   └── Providers/
 │   ├── database/
 │   │   ├── migrations/            # 13 tabel relasional
@@ -90,7 +92,7 @@ petcare/
 │   │   ├── api.php
 │   │   ├── console.php
 │   │   └── web.php
-│   └── tests/Feature/             # AuthTest & MasterData/*
+│   └── tests/Feature/             # AuthTest, MasterData/*, Reservation/*, MedicalRecord/*
 ├── frontend/                # React 19 + Vite 8 (scaffold awal)
 │   └── src/
 ├── docs/                    # Laporan PDF & screenshots
@@ -223,9 +225,12 @@ Base URL: `/api/v1`
 | GET | `/dashboard/schedule` | Auth *(Fase 7)* | Jadwal staf |
 | CRUD | `/bookings` | Auth *(Fase 5)* | Kelola booking |
 | PATCH | `/bookings/{id}/status` | Auth *(Fase 5)* | Ubah status booking |
-| CRUD | `/reservations` | Auth *(Fase 6)* | Kelola reservasi ruangan |
-| GET | `/medical-records` | Auth *(Fase 6B)* | Riwayat rekam medis |
-| POST | `/medical-records` | Doctor *(Fase 6B)* | Buat rekam medis |
+| GET, POST, PUT/PATCH | `/reservations`, `/reservations/{id}` | Admin & Doctor | Kelola reservasi ruangan & deteksi bentrok slot |
+| GET | `/reservations/availability` | Admin & Doctor | Cek slot ruangan / timeline harian (`?date=`) |
+| PATCH | `/reservations/{id}/status` | Admin & Doctor | Transisi status reservasi (`reserved` → `in_use` → `finished` / `cancelled`) |
+| DELETE | `/reservations/{id}` | Admin | Hapus reservasi (`409` jika `in_use`/`finished`) |
+| GET | `/medical-records`, `/medical-records/{id}`, `/pets/{id}/medical-records` | Admin & Doctor | Riwayat & detail rekam medis pasien |
+| POST, PUT/PATCH | `/medical-records`, `/medical-records/{id}` | Doctor | Buat & perbarui rekam medis (EMR + upload lampiran + sync berat) |
 
 ---
 
@@ -248,8 +253,8 @@ Base URL: `/api/v1`
 - [x] Fase 3 — Autentikasi (Login/Logout/Me)
 - [x] Fase 4 — CRUD Master Data
 - [x] Fase 5 — Modul Booking & Deteksi Bentrok Jadwal
-- [ ] Fase 6 — Modul Reservasi Ruangan
-- [ ] Fase 6B — Riwayat & Rekam Medis
+- [x] Fase 6 — Modul Reservasi Ruangan
+- [x] Fase 6B — Riwayat & Rekam Medis
 - [ ] Fase 7 — Endpoint Dashboard
 - [ ] Fase 8 — Chat Realtime (Reverb)
 - [ ] Fase 9 — Setup Frontend React

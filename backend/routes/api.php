@@ -2,8 +2,10 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BookingController;
+use App\Http\Controllers\Api\MedicalRecordController;
 use App\Http\Controllers\Api\OwnerController;
 use App\Http\Controllers\Api\PetController;
+use App\Http\Controllers\Api\ReservationController;
 use App\Http\Controllers\Api\RoomController;
 use App\Http\Controllers\Api\ServiceController;
 use App\Http\Controllers\Api\UserController;
@@ -37,12 +39,30 @@ Route::prefix('v1')->group(function () {
                 // Booking Module (Fase 5)
                 Route::apiResource('bookings', BookingController::class)->except(['update']);
                 Route::patch('bookings/{booking}/status', [BookingController::class, 'updateStatus']);
+
+                // Fase 6: Room Reservations (Admin & Doctor)
+                Route::get('reservations/availability', [ReservationController::class, 'availability']);
+                Route::apiResource('reservations', ReservationController::class)->except(['destroy']);
+                Route::patch('reservations/{reservation}/status', [ReservationController::class, 'updateStatus']);
+
+                // Fase 6B: Medical Records read/history (Admin & Doctor)
+                Route::get('medical-records', [MedicalRecordController::class, 'index']);
+                Route::get('medical-records/{medicalRecord}', [MedicalRecordController::class, 'show']);
+                Route::get('pets/{pet}/medical-records', [MedicalRecordController::class, 'byPet']);
             });
 
-            // Admin-only Master Data access
+            // Doctor-only Medical Records write access (Fase 6B)
+            Route::middleware('role:doctor')->group(function () {
+                Route::post('medical-records', [MedicalRecordController::class, 'store']);
+                Route::put('medical-records/{medicalRecord}', [MedicalRecordController::class, 'update']);
+                Route::patch('medical-records/{medicalRecord}', [MedicalRecordController::class, 'update']);
+            });
+
+            // Admin-only Master Data & Reservations delete access
             Route::middleware('role:admin')->group(function () {
                 Route::delete('owners/{owner}', [OwnerController::class, 'destroy']);
                 Route::delete('pets/{pet}', [PetController::class, 'destroy']);
+                Route::delete('reservations/{reservation}', [ReservationController::class, 'destroy']);
 
                 Route::apiResource('services', ServiceController::class)->only(['store', 'update', 'destroy']);
                 Route::apiResource('rooms', RoomController::class)->only(['store', 'update', 'destroy']);

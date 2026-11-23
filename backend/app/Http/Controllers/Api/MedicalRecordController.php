@@ -1,0 +1,152 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\MedicalRecord\StoreMedicalRecordRequest;
+use App\Http\Requests\MedicalRecord\UpdateMedicalRecordRequest;
+use App\Http\Resources\MedicalRecordResource;
+use App\Models\MedicalRecord;
+use App\Models\Pet;
+use App\Services\MedicalRecordService;
+use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Throwable;
+
+class MedicalRecordController extends Controller
+{
+    private const RELATIONS = ['pet.owner', 'doctor', 'booking.service'];
+
+    public function __construct(
+        private readonly MedicalRecordService $medicalRecordService,
+    ) {
+    }
+
+    public function index(Request $request): AnonymousResourceCollection
+    {
+        $perPage = min(max((int) $request->integer('per_page', 15), 1), 100);
+        $query = MedicalRecord::query()->with(self::RELATIONS);
+
+        if ($request->filled('pet_id') && is_numeric($request->query('pet_id'))) {
+            $query->where('pet_id', $request->integer('pet_id'));
+        }
+
+        if ($request->filled('owner_id') && is_numeric($request->query('owner_id'))) {
+            $ownerId = $request->integer('owner_id');
+            $query->whereHas('pet', fn ($q) => $q->where('owner_id', $ownerId));
+        }
+
+        if ($request->filled('doctor_id') && is_numeric($request->query('doctor_id'))) {
+            $query->where('doctor_id', $request->integer('doctor_id'));
+        }
+
+        if ($request->filled('booking_id') && is_numeric($request->query('booking_id'))) {
+            $query->where('booking_id', $request->integer('booking_id'));
+        }
+
+        if (($dateFrom = $this->parseDateTimeParam($request->query('date_from'), false)) !== null) {
+            $query->where('created_at', '>=', $dateFrom->format('Y-m-d H:i:s'));
+        }
+
+        if (($dateTo = $this->parseDateTimeParam($request->query('date_to'), true)) !== null) {
+            $query->where('created_at', '<=', $dateTo->format('Y-m-d H:i:s'));
+        }
+
+        if ($request->has('has_follow_up') && $request->query('has_follow_up') !== '') {
+            $request->boolean('has_follow_up')
+                ? $query->whereNotNull('follow_up_date')
+                : $query->whereNull('follow_up_date');
+        }
+
+        if (is_string($request->query('search')) && ($search = trim($request->query('search'))) !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('diagnosis', 'like', "%{$search}%")
+                    ->orWhere('treatment', 'like', "%{$search}%")
+                    ->orWhere('prescription', 'like', "%{$search}%")
+                    ->orWhereHas('pet', fn ($p) => $p->where('name', 'like', "%{$search}%"))
+                    ->orWhereHas('booking', fn ($b) => $b->where('code', 'like', "%{$search}%"))
+                    ->orWhereHas('doctor', fn ($d) => $d->where('name', 'like', "%{$search}%"));
+            });
+        }
+
+        return MedicalRecordResource::collection($query->latest('id')->paginate($perPage));
+    }
+
+    public function byPet(Request $request, Pet $pet): AnonymousResourceCollection
+    {
+        $perPage = min(max((int) $request->integer('per_page', 15), 1), 100);
+        $records = $pet->medicalRecords()
+            ->with(['doctor', 'booking.service'])
+            ->latest('id')
+            ->paginate($perPage);
+
+        return MedicalRecordResource::collection($records);
+    }
+
+    public function show(MedicalRecord $medicalRecord): JsonResponse
+    {
+        $medicalRecord->load(self::RELATIONS);
+
+        return response()->json([
+            'data' => new MedicalRecordResource($medicalRecord),
+        ]);
+    }
+
+    public function store(StoreMedicalRecordRequest $request): JsonResponse
+    {
+        $uploadedFiles = $request->file('attachment_files', []);
+        $files = is_array($uploadedFiles) ? $uploadedFiles : [$uploadedFiles];
+
+        $record = $this->medicalRecordService->create(
+            $request->validated(),
+            $request->user(),
+            $files,
+        );
+        $record->load(self::RELATIONS);
+
+        return response()->json([
+            'message' => 'Rekam medis berhasil disimpan.',
+            'data'    => new MedicalRecordResource($record),
+        ], 201);
+    }
+
+    public function update(UpdateMedicalRecordRequest $request, MedicalRecord $medicalRecord): JsonResponse
+    {
+        $uploadedFiles = $request->file('attachment_files', []);
+        $files = is_array($uploadedFiles) ? $uploadedFiles : [$uploadedFiles];
+
+        $record = $this->medicalRecordService->update(
+            $medicalRecord,
+            $request->validated(),
+            $request->user(),
+            $files,
+        );
+        $record->load(self::RELATIONS);
+
+        return response()->json([
+            'message' => 'Rekam medis berhasil diperbarui.',
+            'data'    => new MedicalRecordResource($record),
+        ]);
+    }
+
+    private function parseDateTimeParam(mixed $value, bool $endOfDayIfDateOnly): ?Carbon
+    {
+        if (! is_string($value) || ($trimmed = trim($value)) === '') {
+            return null;
+        }
+
+        try {
+            $parsed = Carbon::parse($trimmed);
+
+            if ($endOfDayIfDateOnly && preg_match('/^\d{4}-\d{2}-\d{2}$/', $trimmed) === 1) {
+                return $parsed->endOfDay();
+            }
+
+            return $parsed;
+        } catch (Throwable) {
+            return null;
+        }
+    }
+}
