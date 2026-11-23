@@ -65,6 +65,7 @@ class BookingService
 
         $lastBooking = Booking::where('code', 'like', $prefix . '%')
             ->orderByDesc('code')
+            ->lockForUpdate()
             ->first();
 
         $sequence = 1;
@@ -78,34 +79,58 @@ class BookingService
     /**
      * Create a new booking with conflict detection and automated data mapping.
      *
-     * @param array<string, mixed> $data
-     * @throws ValidationException
+     * @param  array<string, mixed>  $data
+     *
+     * @throws ValidationException|AuthorizationException
      */
-    public function createBooking(array $data, int $userId): Booking
+    public function createBooking(array $data, int|User $actor): Booking
     {
+        $user = $actor instanceof User ? $actor : User::findOrFail($actor);
+
+        if ($user->isDoctor() && (int) $data['doctor_id'] !== (int) $user->id) {
+            throw new AuthorizationException('Dokter hanya dapat membuat booking untuk jadwalnya sendiri.');
+        }
+
         $pet = Pet::findOrFail($data['pet_id']);
         $service = Service::findOrFail($data['service_id']);
-        $doctor = User::where('id', $data['doctor_id'])
-            ->where('role', 'doctor')
-            ->where('is_active', true)
-            ->first();
 
-        if (! $doctor) {
+        if (! $service->is_active) {
             throw ValidationException::withMessages([
-                'doctor_id' => ['Dokter yang dipilih tidak valid atau sedang tidak aktif.'],
+                'service_id' => ['Layanan yang dipilih sedang tidak aktif.'],
             ]);
         }
 
-        $formattedStartTime = Carbon::createFromTimeString($data['start_time'])->format('H:i:s');
-        $endTime = $this->calculateEndTime($formattedStartTime, (int) $service->duration_minutes);
+        $startCarbon = Carbon::createFromTimeString($data['start_time']);
+        $endCarbon = $startCarbon->copy()->addMinutes((int) $service->duration_minutes);
 
-        if ($this->hasDoctorConflict($doctor->id, $data['booking_date'], $formattedStartTime, $endTime)) {
+        if (! $endCarbon->isSameDay($startCarbon)) {
             throw ValidationException::withMessages([
-                'start_time' => ['Dokter sudah memiliki jadwal pemeriksaan di jam tersebut. Silakan pilih jam lain.'],
+                'start_time' => ['Waktu selesai pemeriksaan tidak boleh melewati tengah malam pada hari yang sama.'],
             ]);
         }
 
-        return DB::transaction(function () use ($data, $pet, $service, $doctor, $formattedStartTime, $endTime, $userId) {
+        $formattedStartTime = $startCarbon->format('H:i:s');
+        $endTime = $endCarbon->format('H:i:s');
+
+        return DB::transaction(function () use ($data, $pet, $service, $formattedStartTime, $endTime, $user): Booking {
+            $doctor = User::whereKey($data['doctor_id'])
+                ->where('role', 'doctor')
+                ->where('is_active', true)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $doctor) {
+                throw ValidationException::withMessages([
+                    'doctor_id' => ['Dokter yang dipilih tidak valid atau sedang tidak aktif.'],
+                ]);
+            }
+
+            if ($this->hasDoctorConflict($doctor->id, $data['booking_date'], $formattedStartTime, $endTime)) {
+                throw ValidationException::withMessages([
+                    'start_time' => ['Dokter sudah memiliki jadwal pemeriksaan di jam tersebut. Silakan pilih jam lain.'],
+                ]);
+            }
+
             $code = $this->generateBookingCode($data['booking_date']);
 
             return Booking::create([
@@ -120,43 +145,57 @@ class BookingService
                 'status'       => 'pending',
                 'complaint'    => $data['complaint'] ?? null,
                 'notes'        => $data['notes'] ?? null,
-                'created_by'   => $userId,
+                'created_by'   => $user->id,
             ]);
         });
     }
 
     /**
-     * Update booking status with strict state machine verification and RBAC.
+     * Update booking status with strict state machine verification, RBAC, and room reservation sync.
      *
      * @throws ValidationException|AuthorizationException
      */
     public function updateStatus(Booking $booking, string $newStatus, User $user, ?string $notes = null): Booking
     {
-        $current = $booking->status;
+        return DB::transaction(function () use ($booking, $newStatus, $user, $notes): Booking {
+            $lockedBooking = Booking::whereKey($booking->id)->lockForUpdate()->firstOrFail();
+            $current = $lockedBooking->status;
 
-        // Check if transition is legal
-        if (! in_array($newStatus, self::ALLOWED_TRANSITIONS[$current] ?? [], true)) {
-            throw ValidationException::withMessages([
-                'status' => ["Transisi status dari '{$current}' ke '{$newStatus}' tidak diperbolehkan."],
-            ]);
-        }
+            // Check if transition is legal
+            if (! in_array($newStatus, self::ALLOWED_TRANSITIONS[$current] ?? [], true)) {
+                throw ValidationException::withMessages([
+                    'status' => ["Transisi status dari '{$current}' ke '{$newStatus}' tidak diperbolehkan."],
+                ]);
+            }
 
-        // RBAC: Doctors can only touch their own bookings
-        if ($user->isDoctor() && (int) $booking->doctor_id !== (int) $user->id) {
-            throw new AuthorizationException('Dokter hanya dapat memperbarui status janji temu miliknya sendiri.');
-        }
+            // RBAC: Doctors can only touch their own bookings
+            if ($user->isDoctor() && (int) $lockedBooking->doctor_id !== (int) $user->id) {
+                throw new AuthorizationException('Dokter hanya dapat memperbarui status janji temu miliknya sendiri.');
+            }
 
-        // RBAC: Only doctor can complete the examination (mark as done)
-        if ($newStatus === 'done' && ! $user->isDoctor()) {
-            throw new AuthorizationException('Hanya dokter yang dapat menyelesaikan pemeriksaan dan mengubah status ke selesai.');
-        }
+            // RBAC: Only doctor can complete the examination (mark as done)
+            if ($newStatus === 'done' && ! $user->isDoctor()) {
+                throw new AuthorizationException('Hanya dokter yang dapat menyelesaikan pemeriksaan dan mengubah status ke selesai.');
+            }
 
-        $booking->status = $newStatus;
-        if ($notes !== null) {
-            $booking->notes = $notes;
-        }
-        $booking->save();
+            $lockedBooking->status = $newStatus;
+            if ($notes !== null) {
+                $lockedBooking->notes = $notes;
+            }
+            $lockedBooking->save();
 
-        return $booking;
+            // Keep linked room reservation synchronized with terminal booking status
+            if ($newStatus === 'cancelled') {
+                $lockedBooking->reservation()
+                    ->where('status', 'reserved')
+                    ->update(['status' => 'cancelled']);
+            } elseif ($newStatus === 'done') {
+                $lockedBooking->reservation()
+                    ->whereIn('status', ['reserved', 'in_use'])
+                    ->update(['status' => 'finished']);
+            }
+
+            return $lockedBooking->fresh();
+        });
     }
 }

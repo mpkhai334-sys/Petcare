@@ -31,4 +31,4 @@ Aplikasi berjalan secara default di `http://localhost:5173` (sudah diizinkan di 
 ## Target Backend API
 
 - Base URL lokal: `http://localhost:8000/api/v1`
-- Endpoint aktif saat ini: Autentikasi (`/auth/login`, `/auth/logout`, `/auth/me`) dan Master Data (`/owners`, `/pets`, `/services`, `/rooms`, `/doctors`, `/users`).
+- Endpoint aktif saat ini: Autentikasi (`/auth/login`, `/auth/logout`, `/auth/me`), Master Data (`/owners`, `/pets`, `/services`, `/rooms`, `/doctors`, `/users`), Booking (`/bookings`, `/bookings/{id}/status`), Reservasi Ruangan (`/reservations`, `/reservations/availability`, `/reservations/{id}/status`), dan Rekam Medis (`/medical-records`, `/pets/{id}/medical-records`).

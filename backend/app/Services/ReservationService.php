@@ -195,7 +195,7 @@ class ReservationService
             return;
         }
 
-        $booking = Booking::findOrFail($bookingId);
+        $booking = Booking::whereKey($bookingId)->lockForUpdate()->firstOrFail();
 
         if ($actor->role === 'doctor' && (int) $booking->doctor_id !== (int) $actor->id) {
             throw new AuthorizationException($forbiddenMessage);

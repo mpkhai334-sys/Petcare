@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\Booking;
 use App\Models\Owner;
 use App\Models\Pet;
+use App\Models\Reservation;
+use App\Models\Room;
 use App\Models\Service;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -374,5 +376,156 @@ class BookingTest extends TestCase
 
         $response->assertStatus(200);
         $this->assertEquals('cancelled', $booking->fresh()->status);
+    }
+
+    public function test_booking_creation_rejects_inactive_service(): void
+    {
+        $inactiveService = Service::factory()->inactive()->create(['duration_minutes' => 30]);
+        $token = $this->admin->createToken('web')->plainTextToken;
+
+        $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->postJson('/api/v1/bookings', [
+                'pet_id'       => $this->pet->id,
+                'service_id'   => $inactiveService->id,
+                'doctor_id'    => $this->doctor->id,
+                'booking_date' => '2026-12-01',
+                'start_time'   => '10:00',
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['service_id']);
+    }
+
+    public function test_booking_creation_rejects_midnight_overflow(): void
+    {
+        $token = $this->admin->createToken('web')->plainTextToken;
+
+        $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->postJson('/api/v1/bookings', [
+                'pet_id'       => $this->pet->id,
+                'service_id'   => $this->service->id,
+                'doctor_id'    => $this->doctor->id,
+                'booking_date' => '2026-12-01',
+                'start_time'   => '23:30',
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['start_time']);
+    }
+
+    public function test_doctor_can_create_booking_for_self_but_forbidden_for_other_doctor(): void
+    {
+        $doctorToken = $this->doctor->createToken('web')->plainTextToken;
+
+        $this->withHeader('Authorization', 'Bearer ' . $doctorToken)
+            ->postJson('/api/v1/bookings', [
+                'pet_id'       => $this->pet->id,
+                'service_id'   => $this->service->id,
+                'doctor_id'    => $this->otherDoctor->id,
+                'booking_date' => '2026-12-01',
+                'start_time'   => '10:00',
+            ])
+            ->assertStatus(403);
+
+        $this->app['auth']->forgetGuards();
+
+        $this->withHeader('Authorization', 'Bearer ' . $doctorToken)
+            ->postJson('/api/v1/bookings', [
+                'pet_id'       => $this->pet->id,
+                'service_id'   => $this->service->id,
+                'doctor_id'    => $this->doctor->id,
+                'booking_date' => '2026-12-01',
+                'start_time'   => '10:00',
+            ])
+            ->assertStatus(201);
+    }
+
+    public function test_delete_booking_rejects_in_progress_and_cancelling_cancels_reserved_room_reservation(): void
+    {
+        $room = Room::factory()->create();
+        $inProgressBooking = Booking::create([
+            'code'         => 'BK-20261202-001',
+            'pet_id'       => $this->pet->id,
+            'owner_id'     => $this->pet->owner_id,
+            'service_id'   => $this->service->id,
+            'doctor_id'    => $this->doctor->id,
+            'booking_date' => '2026-12-02',
+            'start_time'   => '09:00:00',
+            'end_time'     => '10:00:00',
+            'status'       => 'in_progress',
+            'created_by'   => $this->admin->id,
+        ]);
+
+        $confirmedBooking = Booking::create([
+            'code'         => 'BK-20261202-002',
+            'pet_id'       => $this->pet->id,
+            'owner_id'     => $this->pet->owner_id,
+            'service_id'   => $this->service->id,
+            'doctor_id'    => $this->doctor->id,
+            'booking_date' => '2026-12-02',
+            'start_time'   => '11:00:00',
+            'end_time'     => '12:00:00',
+            'status'       => 'confirmed',
+            'created_by'   => $this->admin->id,
+        ]);
+
+        $reservation = Reservation::factory()->create([
+            'booking_id' => $confirmedBooking->id,
+            'room_id'    => $room->id,
+            'status'     => 'reserved',
+        ]);
+
+        $adminToken = $this->admin->createToken('web')->plainTextToken;
+
+        $this->withHeader('Authorization', 'Bearer ' . $adminToken)
+            ->deleteJson('/api/v1/bookings/' . $inProgressBooking->id)
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['status']);
+
+        $this->withHeader('Authorization', 'Bearer ' . $adminToken)
+            ->deleteJson('/api/v1/bookings/' . $confirmedBooking->id)
+            ->assertStatus(200);
+
+        $this->assertSame('cancelled', $confirmedBooking->fresh()->status);
+        $this->assertSame('cancelled', $reservation->fresh()->status);
+    }
+
+    public function test_completing_booking_automatically_finishes_linked_room_reservation(): void
+    {
+        $room = Room::factory()->create();
+        $booking = Booking::create([
+            'code'         => 'BK-20261203-001',
+            'pet_id'       => $this->pet->id,
+            'owner_id'     => $this->pet->owner_id,
+            'service_id'   => $this->service->id,
+            'doctor_id'    => $this->doctor->id,
+            'booking_date' => '2026-12-03',
+            'start_time'   => '09:00:00',
+            'end_time'     => '10:00:00',
+            'status'       => 'in_progress',
+            'created_by'   => $this->admin->id,
+        ]);
+
+        $reservation = Reservation::factory()->create([
+            'booking_id' => $booking->id,
+            'room_id'    => $room->id,
+            'status'     => 'in_use',
+        ]);
+
+        $doctorToken = $this->doctor->createToken('web')->plainTextToken;
+
+        $this->withHeader('Authorization', 'Bearer ' . $doctorToken)
+            ->patchJson('/api/v1/bookings/' . $booking->id . '/status', ['status' => 'done'])
+            ->assertStatus(200)
+            ->assertJsonPath('data.status', 'done');
+
+        $this->assertSame('finished', $reservation->fresh()->status);
+    }
+
+    public function test_booking_index_handles_non_string_query_filters_safely(): void
+    {
+        $adminToken = $this->admin->createToken('web')->plainTextToken;
+
+        $this->withHeader('Authorization', 'Bearer ' . $adminToken)
+            ->getJson('/api/v1/bookings?search[]=bad&status[]=pending&date[]=2026')
+            ->assertStatus(200);
     }
 }

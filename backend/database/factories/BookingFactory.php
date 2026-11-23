@@ -18,12 +18,10 @@ class BookingFactory extends Factory
 
     public function definition(): array
     {
-        $pet = Pet::factory()->create();
-
         return [
             'code'         => 'BK-' . now()->format('Ymd') . '-' . fake()->unique()->numerify('####'),
-            'pet_id'       => $pet->id,
-            'owner_id'     => $pet->owner_id,
+            'pet_id'       => Pet::factory(),
+            'owner_id'     => fn (array $attributes) => Pet::find($attributes['pet_id'])?->owner_id ?? Owner::factory(),
             'service_id'   => Service::factory(),
             'doctor_id'    => User::factory()->doctor(),
             'booking_date' => now()->format('Y-m-d'),

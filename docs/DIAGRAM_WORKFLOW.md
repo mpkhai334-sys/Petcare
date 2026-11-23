@@ -44,11 +44,11 @@ flowchart TD
 
 ## 2. Diagram Arsitektur Sistem (Client-Server & Security)
 
-Menggambarkan bagaimana **Frontend React 18**, **Backend Laravel 13**, sistem autentikasi **Sanctum**, serta basis data **MariaDB/MySQL** saling berkomunikasi.
+Menggambarkan bagaimana **Frontend React 19**, **Backend Laravel 13**, sistem autentikasi **Sanctum**, serta basis data **MariaDB/MySQL** saling berkomunikasi.
 
 ```mermaid
 flowchart LR
-    subgraph ClientLayer ["1. Frontend Client (React 18 + Vite)"]
+    subgraph ClientLayer ["1. Frontend Client (React 19 + Vite 8)"]
         UI["UI Components<br>(Tailwind CSS + Lucide Icons)"]
         State["State / Cache Management<br>(TanStack React Query)"]
         AxiosClient["Centralized API Client<br>(src/api/client.js)"]
@@ -56,17 +56,18 @@ flowchart LR
     end
 
     subgraph SecurityLayer ["2. Security & Middleware Boundary"]
-        CORS["CORS Middleware<br>(Origin: localhost:5173)"]
-        Throttle["Rate Limiter<br>(throttle:10,1)"]
+        CORS["CORS Middleware<br>(Origin: FRONTEND_URL / localhost:5173)"]
+        Throttle["Rate Limiter<br>(throttle:login)"]
         SanctumAuth["Sanctum Token Guard<br>(auth:sanctum)"]
+        ActiveCheck["Active Account Guard<br>(EnsureUserIsActive: active)"]
         RoleCheck["Role Authorization<br>(RoleMiddleware: admin / doctor)"]
     end
 
     subgraph BackendLayer ["3. Backend Core (Laravel 13 API)"]
-        Controllers["API Controllers<br>(AuthController, BookingController, dll)"]
+        Controllers["API Controllers<br>(Auth, Master Data, Booking, Reservation, MedicalRecord)"]
         Requests["Form Requests<br>(Validation & Data Sanitization)"]
         Resources["API Resources<br>(JSON Transformers)"]
-        Eloquent["Eloquent ORM Models<br>(User, Pet, Booking, MedicalRecord, dll)"]
+        Eloquent["Eloquent ORM Models<br>(10 Models)"]
     end
 
     subgraph DatabaseLayer ["4. Persistent Storage (MySQL 8 / MariaDB)"]
@@ -74,7 +75,7 @@ flowchart LR
     end
 
     AxiosClient -- "HTTP REST Requests<br>Bearer Token" --> CORS
-    CORS --> Throttle --> SanctumAuth --> RoleCheck
+    CORS --> Throttle --> SanctumAuth --> ActiveCheck --> RoleCheck
     RoleCheck --> Requests --> Controllers
     Controllers --> Eloquent
     Eloquent <--> DB
@@ -156,7 +157,7 @@ stateDiagram-v2
 | **Dashboard Statistik** | Akses Penuh (Seluruh Klinik) | Akses Terbatas (Jadwal & Pasien Sendiri) |
 | **Kelola Akun Staf & Dokter** | ✅ Create, Read, Update, Delete | ❌ Tidak Memiliki Akses (403 Forbidden) |
 | **Kelola Master Ruangan & Layanan** | ✅ Create, Read, Update, Delete | 👁️ Read-Only (Hanya Melihat) |
-| **Kelola Data Pasien (Owner & Pet)** | ✅ Akses Penuh | ✅ Akses Penuh |
+| **Kelola Data Pasien (Owner & Pet)** | ✅ Akses Penuh (`CRUD`) | ✏️ Create, Read, Update (`DELETE` khusus `admin`) |
 | **Pemesanan Jadwal (Booking)** | ✅ Kelola Semua Booking | ✅ Kelola Booking Milik Sendiri |
 | **Reservasi Ruang Operasi/Dental** | ✅ Akses Penuh | ✅ Akses Penuh Sesuai Tindakan |
 | **Pengisian Rekam Medis (EMR)** | 👁️ Read-Only (Melihat Riwayat) | ✍️ **Hanya Dokter yang Boleh Mengisi/Ubah** |

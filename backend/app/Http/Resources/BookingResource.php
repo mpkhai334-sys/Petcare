@@ -29,7 +29,7 @@ class BookingResource extends JsonResource
                 'species' => $this->pet->species,
                 'breed'   => $this->pet->breed,
                 'gender'  => $this->pet->gender,
-                'weight'  => $this->pet->weight,
+                'weight'  => $this->pet->weight !== null ? (float) $this->pet->weight : null,
             ]),
             'owner'        => $this->whenLoaded('owner', fn () => [
                 'id'      => $this->owner->id,
@@ -51,13 +51,34 @@ class BookingResource extends JsonResource
                 'email'          => $this->doctor->email,
                 'specialization' => $this->doctor->specialization,
             ]),
-            'created_by'   => $this->whenLoaded('createdBy', fn () => [
+            'created_by'     => $this->whenLoaded('createdBy', fn () => [
                 'id'   => $this->createdBy->id,
                 'name' => $this->createdBy->name,
                 'role' => $this->createdBy->role,
             ]),
-            'created_at'   => $this->created_at?->toISOString(),
-            'updated_at'   => $this->updated_at?->toISOString(),
+            'reservation'    => $this->whenLoaded('reservation', fn () => $this->reservation ? [
+                'id'       => $this->reservation->id,
+                'room_id'  => $this->reservation->room_id,
+                'start_at' => $this->reservation->start_at?->toISOString(),
+                'end_at'   => $this->reservation->end_at?->toISOString(),
+                'status'   => $this->reservation->status,
+                'room'     => $this->when(
+                    $this->reservation->relationLoaded('room'),
+                    fn () => $this->reservation->room ? [
+                        'id'   => $this->reservation->room->id,
+                        'name' => $this->reservation->room->name,
+                        'type' => $this->reservation->room->type,
+                    ] : null,
+                ),
+            ] : null),
+            'medical_record' => $this->whenLoaded('medicalRecord', fn () => $this->medicalRecord ? [
+                'id'             => $this->medicalRecord->id,
+                'diagnosis'      => $this->medicalRecord->diagnosis,
+                'follow_up_date' => $this->medicalRecord->follow_up_date?->format('Y-m-d'),
+                'created_at'     => $this->medicalRecord->created_at?->toISOString(),
+            ] : null),
+            'created_at'     => $this->created_at?->toISOString(),
+            'updated_at'     => $this->updated_at?->toISOString(),
         ];
     }
 }

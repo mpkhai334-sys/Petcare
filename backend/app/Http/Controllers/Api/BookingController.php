@@ -8,10 +8,12 @@ use App\Http\Requests\Booking\UpdateBookingStatusRequest;
 use App\Http\Resources\BookingResource;
 use App\Models\Booking;
 use App\Services\BookingService;
+use Carbon\Carbon;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Throwable;
 
 class BookingController extends Controller
 {
@@ -31,20 +33,25 @@ class BookingController extends Controller
         // Doctor only sees their own appointments
         if ($user->isDoctor()) {
             $query->where('doctor_id', $user->id);
-        } elseif ($request->filled('doctor_id')) {
+        } elseif ($request->filled('doctor_id') && is_numeric($request->query('doctor_id'))) {
             $query->where('doctor_id', $request->integer('doctor_id'));
         }
 
-        if ($request->filled('date')) {
-            $query->whereDate('booking_date', $request->date);
+        if (is_string($request->query('date')) && ($dateStr = trim($request->query('date'))) !== '') {
+            try {
+                $parsedDate = Carbon::parse($dateStr)->format('Y-m-d');
+                $query->whereDate('booking_date', $parsedDate);
+            } catch (Throwable) {
+                // Ignore malformed date query filter instead of raising HTTP 500
+            }
         }
 
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
+        if (is_string($request->query('status')) && $request->query('status') !== '') {
+            $query->where('status', $request->query('status'));
         }
 
-        if ($request->filled('search')) {
-            $search = '%' . $request->search . '%';
+        if (is_string($request->query('search')) && ($searchTerm = trim($request->query('search'))) !== '') {
+            $search = '%' . $searchTerm . '%';
             $query->where(function ($q) use ($search) {
                 $q->where('code', 'like', $search)
                   ->orWhereHas('pet', fn ($p) => $p->where('name', 'like', $search))
@@ -52,7 +59,7 @@ class BookingController extends Controller
             });
         }
 
-        $perPage = (int) $request->input('per_page', 15);
+        $perPage = min(max((int) $request->integer('per_page', 15), 1), 100);
         $bookings = $query->orderBy('booking_date', 'desc')
             ->orderBy('start_time', 'asc')
             ->paginate($perPage);
@@ -65,16 +72,23 @@ class BookingController extends Controller
      */
     public function store(StoreBookingRequest $request): JsonResponse
     {
-        $booking = $this->bookingService->createBooking(
-            $request->validated(),
-            $request->user()->id
-        );
+        try {
+            $booking = $this->bookingService->createBooking(
+                $request->validated(),
+                $request->user()
+            );
+        } catch (AuthorizationException $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+            ], 403);
+        }
 
         $booking->load(['pet', 'owner', 'service', 'doctor', 'createdBy']);
 
-        return (new BookingResource($booking))
-            ->response()
-            ->setStatusCode(201);
+        return response()->json([
+            'message' => 'Booking berhasil dibuat.',
+            'data'    => new BookingResource($booking),
+        ], 201);
     }
 
     /**
@@ -90,7 +104,7 @@ class BookingController extends Controller
             ], 403);
         }
 
-        $booking->load(['pet', 'owner', 'service', 'doctor', 'createdBy']);
+        $booking->load(['pet', 'owner', 'service', 'doctor', 'createdBy', 'reservation.room', 'medicalRecord']);
 
         return response()->json([
             'data' => new BookingResource($booking),
@@ -102,12 +116,14 @@ class BookingController extends Controller
      */
     public function updateStatus(UpdateBookingStatusRequest $request, Booking $booking): JsonResponse
     {
+        $validated = $request->validated();
+
         try {
             $updated = $this->bookingService->updateStatus(
                 $booking,
-                $request->status,
+                $validated['status'],
                 $request->user(),
-                $request->notes
+                $validated['notes'] ?? null
             );
         } catch (AuthorizationException $e) {
             return response()->json([
@@ -128,27 +144,17 @@ class BookingController extends Controller
      */
     public function destroy(Request $request, Booking $booking): JsonResponse
     {
-        $user = $request->user();
-
-        if ($user->isDoctor() && (int) $booking->doctor_id !== (int) $user->id) {
+        try {
+            $this->bookingService->updateStatus(
+                $booking,
+                'cancelled',
+                $request->user()
+            );
+        } catch (AuthorizationException $e) {
             return response()->json([
-                'message' => 'Anda tidak memiliki hak akses untuk membatalkan booking ini.',
+                'message' => $e->getMessage(),
             ], 403);
         }
-
-        if ($booking->status === 'cancelled') {
-            return response()->json([
-                'message' => 'Booking sudah dibatalkan sebelumnya.',
-            ], 422);
-        }
-
-        if ($booking->status === 'done') {
-            return response()->json([
-                'message' => 'Booking yang sudah selesai tidak dapat dibatalkan.',
-            ], 422);
-        }
-
-        $booking->update(['status' => 'cancelled']);
 
         return response()->json([
             'message' => 'Booking berhasil dibatalkan.',
