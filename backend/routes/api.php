@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BookingController;
+use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\MedicalRecordController;
 use App\Http\Controllers\Api\OwnerController;
 use App\Http\Controllers\Api\PetController;
@@ -49,6 +50,13 @@ Route::prefix('v1')->group(function () {
                 Route::get('medical-records', [MedicalRecordController::class, 'index']);
                 Route::get('medical-records/{medicalRecord}', [MedicalRecordController::class, 'show']);
                 Route::get('pets/{pet}/medical-records', [MedicalRecordController::class, 'byPet']);
+
+                // Fase 7: Dashboard Analytics & Schedule (Admin & Doctor)
+                Route::get('dashboard/summary', [DashboardController::class, 'summary']);
+                Route::get('dashboard/top-treatments', [DashboardController::class, 'topTreatments']);
+                Route::get('dashboard/schedule', [DashboardController::class, 'schedule']);
+                Route::get('dashboard/visits-trend', [DashboardController::class, 'visitsTrend']);
+                Route::get('dashboard/species-distribution', [DashboardController::class, 'speciesDistribution']);
             });
 
             // Doctor-only Medical Records write access (Fase 6B)

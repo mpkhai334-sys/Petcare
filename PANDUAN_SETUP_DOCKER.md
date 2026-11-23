@@ -3,10 +3,10 @@
 Dokumen ini adalah panduan lengkap langkah demi langkah untuk menjalankan project **PetCare Dashboard** menggunakan **Docker**. Dengan metode ini, Anda **TIDAK PERLU** menginstall PHP, Composer, MySQL, atau XAMPP secara manual di komputer/laptop Anda.
 
 > [!NOTE]
-> ### 🐾 STATUS PENGERJAAN: FASE 0–6B SELESAI (DALAM PENGEMBANGAN)
+> ### 🐾 STATUS PENGERJAAN: FASE 0–7 SELESAI (DALAM PENGEMBANGAN)
 > Project ini **sedang aktif dikembangkan**:
-> - Backend telah menyelesaikan **Fase 0–6B**: Autentikasi API (`/api/v1/auth/*`), **CRUD Master Data** (`/owners`, `/pets`, `/services`, `/rooms`, `/users`, `/doctors`), **Modul Booking** (`/bookings`), **Reservasi Ruangan** (`/reservations`, `/reservations/availability`), dan **Rekam Medis / EMR** (`/medical-records`, `/pets/{id}/medical-records`).
-> - **Fase 7–8 (Dashboard Statistik & Chat Realtime)** serta integrasi UI penuh di `frontend/` (baru tersedia scaffold awal React 19 + Vite 8) **masih dalam pengembangan**.
+> - Backend telah menyelesaikan **Fase 0–7**: Autentikasi API (`/api/v1/auth/*`), **CRUD Master Data** (`/owners`, `/pets`, `/services`, `/rooms`, `/users`, `/doctors`), **Modul Booking** (`/bookings`), **Reservasi Ruangan** (`/reservations`, `/reservations/availability`), **Rekam Medis / EMR** (`/medical-records`, `/pets/{id}/medical-records`), dan **Endpoint Dashboard** (`/dashboard/summary`, `/dashboard/top-treatments`, `/dashboard/schedule`, `/dashboard/visits-trend`, `/dashboard/species-distribution`).
+> - **Fase 8 (Chat Realtime)** serta integrasi UI penuh di `frontend/` (baru tersedia scaffold awal React 19 + Vite 8) **masih dalam pengembangan**.
 
 ---
 

@@ -1,0 +1,549 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Booking;
+use App\Models\MedicalRecord;
+use App\Models\Owner;
+use App\Models\Pet;
+use App\Models\Reservation;
+use App\Models\Room;
+use App\Models\Service;
+use App\Models\User;
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
+
+class DashboardService
+{
+    private const BOOKING_STATUSES = [
+        'pending',
+        'confirmed',
+        'in_progress',
+        'done',
+        'cancelled',
+    ];
+
+    private const PET_SPECIES = [
+        'dog',
+        'cat',
+        'other',
+    ];
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getSummary(
+        User $actor,
+        ?string $date = null,
+        ?string $dateFrom = null,
+        ?string $dateTo = null,
+        ?int $doctorId = null,
+    ): array {
+        $scopedDoctorId = $this->resolveScopedDoctorId($actor, $doctorId);
+        $scope = $this->resolveScopeLabel($actor, $scopedDoctorId);
+
+        $today = $date !== null
+            ? Carbon::createFromFormat('Y-m-d', $date)->startOfDay()
+            : Carbon::today();
+        $todayStr = $today->format('Y-m-d');
+
+        $monthStart = $today->copy()->startOfMonth()->format('Y-m-d');
+        $monthEnd = $today->copy()->endOfMonth()->format('Y-m-d');
+
+        $prevMonthAnchor = $today->copy()->startOfMonth()->subMonthNoOverflow();
+        $prevMonthStart = $prevMonthAnchor->copy()->startOfMonth()->format('Y-m-d');
+        $prevMonthEnd = $prevMonthAnchor->copy()->endOfMonth()->format('Y-m-d');
+
+        $periodFrom = $dateFrom ?? $monthStart;
+        $periodTo = $dateTo ?? ($dateFrom !== null ? ($dateFrom > $todayStr ? $dateFrom : $todayStr) : $monthEnd);
+
+        $baseBookings = fn (): Builder => Booking::query()
+            ->when($scopedDoctorId !== null, fn (Builder $q) => $q->where('doctor_id', $scopedDoctorId));
+
+        $statusRaw = $baseBookings()
+            ->whereDate('booking_date', '>=', $periodFrom)
+            ->whereDate('booking_date', '<=', $periodTo)
+            ->select('status', DB::raw('COUNT(*) as total'))
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        $byStatus = [];
+        foreach (self::BOOKING_STATUSES as $status) {
+            $byStatus[$status] = (int) ($statusRaw[$status] ?? 0);
+        }
+
+        $todayBookingsCount = $baseBookings()
+            ->whereDate('booking_date', $todayStr)
+            ->count();
+
+        $currentMonthCount = $baseBookings()
+            ->whereDate('booking_date', '>=', $monthStart)
+            ->whereDate('booking_date', '<=', $monthEnd)
+            ->count();
+
+        $completedCurrentMonth = $baseBookings()
+            ->whereDate('booking_date', '>=', $monthStart)
+            ->whereDate('booking_date', '<=', $monthEnd)
+            ->where('status', 'done')
+            ->count();
+
+        $previousMonthCount = $baseBookings()
+            ->whereDate('booking_date', '>=', $prevMonthStart)
+            ->whereDate('booking_date', '<=', $prevMonthEnd)
+            ->count();
+
+        $growth = $previousMonthCount > 0
+            ? round((($currentMonthCount - $previousMonthCount) / $previousMonthCount) * 100, 2)
+            : ($currentMonthCount > 0 ? 100.0 : 0.0);
+
+        $periodRevenue = (float) $baseBookings()
+            ->join('services', 'bookings.service_id', '=', 'services.id')
+            ->where('bookings.status', 'done')
+            ->whereDate('bookings.booking_date', '>=', $periodFrom)
+            ->whereDate('bookings.booking_date', '<=', $periodTo)
+            ->sum('services.price');
+
+        $todayRevenue = (float) $baseBookings()
+            ->join('services', 'bookings.service_id', '=', 'services.id')
+            ->where('bookings.status', 'done')
+            ->whereDate('bookings.booking_date', $todayStr)
+            ->sum('services.price');
+
+        $totalOwners = $scopedDoctorId === null
+            ? Owner::count()
+            : (int) Booking::where('doctor_id', $scopedDoctorId)->distinct()->count('owner_id');
+
+        $totalPets = $scopedDoctorId === null
+            ? Pet::count()
+            : (int) Booking::where('doctor_id', $scopedDoctorId)->distinct()->count('pet_id');
+
+        $activeDoctors = User::where('role', 'doctor')
+            ->where('is_active', true)
+            ->when($scopedDoctorId !== null, fn (Builder $q) => $q->whereKey($scopedDoctorId))
+            ->count();
+
+        $activeReservations = Reservation::query()
+            ->whereIn('status', ['reserved', 'in_use'])
+            ->when(
+                $scopedDoctorId !== null,
+                fn (Builder $q) => $q->whereHas('booking', fn (Builder $b) => $b->where('doctor_id', $scopedDoctorId)),
+            )
+            ->count();
+
+        $periodFromStart = Carbon::createFromFormat('Y-m-d', $periodFrom)->startOfDay()->format('Y-m-d H:i:s');
+        $periodToEnd = Carbon::createFromFormat('Y-m-d', $periodTo)->endOfDay()->format('Y-m-d H:i:s');
+
+        $medicalRecordsPeriod = MedicalRecord::query()
+            ->when($scopedDoctorId !== null, fn (Builder $q) => $q->where('doctor_id', $scopedDoctorId))
+            ->where('created_at', '>=', $periodFromStart)
+            ->where('created_at', '<=', $periodToEnd)
+            ->count();
+
+        $upcomingFollowUps = MedicalRecord::query()
+            ->when($scopedDoctorId !== null, fn (Builder $q) => $q->where('doctor_id', $scopedDoctorId))
+            ->whereNotNull('follow_up_date')
+            ->whereDate('follow_up_date', '>=', $todayStr)
+            ->count();
+
+        return [
+            'scope'          => $scope,
+            'reference_date' => $todayStr,
+            'period'         => [
+                'from' => $periodFrom,
+                'to'   => $periodTo,
+            ],
+            'totals'         => [
+                'total_owners'    => $totalOwners,
+                'total_pets'      => $totalPets,
+                'active_doctors'  => $activeDoctors,
+                'active_rooms'    => Room::where('is_active', true)->count(),
+                'active_services' => Service::where('is_active', true)->count(),
+            ],
+            'bookings'       => [
+                'today'                   => $todayBookingsCount,
+                'period_total'            => array_sum($byStatus),
+                'by_status'               => $byStatus,
+                'current_month'           => $currentMonthCount,
+                'completed_current_month' => $completedCurrentMonth,
+                'previous_month'          => $previousMonthCount,
+                'month_over_month_growth' => $growth,
+            ],
+            'revenue'        => [
+                'period_completed' => round($periodRevenue, 2),
+                'today_completed'  => round($todayRevenue, 2),
+            ],
+            'operations'     => [
+                'active_room_reservations' => $activeReservations,
+                'medical_records_period'   => $medicalRecordsPeriod,
+                'upcoming_follow_ups'      => $upcomingFollowUps,
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getTopTreatments(
+        User $actor,
+        ?string $dateFrom = null,
+        ?string $dateTo = null,
+        int $limit = 5,
+        bool $includeCancelled = false,
+        ?int $doctorId = null,
+    ): array {
+        $scopedDoctorId = $this->resolveScopedDoctorId($actor, $doctorId);
+        $limit = min(max($limit, 1), 20);
+
+        $rows = Booking::query()
+            ->join('services', 'bookings.service_id', '=', 'services.id')
+            ->when($scopedDoctorId !== null, fn (Builder $q) => $q->where('bookings.doctor_id', $scopedDoctorId))
+            ->when($dateFrom !== null, fn (Builder $q) => $q->whereDate('bookings.booking_date', '>=', $dateFrom))
+            ->when($dateTo !== null, fn (Builder $q) => $q->whereDate('bookings.booking_date', '<=', $dateTo))
+            ->when(! $includeCancelled, fn (Builder $q) => $q->where('bookings.status', '!=', 'cancelled'))
+            ->select([
+                'bookings.service_id',
+                'bookings.status',
+                'services.name as service_name',
+                'services.category as service_category',
+                'services.price as service_price',
+            ])
+            ->get();
+
+        $totalBookings = $rows->count();
+        $grouped = [];
+
+        foreach ($rows as $row) {
+            $serviceId = (int) $row->service_id;
+
+            if (! isset($grouped[$serviceId])) {
+                $grouped[$serviceId] = [
+                    'service_id'        => $serviceId,
+                    'name'              => $row->service_name,
+                    'category'          => $row->service_category,
+                    'unit_price'        => (float) $row->service_price,
+                    'bookings_count'    => 0,
+                    'completed_count'   => 0,
+                    'estimated_revenue' => 0.0,
+                ];
+            }
+
+            $grouped[$serviceId]['bookings_count']++;
+            if ($row->status === 'done') {
+                $grouped[$serviceId]['completed_count']++;
+                $grouped[$serviceId]['estimated_revenue'] += (float) $row->service_price;
+            }
+        }
+
+        uasort($grouped, function (array $a, array $b): int {
+            if ($b['bookings_count'] !== $a['bookings_count']) {
+                return $b['bookings_count'] <=> $a['bookings_count'];
+            }
+            if ($b['estimated_revenue'] !== $a['estimated_revenue']) {
+                return $b['estimated_revenue'] <=> $a['estimated_revenue'];
+            }
+
+            return strcmp((string) $a['name'], (string) $b['name']);
+        });
+
+        $items = array_map(function (array $item) use ($totalBookings): array {
+            $item['estimated_revenue'] = round($item['estimated_revenue'], 2);
+            $item['percentage'] = $totalBookings > 0
+                ? round(($item['bookings_count'] / $totalBookings) * 100, 2)
+                : 0.0;
+
+            return $item;
+        }, array_slice(array_values($grouped), 0, $limit));
+
+        return [
+            'scope'          => $this->resolveScopeLabel($actor, $scopedDoctorId),
+            'total_bookings' => $totalBookings,
+            'items'          => $items,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getSchedule(
+        User $actor,
+        ?string $date = null,
+        ?int $doctorId = null,
+    ): array {
+        $scopedDoctorId = $this->resolveScopedDoctorId($actor, $doctorId);
+        $targetDate = $date !== null
+            ? Carbon::createFromFormat('Y-m-d', $date)->startOfDay()
+            : Carbon::today();
+        $dateStr = $targetDate->format('Y-m-d');
+
+        $doctors = User::query()
+            ->where('role', 'doctor')
+            ->when(
+                $scopedDoctorId !== null,
+                fn (Builder $q) => $q->whereKey($scopedDoctorId),
+                fn (Builder $q) => $q->where('is_active', true),
+            )
+            ->orderBy('name')
+            ->get();
+
+        $doctorIds = $doctors->pluck('id')->all();
+
+        $bookingsByDoctor = empty($doctorIds)
+            ? collect()
+            : Booking::query()
+                ->whereIn('doctor_id', $doctorIds)
+                ->whereDate('booking_date', $dateStr)
+                ->with(['pet', 'owner', 'service', 'reservation.room'])
+                ->orderBy('start_time')
+                ->get()
+                ->groupBy('doctor_id');
+
+        $staffSchedules = $doctors->map(function (User $doctor) use ($bookingsByDoctor): array {
+            $doctorBookings = $bookingsByDoctor->get($doctor->id, collect());
+
+            return [
+                'doctor'         => [
+                    'id'             => $doctor->id,
+                    'name'           => $doctor->name,
+                    'email'          => $doctor->email,
+                    'specialization' => $doctor->specialization,
+                    'is_active'      => (bool) $doctor->is_active,
+                ],
+                'total_bookings' => $doctorBookings->count(),
+                'bookings'       => $doctorBookings->map(fn (Booking $booking): array => [
+                    'id'           => $booking->id,
+                    'code'         => $booking->code,
+                    'booking_date' => $booking->booking_date?->format('Y-m-d'),
+                    'start_time'   => $booking->start_time,
+                    'end_time'     => $booking->end_time,
+                    'status'       => $booking->status,
+                    'complaint'    => $booking->complaint,
+                    'pet'          => $booking->pet ? [
+                        'id'      => $booking->pet->id,
+                        'name'    => $booking->pet->name,
+                        'species' => $booking->pet->species,
+                    ] : null,
+                    'owner'        => $booking->owner ? [
+                        'id'    => $booking->owner->id,
+                        'name'  => $booking->owner->name,
+                        'phone' => $booking->owner->phone,
+                    ] : null,
+                    'service'      => $booking->service ? [
+                        'id'               => $booking->service->id,
+                        'name'             => $booking->service->name,
+                        'duration_minutes' => (int) $booking->service->duration_minutes,
+                    ] : null,
+                    'room'         => $booking->reservation?->room ? [
+                        'id'   => $booking->reservation->room->id,
+                        'name' => $booking->reservation->room->name,
+                        'type' => $booking->reservation->room->type,
+                    ] : null,
+                ])->values()->all(),
+            ];
+        })->values()->all();
+
+        $dayStart = $targetDate->copy()->startOfDay()->format('Y-m-d H:i:s');
+        $dayEnd = $targetDate->copy()->endOfDay()->format('Y-m-d H:i:s');
+
+        $roomReservations = Reservation::query()
+            ->whereIn('status', ['reserved', 'in_use'])
+            ->where('start_at', '<=', $dayEnd)
+            ->where('end_at', '>=', $dayStart)
+            ->when(
+                $scopedDoctorId !== null,
+                fn (Builder $q) => $q->whereHas('booking', fn (Builder $b) => $b->where('doctor_id', $scopedDoctorId)),
+            )
+            ->with(['room', 'booking.pet', 'booking.doctor'])
+            ->orderBy('start_at')
+            ->get()
+            ->map(fn (Reservation $reservation): array => [
+                'id'         => $reservation->id,
+                'room_id'    => $reservation->room_id,
+                'booking_id' => $reservation->booking_id,
+                'start_at'   => $reservation->start_at?->toISOString(),
+                'end_at'     => $reservation->end_at?->toISOString(),
+                'status'     => $reservation->status,
+                'notes'      => $reservation->notes,
+                'room'       => $reservation->room ? [
+                    'id'   => $reservation->room->id,
+                    'name' => $reservation->room->name,
+                    'type' => $reservation->room->type,
+                ] : null,
+                'booking'    => $reservation->booking ? [
+                    'id'     => $reservation->booking->id,
+                    'code'   => $reservation->booking->code,
+                    'status' => $reservation->booking->status,
+                    'pet'    => $reservation->booking->pet ? [
+                        'id'   => $reservation->booking->pet->id,
+                        'name' => $reservation->booking->pet->name,
+                    ] : null,
+                    'doctor' => $reservation->booking->doctor ? [
+                        'id'   => $reservation->booking->doctor->id,
+                        'name' => $reservation->booking->doctor->name,
+                    ] : null,
+                ] : null,
+            ])
+            ->values()
+            ->all();
+
+        return [
+            'date'              => $dateStr,
+            'scope'             => $this->resolveScopeLabel($actor, $scopedDoctorId),
+            'staff_schedules'   => $staffSchedules,
+            'room_reservations' => $roomReservations,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getVisitsTrend(
+        User $actor,
+        string $period = 'monthly',
+        int $months = 6,
+        int $days = 14,
+        ?int $doctorId = null,
+    ): array {
+        $scopedDoctorId = $this->resolveScopedDoctorId($actor, $doctorId);
+        $months = min(max($months, 1), 12);
+        $days = min(max($days, 1), 60);
+
+        $buckets = [];
+
+        if ($period === 'daily') {
+            $end = Carbon::today();
+            $start = $end->copy()->subDays($days - 1);
+
+            for ($i = 0; $i < $days; $i++) {
+                $cursor = $start->copy()->addDays($i);
+                $key = $cursor->format('Y-m-d');
+                $buckets[$key] = [
+                    'key'       => $key,
+                    'label'     => $cursor->format('d M'),
+                    'total'     => 0,
+                    'completed' => 0,
+                    'cancelled' => 0,
+                    'revenue'   => 0.0,
+                ];
+            }
+        } else {
+            $period = 'monthly';
+            $end = Carbon::today()->endOfMonth();
+            $start = Carbon::today()->startOfMonth()->subMonths($months - 1);
+
+            for ($i = 0; $i < $months; $i++) {
+                $cursor = $start->copy()->addMonthsNoOverflow($i);
+                $key = $cursor->format('Y-m');
+                $buckets[$key] = [
+                    'key'       => $key,
+                    'label'     => $cursor->format('M Y'),
+                    'total'     => 0,
+                    'completed' => 0,
+                    'cancelled' => 0,
+                    'revenue'   => 0.0,
+                ];
+            }
+        }
+
+        $startStr = $start->format('Y-m-d');
+        $endStr = $end->format('Y-m-d');
+
+        $rows = Booking::query()
+            ->join('services', 'bookings.service_id', '=', 'services.id')
+            ->when($scopedDoctorId !== null, fn (Builder $q) => $q->where('bookings.doctor_id', $scopedDoctorId))
+            ->whereDate('bookings.booking_date', '>=', $startStr)
+            ->whereDate('bookings.booking_date', '<=', $endStr)
+            ->select([
+                'bookings.booking_date',
+                'bookings.status',
+                'services.price as service_price',
+            ])
+            ->get();
+
+        $keyFormat = $period === 'daily' ? 'Y-m-d' : 'Y-m';
+
+        foreach ($rows as $row) {
+            $bucketKey = Carbon::parse($row->booking_date)->format($keyFormat);
+            if (! isset($buckets[$bucketKey])) {
+                continue;
+            }
+
+            $buckets[$bucketKey]['total']++;
+            if ($row->status === 'done') {
+                $buckets[$bucketKey]['completed']++;
+                $buckets[$bucketKey]['revenue'] += (float) $row->service_price;
+            } elseif ($row->status === 'cancelled') {
+                $buckets[$bucketKey]['cancelled']++;
+            }
+        }
+
+        $items = array_map(function (array $bucket): array {
+            $bucket['revenue'] = round($bucket['revenue'], 2);
+
+            return $bucket;
+        }, array_values($buckets));
+
+        return [
+            'scope'  => $this->resolveScopeLabel($actor, $scopedDoctorId),
+            'period' => $period,
+            'range'  => [
+                'from' => $startStr,
+                'to'   => $endStr,
+            ],
+            'items'  => $items,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getSpeciesDistribution(User $actor, ?int $doctorId = null): array
+    {
+        $scopedDoctorId = $this->resolveScopedDoctorId($actor, $doctorId);
+
+        $counts = Pet::query()
+            ->when(
+                $scopedDoctorId !== null,
+                fn (Builder $q) => $q->whereHas('bookings', fn (Builder $b) => $b->where('doctor_id', $scopedDoctorId)),
+            )
+            ->select('species', DB::raw('COUNT(*) as total'))
+            ->groupBy('species')
+            ->pluck('total', 'species');
+
+        $totalPets = (int) $counts->sum();
+        $items = [];
+
+        foreach (self::PET_SPECIES as $species) {
+            $count = (int) ($counts[$species] ?? 0);
+            $items[] = [
+                'species'    => $species,
+                'count'      => $count,
+                'percentage' => $totalPets > 0 ? round(($count / $totalPets) * 100, 2) : 0.0,
+            ];
+        }
+
+        return [
+            'scope'      => $this->resolveScopeLabel($actor, $scopedDoctorId),
+            'total_pets' => $totalPets,
+            'items'      => $items,
+        ];
+    }
+
+    private function resolveScopedDoctorId(User $actor, ?int $requestedDoctorId): ?int
+    {
+        if ($actor->isDoctor()) {
+            return (int) $actor->id;
+        }
+
+        return $requestedDoctorId !== null ? $requestedDoctorId : null;
+    }
+
+    private function resolveScopeLabel(User $actor, ?int $scopedDoctorId): string
+    {
+        if ($actor->isDoctor()) {
+            return 'doctor';
+        }
+
+        return $scopedDoctorId !== null ? 'doctor_filtered' : 'clinic';
+    }
+}

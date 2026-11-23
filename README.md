@@ -11,14 +11,15 @@
 > **Dashboard manajemen klinik hewan** berbasis web untuk dokter hewan dan admin klinik. Kelola konsultasi, booking, reservasi ruangan, dan rekam medis hewan dalam satu platform.
 
 > [!NOTE]
-> ### 🐾 STATUS PENGEMBANGAN: FASE 0–6B TUNTAS
+> ### 🐾 STATUS PENGEMBANGAN: FASE 0–7 TUNTAS
 > Repository ini dalam tahap pengembangan aktif:
 > - **Fase 0–2:** Setup Infrastruktur, Database Migration 13 tabel, Model Relasi, dan Seeder Dummy Data.
 > - **Fase 3:** Autentikasi API Sanctum (`login`, `logout`, `me`) & Proteksi Brute-Force + Inactive User.
 > - **Fase 4:** CRUD Master Data lengkap (`owners`, `pets`, `services`, `rooms`, `users`, `doctors`) & Role RBAC.
 > - **Fase 5:** Modul Transaksi Booking Janji Temu & Algoritma Pencegahan Bentrok Jadwal Dokter.
 > - **Fase 6 & 6B:** Modul Reservasi Ruangan (`/reservations`) serta Riwayat & Rekam Medis / EMR (`/medical-records`).
-> - **Fase 7–8 (Dalam Rencana):** Endpoint Dashboard Statistik dan Chat Realtime WebSocket.
+> - **Fase 7:** Endpoint Dashboard Statistik, Top Layanan, Jadwal Staf/Ruangan, Tren Kunjungan, & Distribusi Spesies (`/dashboard/*`).
+> - **Fase 8 (Dalam Rencana):** Chat Realtime WebSocket (Laravel Reverb).
 > - **Frontend (React 19 + Vite 8):** Scaffold awal siap diintegrasikan pada Fase 9–10.
 
 ---
@@ -77,12 +78,12 @@ petcare/
 ├── backend/                 # Laravel 13 (API)
 │   ├── app/
 │   │   ├── Http/
-│   │   │   ├── Controllers/Api/   # Auth, Owner, Pet, Service, Room, User, Booking, Reservation, MedicalRecord
+│   │   │   ├── Controllers/Api/   # Auth, Owner, Pet, Service, Room, User, Booking, Reservation, MedicalRecord, Dashboard
 │   │   │   ├── Middleware/        # RoleMiddleware, EnsureUserIsActive
-│   │   │   ├── Requests/          # Auth, Owner, Pet, Room, Service, User, Booking, Reservation, MedicalRecord
+│   │   │   ├── Requests/          # Auth, Owner, Pet, Room, Service, User, Booking, Reservation, MedicalRecord, Dashboard
 │   │   │   └── Resources/         # User, Owner, Pet, Service, Room, Booking, Reservation, MedicalRecord
 │   │   ├── Models/                # 10 Eloquent models
-│   │   ├── Services/              # BookingService, ReservationService, MedicalRecordService
+│   │   ├── Services/              # BookingService, ReservationService, MedicalRecordService, DashboardService
 │   │   └── Providers/
 │   ├── database/
 │   │   ├── migrations/            # 13 tabel relasional
@@ -92,7 +93,7 @@ petcare/
 │   │   ├── api.php
 │   │   ├── console.php
 │   │   └── web.php
-│   └── tests/Feature/             # AuthTest, BookingTest, MasterData/*, Reservation/*, MedicalRecord/*
+│   └── tests/Feature/             # AuthTest, BookingTest, MasterData/*, Reservation/*, MedicalRecord/*, Dashboard/*
 ├── frontend/                # React 19 + Vite 8 (scaffold awal)
 │   └── src/
 ├── docs/                    # Laporan PDF & screenshots
@@ -220,9 +221,11 @@ Base URL: `/api/v1`
 | POST, PUT/PATCH, DELETE | `/rooms`, `/rooms/{id}` | Admin | Tambah, ubah, dan hapus ruangan |
 | GET | `/doctors` | Admin & Doctor | Daftar dokter (default hanya yang aktif) |
 | CRUD | `/users`, `/users/{id}` | Admin | Kelola akun staf (`admin` & `doctor`) |
-| GET | `/dashboard/summary` | Auth *(Fase 7)* | Statistik ringkasan |
-| GET | `/dashboard/top-treatments` | Auth *(Fase 7)* | Top layanan |
-| GET | `/dashboard/schedule` | Auth *(Fase 7)* | Jadwal staf |
+| GET | `/dashboard/summary` | Admin & Doctor | Statistik ringkasan klinik / terfilter dokter (`?date=`, `?date_from=`, `?date_to=`, `?doctor_id=`) |
+| GET | `/dashboard/top-treatments` | Admin & Doctor | Peringkat layanan terpopuler & estimasi pendapatan (`?limit=`, `?include_cancelled=`) |
+| GET | `/dashboard/schedule` | Admin & Doctor | Jadwal dokter & reservasi ruangan aktif per tanggal (`?date=`) |
+| GET | `/dashboard/visits-trend` | Admin & Doctor | Grafik tren kunjungan & pendapatan (`?period=monthly\|daily`, `?months=`, `?days=`) |
+| GET | `/dashboard/species-distribution` | Admin & Doctor | Distribusi spesies pasien (`dog`, `cat`, `other`) beserta persentase |
 | GET, POST | `/bookings` | Admin & Doctor | Lihat & buat janji temu (deteksi bentrok dokter; dokter hanya lihat/buat jadwal sendiri) |
 | GET, DELETE | `/bookings/{id}` | Admin & Doctor | Detail & batalkan booking aktif (`pending`/`confirmed`) |
 | PATCH | `/bookings/{id}/status` | Admin & Doctor | Transisi status booking (`done` khusus dokter; sinkron otomatis ke reservasi ruangan) |
@@ -239,8 +242,8 @@ Base URL: `/api/v1`
 
 | Role | Akses |
 |---|---|
-| `admin` | Kelola penuh master data (`owners`, `pets`, `services`, `rooms`, `users`), semua booking (`create`, `read`, `confirm`, `cancel`), reservasi ruangan, baca EMR, serta modul dashboard & chat *(Fase 7–8)* |
-| `doctor` | Lihat/tambah/ubah `owners` & `pets`, baca katalog `services`, `rooms`, & `doctors`, kelola booking & reservasi miliknya sendiri (termasuk menyelesaikan pemeriksaan `done`), tulis/ubah rekam medis (EMR), serta modul klinis *(Fase 7–8)* |
+| `admin` | Kelola penuh master data (`owners`, `pets`, `services`, `rooms`, `users`), semua booking (`create`, `read`, `confirm`, `cancel`), reservasi ruangan, baca EMR, dashboard klinik penuh (termasuk filter per dokter), serta modul chat *(Fase 8)* |
+| `doctor` | Lihat/tambah/ubah `owners` & `pets`, baca katalog `services`, `rooms`, & `doctors`, kelola booking & reservasi miliknya sendiri (termasuk menyelesaikan pemeriksaan `done`), tulis/ubah rekam medis (EMR), dashboard khusus pasien/jadwal sendiri, serta chat klinis *(Fase 8)* |
 
 > Pemilik hewan (`owner`) pada tahap ini **hanya sebagai data**, belum memiliki akses login. Portal pemilik direncanakan pada fase pengembangan lanjutan.
 
@@ -256,7 +259,7 @@ Base URL: `/api/v1`
 - [x] Fase 5 — Modul Booking & Deteksi Bentrok Jadwal
 - [x] Fase 6 — Modul Reservasi Ruangan
 - [x] Fase 6B — Riwayat & Rekam Medis
-- [ ] Fase 7 — Endpoint Dashboard
+- [x] Fase 7 — Endpoint Dashboard
 - [ ] Fase 8 — Chat Realtime (Reverb)
 - [ ] Fase 9 — Setup Frontend React
 - [ ] Fase 10 — Halaman-halaman Frontend

@@ -1,0 +1,36 @@
+<?php
+
+namespace App\Http\Requests\Dashboard;
+
+use Illuminate\Foundation\Http\FormRequest;
+
+class DashboardScheduleRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    /**
+     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     */
+    public function rules(): array
+    {
+        return [
+            'date'      => ['nullable', 'date_format:Y-m-d'],
+            'doctor_id' => ['nullable', 'integer', 'exists:users,id'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'date.date_format'  => 'Format tanggal jadwal harus YYYY-MM-DD.',
+            'doctor_id.integer' => 'ID dokter tidak valid.',
+            'doctor_id.exists'  => 'Data dokter tidak ditemukan.',
+        ];
+    }
+}
