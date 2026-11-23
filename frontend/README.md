@@ -1,16 +1,34 @@
-# React + Vite
+# PetCare Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Antarmuka web client untuk **PetCare Dashboard** yang dibangun menggunakan **React 19** dan **Vite 8**.
 
-Currently, two official plugins are available:
+> **Status Saat Ini:** Scaffold awal telah diinisialisasi (**Fase 9 — Setup Awal**). Integrasi Tailwind CSS, state/data fetching (TanStack React Query + Axios), autentikasi, dan halaman dashboard/modul direncanakan pada lanjutan **Fase 9–10**.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Prasyarat
 
-## React Compiler
+- **Node.js** 20+
+- **npm**
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Menjalankan Secara Lokal
 
-## Expanding the Oxlint configuration
+```bash
+cd frontend
+npm install
+npm run dev
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+Aplikasi berjalan secara default di `http://localhost:5173` (sudah diizinkan di konfigurasi CORS backend melalui `FRONTEND_URL`).
+
+## Perintah Tersedia
+
+| Perintah | Deskripsi |
+|---|---|
+| `npm run dev` | Menjalankan dev server Vite dengan HMR |
+| `npm run build` | Build bundle produksi ke `dist/` |
+| `npm run lint` | Menjalankan linter `oxlint` |
+| `npm run preview` | Preview hasil build produksi |
+
+## Target Backend API
+
+- Base URL lokal: `http://localhost:8000/api/v1`
+- Endpoint aktif saat ini: Autentikasi (`/auth/login`, `/auth/logout`, `/auth/me`) dan Master Data (`/owners`, `/pets`, `/services`, `/rooms`, `/doctors`, `/users`).

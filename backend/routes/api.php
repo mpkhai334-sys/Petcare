@@ -1,18 +1,48 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
-use Illuminate\Http\Request;
+use App\Http\Controllers\Api\OwnerController;
+use App\Http\Controllers\Api\PetController;
+use App\Http\Controllers\Api\RoomController;
+use App\Http\Controllers\Api\ServiceController;
+use App\Http\Controllers\Api\UserController;
 use Illuminate\Support\Facades\Route;
 
 // Ping test (Fase 1 DoD)
 Route::get('/ping', fn () => response()->json(['message' => 'pong', 'app' => 'PetCare API']));
 
 Route::prefix('v1')->group(function () {
-    // Auth routes (Fase 3) - Rate limited 10x per menit untuk proteksi brute force
-    Route::post('auth/login', [AuthController::class, 'login'])->name('login')->middleware('throttle:10,1');
+    // Auth routes (Fase 3) - Rate limited per email+IP untuk proteksi brute force
+    Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:login');
 
     Route::middleware('auth:sanctum')->group(function () {
-        Route::get('auth/me', [AuthController::class, 'me']);
         Route::post('auth/logout', [AuthController::class, 'logout']);
+
+        Route::middleware('active')->group(function () {
+            Route::get('auth/me', [AuthController::class, 'me']);
+
+            // Shared Master Data access (Admin & Doctor)
+            Route::middleware('role:admin,doctor')->group(function () {
+                Route::apiResource('owners', OwnerController::class)->except(['destroy']);
+                Route::get('owners/{owner}/pets', [OwnerController::class, 'pets']);
+
+                Route::apiResource('pets', PetController::class)->except(['destroy']);
+
+                Route::apiResource('services', ServiceController::class)->only(['index', 'show']);
+                Route::apiResource('rooms', RoomController::class)->only(['index', 'show']);
+
+                Route::get('doctors', [UserController::class, 'doctors']);
+            });
+
+            // Admin-only Master Data access
+            Route::middleware('role:admin')->group(function () {
+                Route::delete('owners/{owner}', [OwnerController::class, 'destroy']);
+                Route::delete('pets/{pet}', [PetController::class, 'destroy']);
+
+                Route::apiResource('services', ServiceController::class)->only(['store', 'update', 'destroy']);
+                Route::apiResource('rooms', RoomController::class)->only(['store', 'update', 'destroy']);
+                Route::apiResource('users', UserController::class);
+            });
+        });
     });
 });

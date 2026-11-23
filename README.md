@@ -2,21 +2,20 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Laravel-13.x-FF2D20?style=for-the-badge&logo=laravel&logoColor=white" alt="Laravel">
-  <img src="https://img.shields.io/badge/React-18.x-61DAFB?style=for-the-badge&logo=react&logoColor=black" alt="React">
+  <img src="https://img.shields.io/badge/React-19.x-61DAFB?style=for-the-badge&logo=react&logoColor=black" alt="React">
   <img src="https://img.shields.io/badge/MySQL-8.x-4479A1?style=for-the-badge&logo=mysql&logoColor=white" alt="MySQL">
-  <img src="https://img.shields.io/badge/TailwindCSS-3.x-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind CSS">
+  <img src="https://img.shields.io/badge/Vite-8.x-646CFF?style=for-the-badge&logo=vite&logoColor=white" alt="Vite">
   <img src="https://img.shields.io/badge/Status-In%20Development-yellow?style=for-the-badge" alt="Status">
 </p>
 
 > **Dashboard manajemen klinik hewan** berbasis web untuk dokter hewan dan admin klinik. Kelola konsultasi, booking, reservasi ruangan, dan rekam medis hewan dalam satu platform.
 
 > [!WARNING]
-> ### ⚠️ PERHATIAN: PROJECT MASIH DALAM TAHAP PENGEMBANGAN (FASE 3)
+> ### ⚠️ PERHATIAN: PROJECT MASIH DALAM TAHAP PENGEMBANGAN (FASE 4 SELESAI)
 > Repository ini **belum siap digunakan secara penuh (not production-ready)**:
-> - Backend saat ini baru menyelesaikan **Fase 2** (Database Migration, Model Relasi, dan Seeder Dummy Data).
-> - **Fase 3 (Autentikasi API / Login-Logout) sedang dikerjakan.**
-> - Endpoint modul (Booking, Rekam Medis, Chat) dan Tampilan Frontend (React) **belum tersedia**.
-> - Saat dijalankan, baru endpoint tes `GET /api/ping` yang dapat merespons.
+> - Backend telah menyelesaikan **Fase 0–4**: Setup Laravel & Sanctum, Database Migration/Model/Seeder, Autentikasi API (`login`, `logout`, `me`), dan **CRUD Master Data** (`owners`, `pets`, `services`, `rooms`, `users`, `doctors`).
+> - Endpoint modul transaksi (**Fase 5–8**: Booking, Reservasi Ruangan, Rekam Medis, Dashboard Statistik, Chat Realtime) masih **dalam rencana / belum diimplementasikan**.
+> - Frontend (`frontend/`) masih berupa scaffold awal React + Vite dan belum terintegrasi ke API.
 
 ---
 
@@ -29,7 +28,7 @@
 - [Panduan Setup Cepat via Docker (Rekomendasi)](PANDUAN_SETUP_DOCKER.md)
 - [Prasyarat Manual](#-prasyarat)
 - [Instalasi Manual](#-instalasi)
-- [Penggunaan](#-penggunaan)
+- [Akun Default](#-akun-default-seeder)
 - [API Endpoints](#-api-endpoints)
 - [Role & Akses](#-role--akses)
 - [Progress Pengerjaan](#-progress-pengerjaan)
@@ -52,18 +51,18 @@
 ## 🛠 Tech Stack
 
 ### Backend
-- **Laravel 13** (PHP 8.4+)
+- **Laravel 13** (PHP 8.3+ / Docker PHP 8.4)
 - **Laravel Sanctum** — Token-based authentication
-- **Laravel Reverb** — Realtime WebSocket broadcasting
+- **Laravel Reverb** — Realtime WebSocket broadcasting *(rencana Fase 8)*
 - **MySQL 8 / MariaDB 10.4+**
 
 ### Frontend
-- **React 18** + **Vite**
-- **Tailwind CSS** — Tema teal + ungu
-- **TanStack React Query** + **Axios** — Data fetching
-- **React Hook Form** + **Zod** — Form & validasi
-- **Recharts** — Grafik & chart
-- **lucide-react** — Ikon
+- **React 19** + **Vite 8** *(scaffold awal di `frontend/`)*
+- **Tailwind CSS** — Tema teal + ungu *(rencana Fase 9–10)*
+- **TanStack React Query** + **Axios** — Data fetching *(rencana Fase 9–10)*
+- **React Hook Form** + **Zod** — Form & validasi *(rencana Fase 9–10)*
+- **Recharts** — Grafik & chart *(rencana Fase 10)*
+- **lucide-react** — Ikon *(rencana Fase 9–10)*
 
 ---
 
@@ -71,31 +70,30 @@
 
 ```
 petcare/
-├── backend/                 # Laravel (API)
+├── backend/                 # Laravel 13 (API)
 │   ├── app/
 │   │   ├── Http/
-│   │   │   ├── Controllers/Api/
-│   │   │   ├── Requests/
-│   │   │   ├── Resources/
-│   │   │   └── Middleware/RoleMiddleware.php
-│   │   ├── Models/
-│   │   ├── Events/
-│   │   └── Services/
+│   │   │   ├── Controllers/Api/   # Auth, Owner, Pet, Service, Room, User
+│   │   │   ├── Middleware/        # RoleMiddleware, EnsureUserIsActive
+│   │   │   ├── Requests/          # Auth, Owner, Pet, Room, Service, User
+│   │   │   └── Resources/         # User, Owner, Pet, Service, Room
+│   │   ├── Models/                # 10 Eloquent models
+│   │   └── Providers/
 │   ├── database/
-│   │   ├── migrations/
-│   │   ├── seeders/
-│   │   └── factories/
-│   └── routes/
-│       ├── api.php
-│       └── channels.php
-├── frontend/                # React + Vite (coming soon)
+│   │   ├── migrations/            # 13 tabel relasional
+│   │   ├── seeders/               # DatabaseSeeder
+│   │   └── factories/             # 10 model factories
+│   ├── routes/
+│   │   ├── api.php
+│   │   ├── console.php
+│   │   └── web.php
+│   └── tests/Feature/             # AuthTest & MasterData/*
+├── frontend/                # React 19 + Vite 8 (scaffold awal)
 │   └── src/
-│       ├── api/
-│       ├── components/
-│       ├── hooks/
-│       ├── pages/
-│       ├── routes/
-│       └── store/
+├── docs/                    # Laporan PDF & screenshots
+├── docker-compose.yml
+├── LAPORAN_PROGRESS_UTS.md
+├── PANDUAN_SETUP_DOCKER.md
 └── README.md
 ```
 
@@ -107,7 +105,7 @@ Pastikan sudah terinstall:
 
 | Tools | Versi Minimum |
 |---|---|
-| PHP | 8.2+ |
+| PHP | 8.3+ |
 | Composer | 2.x |
 | Node.js | 20+ |
 | MySQL / MariaDB | 8.0 / 10.4+ |
@@ -138,6 +136,8 @@ php artisan key:generate
 ```env
 APP_NAME=PetCare
 APP_TIMEZONE=Asia/Jakarta
+SANCTUM_EXPIRATION=1440
+FRONTEND_URL=http://localhost:5173,http://127.0.0.1:5173
 
 DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
@@ -153,10 +153,11 @@ DB_PASSWORD=
 CREATE DATABASE petcare CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
 
-### 5. Migrasi & Seeder
+### 5. Migrasi, Seeder, & Storage Link
 
 ```bash
 php artisan migrate --seed
+php artisan storage:link
 ```
 
 Data awal yang akan dibuat:
@@ -165,10 +166,16 @@ Data awal yang akan dibuat:
 - 20 Pemilik hewan + ~31 Hewan peliharaan
 - 50 Booking acak
 
-### 6. Jalankan Server
+### 6. Jalankan Server & Pengujian
 
 ```bash
 php artisan serve
+```
+
+Untuk menjalankan automated test:
+
+```bash
+php artisan test
 ```
 
 API tersedia di: `http://localhost:8000/api/v1`
@@ -194,18 +201,28 @@ Base URL: `/api/v1`
 
 | Method | Endpoint | Akses | Keterangan |
 |---|---|---|---|
-| POST | `/auth/login` | Public | Login, return token |
-| POST | `/auth/logout` | Auth | Logout |
-| GET | `/auth/me` | Auth | Profil user login |
-| GET | `/dashboard/summary` | Auth | Statistik ringkasan |
-| GET | `/dashboard/top-treatments` | Auth | Top layanan |
-| GET | `/dashboard/schedule` | Auth | Jadwal staf |
-| CRUD | `/owners`, `/pets` | Auth | Data pemilik & hewan |
-| CRUD | `/bookings` | Auth | Kelola booking |
-| PATCH | `/bookings/{id}/status` | Auth | Ubah status booking |
-| CRUD | `/reservations` | Auth | Kelola reservasi ruangan |
-| GET | `/medical-records` | Auth | Riwayat rekam medis |
-| POST | `/medical-records` | Doctor | Buat rekam medis |
+| POST | `/auth/login` | Public | Login, return bearer token (rate limited) |
+| POST | `/auth/logout` | Auth | Logout & cabut token aktif |
+| GET | `/auth/me` | Auth (Active) | Profil user login |
+| GET, POST, PUT/PATCH | `/owners`, `/owners/{id}` | Admin & Doctor | Lihat, cari, tambah, dan ubah data pemilik |
+| GET | `/owners/{id}/pets` | Admin & Doctor | Daftar hewan milik pemilik tertentu |
+| DELETE | `/owners/{id}` | Admin | Hapus pemilik (409 jika masih punya relasi) |
+| GET, POST, PUT/PATCH | `/pets`, `/pets/{id}` | Admin & Doctor | Lihat, filter, tambah, dan ubah data hewan |
+| DELETE | `/pets/{id}` | Admin | Hapus hewan (409 jika masih punya riwayat) |
+| GET | `/services`, `/services/{id}` | Admin & Doctor | Lihat dan filter katalog layanan |
+| POST, PUT/PATCH, DELETE | `/services`, `/services/{id}` | Admin | Tambah, ubah, dan hapus layanan |
+| GET | `/rooms`, `/rooms/{id}` | Admin & Doctor | Lihat dan filter daftar ruangan |
+| POST, PUT/PATCH, DELETE | `/rooms`, `/rooms/{id}` | Admin | Tambah, ubah, dan hapus ruangan |
+| GET | `/doctors` | Admin & Doctor | Daftar dokter (default hanya yang aktif) |
+| CRUD | `/users`, `/users/{id}` | Admin | Kelola akun staf (`admin` & `doctor`) |
+| GET | `/dashboard/summary` | Auth *(Fase 7)* | Statistik ringkasan |
+| GET | `/dashboard/top-treatments` | Auth *(Fase 7)* | Top layanan |
+| GET | `/dashboard/schedule` | Auth *(Fase 7)* | Jadwal staf |
+| CRUD | `/bookings` | Auth *(Fase 5)* | Kelola booking |
+| PATCH | `/bookings/{id}/status` | Auth *(Fase 5)* | Ubah status booking |
+| CRUD | `/reservations` | Auth *(Fase 6)* | Kelola reservasi ruangan |
+| GET | `/medical-records` | Auth *(Fase 6B)* | Riwayat rekam medis |
+| POST | `/medical-records` | Doctor *(Fase 6B)* | Buat rekam medis |
 
 ---
 
@@ -213,8 +230,8 @@ Base URL: `/api/v1`
 
 | Role | Akses |
 |---|---|
-| `admin` | Semua menu + kelola staf, layanan, laporan |
-| `doctor` | Dashboard, chat, booking miliknya, reservasi, rekam medis |
+| `admin` | Kelola penuh master data (`owners`, `pets`, `services`, `rooms`, `users`), serta modul booking, reservasi, & laporan *(Fase 5–8)* |
+| `doctor` | Lihat/tambah/ubah `owners` & `pets`, baca katalog `services`, `rooms`, & `doctors` (tanpa izin hapus master data / kelola `users`), serta modul klinis *(Fase 5–8)* |
 
 > Pemilik hewan (`owner`) pada tahap ini **hanya sebagai data**, belum memiliki akses login. Portal pemilik direncanakan pada fase pengembangan lanjutan.
 
@@ -226,7 +243,7 @@ Base URL: `/api/v1`
 - [x] Fase 1 — Setup Backend Laravel (Sanctum, CORS, Middleware)
 - [x] Fase 2 — Migration, Model & Relasi, Seeder
 - [x] Fase 3 — Autentikasi (Login/Logout/Me)
-- [ ] Fase 4 — CRUD Master Data
+- [x] Fase 4 — CRUD Master Data
 - [ ] Fase 5 — Modul Booking
 - [ ] Fase 6 — Modul Reservasi Ruangan
 - [ ] Fase 6B — Riwayat & Rekam Medis

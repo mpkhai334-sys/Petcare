@@ -2,7 +2,10 @@
 
 namespace Database\Factories;
 
+use App\Models\Booking;
 use App\Models\MedicalRecord;
+use App\Models\Pet;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -18,7 +21,15 @@ class MedicalRecordFactory extends Factory
     public function definition(): array
     {
         return [
-            //
+            'booking_id'      => Booking::factory(),
+            'pet_id'          => Pet::factory(),
+            'doctor_id'       => User::factory()->doctor(),
+            'diagnosis'       => fake()->sentence(8),
+            'treatment'       => fake()->sentence(10),
+            'prescription'    => null,
+            'weight_at_visit' => fake()->randomFloat(2, 1, 30),
+            'follow_up_date'  => null,
+            'attachments'     => null,
         ];
     }
 }

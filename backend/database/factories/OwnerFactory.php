@@ -18,7 +18,10 @@ class OwnerFactory extends Factory
     public function definition(): array
     {
         return [
-            //
+            'name'    => fake()->name(),
+            'phone'   => fake()->numerify('08##########'),
+            'email'   => fake()->unique()->safeEmail(),
+            'address' => fake()->address(),
         ];
     }
 }

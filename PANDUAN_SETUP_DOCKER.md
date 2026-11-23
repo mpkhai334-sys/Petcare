@@ -3,11 +3,10 @@
 Dokumen ini adalah panduan lengkap langkah demi langkah untuk menjalankan project **PetCare Dashboard** menggunakan **Docker**. Dengan metode ini, Anda **TIDAK PERLU** menginstall PHP, Composer, MySQL, atau XAMPP secara manual di komputer/laptop Anda.
 
 > [!WARNING]
-> ### ⚠️ STATUS PENGERJAAN: FASE 3 (BELUM BISA DIGUNAKAN)
+> ### ⚠️ STATUS PENGERJAAN: FASE 4 SELESAI (DALAM PENGEMBANGAN)
 > Project ini **sedang aktif dikembangkan**:
-> - Baru menyelesaikan **Fase 2** (Database Migration, Models, & Seeder).
-> - Frontend UI (React) dan endpoint fungsional lainnya belum aktif.
-> - Tes keberhasilan instalasi saat ini hanya sampai respon `{"message":"pong"}` pada endpoint `GET /api/ping`.
+> - Backend telah menyelesaikan **Fase 0–4**: Setup Laravel & Sanctum, Database Migration/Models/Seeder, **Autentikasi API** (`/api/v1/auth/*`), dan **CRUD Master Data** (`/owners`, `/pets`, `/services`, `/rooms`, `/users`, `/doctors`).
+> - Modul transaksi (**Fase 5–8**: Booking, Reservasi Ruangan, Rekam Medis, Dashboard, Chat Realtime) dan integrasi UI penuh di `frontend/` (baru tersedia scaffold awal React 19 + Vite 8) **masih dalam pengembangan**.
 
 ---
 
@@ -59,7 +58,7 @@ docker compose up -d --build
 ---
 
 ### 4. Setup Laravel & Database (Hanya Perlu 1x Saja)
-Jalankan 3 perintah berikut secara berurutan untuk menyiapkan aplikasi:
+Jalankan 4 perintah berikut secara berurutan untuk menyiapkan aplikasi:
 
 1. **Install dependensi library Laravel:**
    ```bash
@@ -73,7 +72,11 @@ Jalankan 3 perintah berikut secara berurutan untuk menyiapkan aplikasi:
    ```bash
    docker compose exec app php artisan migrate:fresh --seed
    ```
-   *(Perintah ini akan membuat semua tabel database dan mengisi data sampel: akun Admin, Dokter, Layanan, Ruangan, 20 Pemilik hewan, 31 Hewan peliharaan, dan 50 Booking).*
+   *(Perintah ini akan membuat semua tabel database dan mengisi data sampel: akun Admin, Dokter, Layanan, Ruangan, 20 Pemilik hewan, ~31 Hewan peliharaan, dan 50 Booking).*
+4. **Buat Symlink Storage Publik (untuk file avatar):**
+   ```bash
+   docker compose exec app php artisan storage:link
+   ```
 
 ---
 
@@ -81,18 +84,29 @@ Jalankan 3 perintah berikut secara berurutan untuk menyiapkan aplikasi:
 
 Setelah langkah-langkah di atas selesai:
 
-1. Buka browser (Chrome, Edge, Firefox, dll).
-2. Kunjungi alamat:
-   👉 **`http://localhost:8000/api/ping`**
-3. Jika setup berhasil, browser akan menampilkan respons JSON:
+1. **Cek Healthcheck API:** Buka `http://localhost:8000/api/ping` di browser. Respon sukses:
    ```json
    {
      "message": "pong",
      "app": "PetCare API"
    }
    ```
+2. **Jalankan Automated Test Suite (PHPUnit):**
+   ```bash
+   docker compose exec app php artisan test
+   ```
+3. **Uji Cepat Autentikasi & Master Data (opsional via `curl`):**
+   ```bash
+   curl -X POST http://localhost:8000/api/v1/auth/login ^
+     -H "Content-Type: application/json" ^
+     -d "{\"email\":\"admin@petcare.id\",\"password\":\"password\"}"
+   ```
+   Gunakan bearer `token` dari respons di atas untuk mengakses `GET http://localhost:8000/api/v1/owners`:
+   ```bash
+   curl http://localhost:8000/api/v1/owners -H "Authorization: Bearer <TOKEN_ANDA>"
+   ```
 
-Aplikasi backend sekarang sudah berjalan sempurna dan siap untuk pengembangan lebih lanjut!
+Aplikasi backend (Fase 0–4) sekarang berjalan sempurna dan siap untuk pengembangan Fase 5+!
 
 ---
 
@@ -124,6 +138,10 @@ docker compose up -d
 
 ### Menjalankan Perintah Artisan / Composer
 Semua perintah Laravel Artisan dijalankan dengan menambahkan awalan `docker compose exec app`:
+* **Menjalankan semua test PHPUnit:**
+  ```bash
+  docker compose exec app php artisan test
+  ```
 * **Melihat daftar route:**
   ```bash
   docker compose exec app php artisan route:list

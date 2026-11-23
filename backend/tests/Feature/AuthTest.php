@@ -234,4 +234,132 @@ class AuthTest extends TestCase
         $response->assertStatus(401)
             ->assertJson(['message' => 'Unauthenticated.']);
     }
+
+    public function test_login_rejects_non_string_email_payload_with_422(): void
+    {
+        $response = $this->postJson('/api/v1/auth/login', [
+            'email'    => ['admin@petcare.id'],
+            'password' => 'password',
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['email']);
+    }
+
+    public function test_user_cannot_login_with_nonexistent_email(): void
+    {
+        $response = $this->postJson('/api/v1/auth/login', [
+            'email'    => 'tidakada@petcare.id',
+            'password' => 'password',
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['email']);
+    }
+
+    public function test_deactivated_user_with_existing_token_is_blocked_with_403(): void
+    {
+        $user = User::factory()->doctor()->create(['is_active' => true]);
+        $token = $user->createToken('web')->plainTextToken;
+
+        $user->update(['is_active' => false]);
+
+        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+            ->getJson('/api/v1/auth/me');
+
+        $response->assertStatus(403)
+            ->assertJson([
+                'message' => 'Akun Anda dinonaktifkan. Silakan hubungi administrator.',
+            ]);
+    }
+
+    public function test_expired_token_is_rejected_with_401(): void
+    {
+        $user = User::factory()->admin()->create(['is_active' => true]);
+        $newToken = $user->createToken('web');
+
+        $newToken->accessToken->forceFill([
+            'created_at' => now()->subDays(2),
+        ])->save();
+
+        $response = $this->withHeader('Authorization', 'Bearer ' . $newToken->plainTextToken)
+            ->getJson('/api/v1/auth/me');
+
+        $response->assertStatus(401);
+    }
+
+    public function test_unauthenticated_request_without_json_accept_header_returns_json_401(): void
+    {
+        $response = $this->withHeader('Authorization', 'Bearer 999|fake-token')
+            ->get('/api/v1/auth/me');
+
+        $response->assertStatus(401)
+            ->assertJson(['message' => 'Unauthenticated.']);
+    }
+
+    public function test_user_resource_hides_sensitive_fields_and_formats_avatar_urls(): void
+    {
+        $relativeUser = User::factory()->doctor()->create(['avatar' => 'avatars/doc.jpg']);
+        $httpNamedUser = User::factory()->doctor()->create(['avatar' => 'http_avatar.jpg']);
+        $externalUser = User::factory()->doctor()->create(['avatar' => 'https://cdn.example.com/avatar.png']);
+
+        $res1 = $this->withHeader('Authorization', 'Bearer ' . $relativeUser->createToken('web')->plainTextToken)
+            ->getJson('/api/v1/auth/me');
+        $res1->assertStatus(200)
+            ->assertJsonMissingPath('user.password')
+            ->assertJsonMissingPath('user.remember_token');
+        $this->assertStringEndsWith('/storage/avatars/doc.jpg', $res1->json('user.avatar'));
+
+        $this->app['auth']->forgetGuards();
+
+        $res2 = $this->withHeader('Authorization', 'Bearer ' . $httpNamedUser->createToken('web')->plainTextToken)
+            ->getJson('/api/v1/auth/me');
+        $res2->assertStatus(200);
+        $this->assertStringEndsWith('/storage/http_avatar.jpg', $res2->json('user.avatar'));
+
+        $this->app['auth']->forgetGuards();
+
+        $res3 = $this->withHeader('Authorization', 'Bearer ' . $externalUser->createToken('web')->plainTextToken)
+            ->getJson('/api/v1/auth/me');
+        $res3->assertStatus(200)
+            ->assertJson([
+                'user' => [
+                    'avatar' => 'https://cdn.example.com/avatar.png',
+                ],
+            ]);
+    }
+
+    public function test_role_middleware_allows_multiple_permitted_roles(): void
+    {
+        \Illuminate\Support\Facades\Route::get('/api/v1/test-multi-role', fn () => response()->json(['message' => 'ok']))
+            ->middleware(['auth:sanctum', 'active', 'role:admin,doctor']);
+
+        $admin = User::factory()->admin()->create();
+        $doctor = User::factory()->doctor()->create();
+
+        $this->withHeader('Authorization', 'Bearer ' . $admin->createToken('web')->plainTextToken)
+            ->getJson('/api/v1/test-multi-role')
+            ->assertStatus(200);
+
+        $this->app['auth']->forgetGuards();
+
+        $this->withHeader('Authorization', 'Bearer ' . $doctor->createToken('web')->plainTextToken)
+            ->getJson('/api/v1/test-multi-role')
+            ->assertStatus(200);
+    }
+
+    public function test_login_rate_limiter_blocks_excessive_attempts_with_429(): void
+    {
+        for ($i = 0; $i < 10; $i++) {
+            $this->postJson('/api/v1/auth/login', [
+                'email'    => 'ratelimit@petcare.id',
+                'password' => 'wrong-password',
+            ])->assertStatus(422);
+        }
+
+        $this->postJson('/api/v1/auth/login', [
+            'email'    => 'ratelimit@petcare.id',
+            'password' => 'wrong-password',
+        ])->assertStatus(429);
+    }
 }

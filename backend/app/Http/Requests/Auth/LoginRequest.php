@@ -19,9 +19,9 @@ class LoginRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
-        if ($this->has('email')) {
+        if (is_string($this->input('email'))) {
             $this->merge([
-                'email' => strtolower(trim((string) $this->email)),
+                'email' => strtolower(trim($this->input('email'))),
             ]);
         }
     }
@@ -34,8 +34,8 @@ class LoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email'    => ['required', 'string', 'email'],
-            'password' => ['required', 'string'],
+            'email'    => ['required', 'string', 'email', 'max:255'],
+            'password' => ['required', 'string', 'max:128'],
         ];
     }
 
@@ -48,8 +48,12 @@ class LoginRequest extends FormRequest
     {
         return [
             'email.required'    => 'Email wajib diisi.',
+            'email.string'      => 'Email harus berupa teks.',
             'email.email'       => 'Format email tidak valid.',
+            'email.max'         => 'Email maksimal 255 karakter.',
             'password.required' => 'Password wajib diisi.',
+            'password.string'   => 'Password harus berupa teks.',
+            'password.max'      => 'Password maksimal 128 karakter.',
         ];
     }
 }
