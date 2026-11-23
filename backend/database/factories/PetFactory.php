@@ -11,11 +11,8 @@ use Illuminate\Database\Eloquent\Factories\Factory;
  */
 class PetFactory extends Factory
 {
-    /**
-     * Define the model's default state.
-     *
-     * @return array<string, mixed>
-     */
+    protected $model = Pet::class;
+
     public function definition(): array
     {
         $species = fake()->randomElement(['dog', 'cat', 'other']);

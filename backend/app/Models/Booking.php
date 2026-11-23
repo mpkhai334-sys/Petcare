@@ -21,6 +21,11 @@ class Booking extends Model
     {
         return [
             'booking_date' => 'date',
+            'pet_id'       => 'integer',
+            'owner_id'     => 'integer',
+            'service_id'   => 'integer',
+            'doctor_id'    => 'integer',
+            'created_by'   => 'integer',
         ];
     }
 

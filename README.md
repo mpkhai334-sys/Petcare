@@ -10,12 +10,15 @@
 
 > **Dashboard manajemen klinik hewan** berbasis web untuk dokter hewan dan admin klinik. Kelola konsultasi, booking, reservasi ruangan, dan rekam medis hewan dalam satu platform.
 
-> [!WARNING]
-> ### ⚠️ PERHATIAN: PROJECT MASIH DALAM TAHAP PENGEMBANGAN (FASE 4 SELESAI)
-> Repository ini **belum siap digunakan secara penuh (not production-ready)**:
-> - Backend telah menyelesaikan **Fase 0–4**: Setup Laravel & Sanctum, Database Migration/Model/Seeder, Autentikasi API (`login`, `logout`, `me`), dan **CRUD Master Data** (`owners`, `pets`, `services`, `rooms`, `users`, `doctors`).
-> - Endpoint modul transaksi (**Fase 5–8**: Booking, Reservasi Ruangan, Rekam Medis, Dashboard Statistik, Chat Realtime) masih **dalam rencana / belum diimplementasikan**.
-> - Frontend (`frontend/`) masih berupa scaffold awal React + Vite dan belum terintegrasi ke API.
+> [!NOTE]
+> ### 🐾 STATUS PENGEMBANGAN: FASE 0–5 TUNTAS (TESTED & VERIFIED)
+> Repository ini dalam tahap pengembangan aktif:
+> - **Fase 0–2:** Setup Infrastruktur, Database Migration 13 tabel, Model Relasi, dan Seeder Dummy Data.
+> - **Fase 3:** Autentikasi API Sanctum (`login`, `logout`, `me`) & Proteksi Brute-Force + Inactive User.
+> - **Fase 4:** CRUD Master Data lengkap (`owners`, `pets`, `services`, `rooms`, `users`, `doctors`) & Role RBAC.
+> - **Fase 5:** Modul Transaksi Booking Janji Temu & Algoritma Pencegahan Bentrok Jadwal Dokter.
+> - **Fase 6–8:** Modul Reservasi Ruangan, Rekam Medis (EMR), Dashboard Statistik, dan Chat Realtime WebSocket.
+> - **Frontend (React 19 + Vite):** Scaffold awal siap diintegrasikan pada Fase 9–10.
 
 ---
 
@@ -244,7 +247,7 @@ Base URL: `/api/v1`
 - [x] Fase 2 — Migration, Model & Relasi, Seeder
 - [x] Fase 3 — Autentikasi (Login/Logout/Me)
 - [x] Fase 4 — CRUD Master Data
-- [ ] Fase 5 — Modul Booking
+- [x] Fase 5 — Modul Booking & Deteksi Bentrok Jadwal
 - [ ] Fase 6 — Modul Reservasi Ruangan
 - [ ] Fase 6B — Riwayat & Rekam Medis
 - [ ] Fase 7 — Endpoint Dashboard

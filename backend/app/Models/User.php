@@ -27,6 +27,16 @@ class User extends Authenticatable
         ];
     }
 
+    public function isAdmin(): bool
+    {
+        return $this->role === 'admin';
+    }
+
+    public function isDoctor(): bool
+    {
+        return $this->role === 'doctor';
+    }
+
     public function bookings(): HasMany
     {
         return $this->hasMany(Booking::class, 'doctor_id');

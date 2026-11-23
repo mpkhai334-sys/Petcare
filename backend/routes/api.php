@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\BookingController;
 use App\Http\Controllers\Api\OwnerController;
 use App\Http\Controllers\Api\PetController;
 use App\Http\Controllers\Api\RoomController;
@@ -21,7 +22,7 @@ Route::prefix('v1')->group(function () {
         Route::middleware('active')->group(function () {
             Route::get('auth/me', [AuthController::class, 'me']);
 
-            // Shared Master Data access (Admin & Doctor)
+            // Shared Master Data & Transactional access (Admin & Doctor)
             Route::middleware('role:admin,doctor')->group(function () {
                 Route::apiResource('owners', OwnerController::class)->except(['destroy']);
                 Route::get('owners/{owner}/pets', [OwnerController::class, 'pets']);
@@ -32,6 +33,10 @@ Route::prefix('v1')->group(function () {
                 Route::apiResource('rooms', RoomController::class)->only(['index', 'show']);
 
                 Route::get('doctors', [UserController::class, 'doctors']);
+
+                // Booking Module (Fase 5)
+                Route::apiResource('bookings', BookingController::class)->except(['update']);
+                Route::patch('bookings/{booking}/status', [BookingController::class, 'updateStatus']);
             });
 
             // Admin-only Master Data access
