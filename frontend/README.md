@@ -2,7 +2,7 @@
 
 Antarmuka web client untuk **PetCare Dashboard** yang dibangun menggunakan **React 19**, **Vite 8**, dan **Tailwind CSS v4**.
 
-> **Status Saat Ini:** **Fase 9 Selesai** (Setup Tailwind CSS v4, React Router DOM, TanStack React Query, Axios API Client + Sanctum Interceptor, React Hook Form + Zod, Laravel Echo Client, AuthContext & Route Guards RBAC, Layout Shell responsif, halaman Login, dan preview Dashboard). Pengembangan halaman modul lengkap dilanjutkan pada **Fase 10**.
+> **Status Saat Ini:** **Fase 10 Selesai** (Seluruh halaman operasional & CRUD interaktif lengkap telah dibangun di atas fondasi Fase 9 menggunakan `React.lazy`, TanStack Query, React Hook Form + Zod, Recharts, dan Laravel Echo).
 
 ## Prasyarat
 
@@ -32,12 +32,12 @@ Aplikasi berjalan secara default di `http://localhost:5173` (sudah diizinkan di 
 ## Struktur `src/`
 
 - `src/api/` — Centralized Axios instance (`client.js`) & service per modul (`auth.js`, `dashboard.js`, `masterData.js`, `bookings.js`, `reservations.js`, `medicalRecords.js`, `chat.js`)
-- `src/components/` — Layout shell (`AppLayout`, `Sidebar`, `Topbar`) & komponen UI reusable (`Button`, `Badge`, `Card`, `Input`, `Spinner`, `PageHeader`, `EmptyState`)
+- `src/components/` — Layout shell (`AppLayout`, `Sidebar`, `Topbar`) & komponen UI reusable (`Button`, `Badge`, `Card`, `Input`, `Select`, `Textarea`, `Modal`, `ConfirmDialog`, `Pagination`, `Spinner`, `PageHeader`, `EmptyState`)
 - `src/config/` — Konfigurasi navigasi berbasis role (`navigation.js`)
 - `src/context/` & `src/hooks/` — `AuthContext` (`useAuth`), `ToastContext` (`useToast`)
-- `src/lib/` — `queryClient.js`, `storage.js`, `format.js`, dan `echo.js` (Laravel Reverb / Pusher)
-- `src/pages/` — `LoginPage`, `DashboardFoundationPage`, `ModulePlaceholderPage`, `NotFoundPage`
-- `src/routes/` — `AppRoutes`, `ProtectedRoute`, `GuestRoute`, `RoleRoute`
+- `src/lib/` — `queryClient.js`, `storage.js`, `format.js`, `status.js`, dan `echo.js` (Laravel Reverb / Pusher)
+- `src/pages/` — `LoginPage`, `DashboardPage`, `PatientsPage`, `CatalogPage`, `StaffPage`, `BookingsPage`, `ReservationsPage`, `MedicalRecordsPage`, `ChatPage`, `NotFoundPage`
+- `src/routes/` — `AppRoutes` (lazy-loaded code splitting), `ProtectedRoute`, `GuestRoute`, `RoleRoute`
 
 ## Target Backend API
 

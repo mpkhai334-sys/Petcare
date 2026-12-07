@@ -11,8 +11,8 @@
 > **Dashboard manajemen klinik hewan** berbasis web untuk dokter hewan dan admin klinik. Kelola konsultasi, booking, reservasi ruangan, dan rekam medis hewan dalam satu platform.
 
 > [!NOTE]
-> ### 🐾 STATUS PENGEMBANGAN: FASE 0–9 TUNTAS
-> Repository ini dalam tahap pengembangan aktif:
+> ### 🐾 STATUS PENGEMBANGAN: FASE 0–10 TUNTAS
+> Repository ini telah menyelesaikan seluruh pengembangan Backend & Frontend:
 > - **Fase 0–2:** Setup Infrastruktur, Database Migration 13 tabel, Model Relasi, dan Seeder Dummy Data.
 > - **Fase 3:** Autentikasi API Sanctum (`login`, `logout`, `me`) & Proteksi Brute-Force + Inactive User.
 > - **Fase 4:** CRUD Master Data lengkap (`owners`, `pets`, `services`, `rooms`, `users`, `doctors`) & Role RBAC.
@@ -21,7 +21,8 @@
 > - **Fase 7:** Endpoint Dashboard Statistik, Top Layanan, Jadwal Staf/Ruangan, Tren Kunjungan, & Distribusi Spesies (`/dashboard/*`).
 > - **Fase 8:** Modul Chat Konsultasi Realtime (`/conversations/*`), upload lampiran, read receipt, serta WebSocket Event Broadcasting & Channel Authorization (`/api/v1/broadcasting/auth`) siap Laravel Reverb.
 > - **Fase 9:** Fondasi Frontend React 19 + Vite 8 + Tailwind CSS v4 (React Router, TanStack Query, Axios Interceptor, Echo Client, React Hook Form + Zod, Auth/RBAC Route Guards, Layout Shell, & Login).
-> - **Tahap Berikutnya (Fase 10):** Pembangunan halaman operasional penuh Frontend React (Grafik Recharts, CRUD Master Data, Booking, Reservasi, EMR, & Live Chat UI).
+> - **Fase 10:** Halaman-halaman operasional & CRUD interaktif lengkap (`DashboardPage` Recharts, `PatientsPage`, `CatalogPage`, `StaffPage`, `BookingsPage`, `ReservationsPage`, `MedicalRecordsPage`, `ChatPage`).
+> - **Tahap Akhir (Fase 11–12):** Pengujian integrasi menyeluruh (`QA`) & deployment server produksi.
 
 ---
 
@@ -31,6 +32,8 @@
 - [Tech Stack](#-tech-stack)
 - [Struktur Folder](#-struktur-folder)
 - [Laporan Progress UTS Kelompok Ambalogi (PDF & MD)](LAPORAN_PROGRESS_UTS.md)
+- [Dokumentasi Lengkap CRUD REST API & Matriks Pengujian](docs/LAPORAN_DOKUMENTASI_CRUD_API.md)
+- [Postman Collection CRUD API (.json)](docs/PetCare_API_CRUD.postman_collection.json)
 - [Panduan Setup Cepat via Docker (Rekomendasi)](PANDUAN_SETUP_DOCKER.md)
 - [Prasyarat Manual](#-prasyarat)
 - [Instalasi Manual](#-instalasi)
@@ -68,8 +71,8 @@
 - **TanStack React Query** + **Axios** — Data fetching, caching, & auto Bearer token interceptor
 - **React Hook Form** + **Zod** — Form & validasi skema
 - **lucide-react** — Ikon UI modern
-- **Recharts** — Siap pakai untuk grafik dashboard *(Fase 10)*
-- **Laravel Echo** + **Pusher JS** — Klien WebSocket siap terhubung ke Laravel Reverb *(Fase 10)*
+- **Recharts** — Visualisasi tren kunjungan & distribusi spesies di Dashboard
+- **Laravel Echo** + **Pusher JS** — Klien WebSocket realtime chat terhubung ke Laravel Reverb
 
 ---
 
@@ -108,7 +111,7 @@ petcare/
 │       ├── context/         # AuthContext (Sanctum session) & ToastContext
 │       ├── hooks/           # useAuth, useToast
 │       ├── lib/             # QueryClient, storage, formatter, Laravel Echo helper
-│       ├── pages/           # LoginPage, DashboardFoundationPage, ModulePlaceholderPage, NotFoundPage
+│       ├── pages/           # LoginPage, DashboardPage, PatientsPage, CatalogPage, StaffPage, BookingsPage, ReservationsPage, MedicalRecordsPage, ChatPage, NotFoundPage
 │       └── routes/          # AppRoutes, ProtectedRoute, GuestRoute, RoleRoute
 ├── docs/                    # Laporan PDF & screenshots
 ├── docker-compose.yml
@@ -282,7 +285,7 @@ Base URL: `/api/v1`
 - [x] Fase 7 — Endpoint Dashboard
 - [x] Fase 8 — Chat Realtime (Reverb)
 - [x] Fase 9 — Setup Frontend React
-- [ ] Fase 10 — Halaman-halaman Frontend
+- [x] Fase 10 — Halaman-halaman Frontend
 - [ ] Fase 11 — Testing
 - [ ] Fase 12 — Deployment
 

@@ -1,0 +1,552 @@
+import { useEffect, useState } from 'react'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  CheckCheck,
+  Lock,
+  MessageSquareText,
+  Paperclip,
+  Plus,
+  Search,
+  Send,
+  Trash2,
+  Unlock,
+} from 'lucide-react'
+import { useForm } from 'react-hook-form'
+import { z } from 'zod'
+import { chatApi } from '@/api/chat'
+import { extractApiError } from '@/api/client'
+import { doctorsApi, ownersApi } from '@/api/masterData'
+import { Badge } from '@/components/ui/Badge'
+import { Button } from '@/components/ui/Button'
+import { Card } from '@/components/ui/Card'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
+import { EmptyState } from '@/components/ui/EmptyState'
+import { Input } from '@/components/ui/Input'
+import { Modal } from '@/components/ui/Modal'
+import { PageHeader } from '@/components/ui/PageHeader'
+import { Select } from '@/components/ui/Select'
+import { Spinner } from '@/components/ui/Spinner'
+import { Textarea } from '@/components/ui/Textarea'
+import { useAuth } from '@/hooks/useAuth'
+import { useToast } from '@/hooks/useToast'
+import { createEchoClient } from '@/lib/echo'
+import { formatDateTime } from '@/lib/format'
+
+const createConvSchema = z.object({
+  owner_id: z.string().min(1, 'Pemilik hewan wajib dipilih.'),
+  doctor_id: z.string().optional(),
+  subject: z.string().max(255).optional(),
+  initial_message: z.string().max(5000).optional(),
+})
+
+function CreateConversationModal({ isOpen, onClose, owners, doctors, isDoctor, currentUser, onCreated }) {
+  const queryClient = useQueryClient()
+  const toast = useToast()
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    setError,
+    formState: { errors },
+  } = useForm({
+    resolver: zodResolver(createConvSchema),
+    defaultValues: { owner_id: '', doctor_id: '', subject: '', initial_message: '' },
+  })
+
+  useEffect(() => {
+    if (isOpen) {
+      reset({
+        owner_id: '',
+        doctor_id: isDoctor ? String(currentUser?.id || '') : '',
+        subject: '',
+        initial_message: '',
+      })
+    }
+  }, [isOpen, isDoctor, currentUser, reset])
+
+  const mutation = useMutation({
+    mutationFn: (payload) => chatApi.createConversation(payload),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ['conversations'] })
+      toast.success(res?.message || 'Percakapan dibuat.')
+      onCreated?.(res?.data?.id)
+      onClose()
+    },
+    onError: (err) => {
+      const parsed = extractApiError(err)
+      toast.error('Gagal membuat percakapan', parsed.message)
+      for (const [field, msg] of Object.entries(parsed.fieldErrors)) {
+        setError(field, { type: 'server', message: msg })
+      }
+    },
+  })
+
+  function onSubmit(values) {
+    mutation.mutate({
+      owner_id: Number(values.owner_id),
+      doctor_id: values.doctor_id ? Number(values.doctor_id) : null,
+      subject: values.subject?.trim() ? values.subject.trim() : null,
+      initial_message: values.initial_message?.trim() ? values.initial_message.trim() : undefined,
+    })
+  }
+
+  return (
+    <Modal isOpen={isOpen} onClose={onClose} title="Mulai Percakapan Konsultasi">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        <Select label="Pemilik Hewan" error={errors.owner_id?.message} {...register('owner_id')}>
+          <option value="">-- Pilih Pemilik --</option>
+          {owners.map((o) => (
+            <option key={o.id} value={o.id}>
+              {o.name} ({o.phone})
+            </option>
+          ))}
+        </Select>
+
+        <Select
+          label="Dokter Penanggung Jawab (Opsional)"
+          disabled={isDoctor}
+          error={errors.doctor_id?.message}
+          {...register('doctor_id')}
+        >
+          {!isDoctor ? <option value="">-- Belum Ditugaskan --</option> : null}
+          {doctors.map((d) => (
+            <option key={d.id} value={d.id}>
+              {d.name}
+            </option>
+          ))}
+        </Select>
+
+        <Input label="Subjek / Topik" placeholder="Mis. Konsultasi pasca vaksin" error={errors.subject?.message} {...register('subject')} />
+        <Textarea label="Pesan Awal (Opsional)" rows={3} error={errors.initial_message?.message} {...register('initial_message')} />
+
+        <div className="flex justify-end gap-2 pt-2">
+          <Button variant="outline" onClick={onClose}>
+            Batal
+          </Button>
+          <Button type="submit" loading={mutation.isPending}>
+            Buat Percakapan
+          </Button>
+        </div>
+      </form>
+    </Modal>
+  )
+}
+
+export function ChatPage() {
+  const { user, token, isAdmin, isDoctor } = useAuth()
+  const toast = useToast()
+  const queryClient = useQueryClient()
+
+  const [search, setSearch] = useState('')
+  const [statusFilter, setStatusFilter] = useState('')
+  const [selectedId, setSelectedId] = useState(null)
+  const [messageText, setMessageText] = useState('')
+  const [attachment, setAttachment] = useState(null)
+  const [createOpen, setCreateOpen] = useState(false)
+  const [deleteOpen, setDeleteOpen] = useState(false)
+
+  const conversationsQuery = useQuery({
+    queryKey: ['conversations', { search, status: statusFilter }],
+    queryFn: () =>
+      chatApi.listConversations({
+        search: search || undefined,
+        status: statusFilter || undefined,
+        per_page: 50,
+      }),
+  })
+
+  const detailQuery = useQuery({
+    queryKey: ['conversation-detail', selectedId],
+    queryFn: () => chatApi.getConversation(selectedId),
+    enabled: Boolean(selectedId),
+  })
+
+  const ownersQuery = useQuery({
+    queryKey: ['owners', 'dropdown'],
+    queryFn: () => ownersApi.list({ per_page: 100 }),
+  })
+
+  const doctorsQuery = useQuery({
+    queryKey: ['doctors', 'active'],
+    queryFn: () => doctorsApi.list({ active_only: 1 }),
+  })
+
+  // Optional live subscription via Laravel Echo (silently skipped if Reverb is offline)
+  useEffect(() => {
+    if (!selectedId || !token) return undefined
+
+    let echo = null
+    try {
+      echo = createEchoClient(token)
+      const channel = echo?.private(`conversations.${selectedId}`)
+      channel?.listen('.message.sent', () => {
+        queryClient.invalidateQueries({ queryKey: ['conversation-detail', selectedId] })
+        queryClient.invalidateQueries({ queryKey: ['conversations'] })
+      })
+      channel?.listen('.conversation.updated', () => {
+        queryClient.invalidateQueries({ queryKey: ['conversation-detail', selectedId] })
+        queryClient.invalidateQueries({ queryKey: ['conversations'] })
+      })
+    } catch {
+      // Tetap bekerja normal via REST mutasi jika Reverb belum dijalankan
+    }
+
+    return () => {
+      try {
+        echo?.disconnect()
+      } catch {
+        // Abaikan error pemutusan koneksi
+      }
+    }
+  }, [selectedId, token, queryClient])
+
+  const sendMutation = useMutation({
+    mutationFn: ({ id, body, file }) => chatApi.sendMessage(id, { body, attachment: file }),
+    onSuccess: () => {
+      setMessageText('')
+      setAttachment(null)
+      queryClient.invalidateQueries({ queryKey: ['conversation-detail', selectedId] })
+      queryClient.invalidateQueries({ queryKey: ['conversations'] })
+    },
+    onError: (err) => toast.error('Gagal mengirim pesan', extractApiError(err).message),
+  })
+
+  const readMutation = useMutation({
+    mutationFn: (id) => chatApi.markAsRead(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['conversation-detail', selectedId] })
+      queryClient.invalidateQueries({ queryKey: ['conversations'] })
+      toast.success('Pesan ditandai sudah dibaca.')
+    },
+  })
+
+  const statusMutation = useMutation({
+    mutationFn: ({ id, status }) => chatApi.updateStatus(id, status),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['conversation-detail', selectedId] })
+      queryClient.invalidateQueries({ queryKey: ['conversations'] })
+      toast.success('Status percakapan diperbarui.')
+    },
+  })
+
+  const assignMutation = useMutation({
+    mutationFn: ({ id, doctorId }) => chatApi.assignDoctor(id, doctorId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['conversation-detail', selectedId] })
+      queryClient.invalidateQueries({ queryKey: ['conversations'] })
+      toast.success('Dokter penanggung jawab diperbarui.')
+    },
+    onError: (err) => toast.error('Gagal menugaskan dokter', extractApiError(err).message),
+  })
+
+  const deleteMutation = useMutation({
+    mutationFn: (id) => chatApi.deleteConversation(id),
+    onSuccess: () => {
+      setDeleteOpen(false)
+      setSelectedId(null)
+      queryClient.invalidateQueries({ queryKey: ['conversations'] })
+      toast.success('Percakapan dihapus.')
+    },
+    onError: (err) => toast.error('Gagal menghapus percakapan', extractApiError(err).message),
+  })
+
+  const conversations = conversationsQuery.data?.data ?? []
+  const activeConversation = detailQuery.data
+  const doctors = doctorsQuery.data?.data ?? []
+
+  function handleSendSubmit(event) {
+    event.preventDefault()
+    if (!selectedId) return
+    if (!messageText.trim() && !attachment) return
+
+    sendMutation.mutate({
+      id: selectedId,
+      body: messageText.trim(),
+      file: attachment,
+    })
+  }
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Chat Konsultasi Realtime"
+        subtitle="Inbox konsultasi terisolasi sesuai peran staf/dokter, terhubung ke Laravel Reverb."
+        actions={
+          <Button size="sm" onClick={() => setCreateOpen(true)}>
+            <Plus className="h-4 w-4" />
+            Percakapan Baru
+          </Button>
+        }
+      />
+
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        {/* Left Conversation List */}
+        <Card className="flex flex-col overflow-hidden lg:col-span-4">
+          <div className="space-y-2.5 border-b border-slate-100 p-3.5">
+            <Input
+              placeholder="Cari pemilik, topik, isi pesan..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              leftIcon={<Search className="h-4 w-4" />}
+            />
+            <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+              <option value="">Semua Status</option>
+              <option value="open">Open</option>
+              <option value="closed">Closed</option>
+            </Select>
+          </div>
+
+          <div className="max-h-[540px] flex-1 divide-y divide-slate-100 overflow-y-auto">
+            {conversationsQuery.isLoading ? (
+              <div className="flex justify-center py-10">
+                <Spinner />
+              </div>
+            ) : conversations.length === 0 ? (
+              <p className="p-6 text-center text-xs text-slate-500">Belum ada percakapan.</p>
+            ) : (
+              conversations.map((conv) => {
+                const isSelected = conv.id === selectedId
+                return (
+                  <button
+                    key={conv.id}
+                    type="button"
+                    onClick={() => setSelectedId(conv.id)}
+                    className={`w-full px-4 py-3.5 text-left transition ${
+                      isSelected ? 'bg-teal-50/70' : 'hover:bg-slate-50'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="truncate text-sm font-bold text-slate-900">
+                        {conv.owner?.name || `Owner #${conv.owner_id}`}
+                      </p>
+                      <div className="flex items-center gap-1.5">
+                        {conv.unread_count > 0 ? <Badge variant="indigo">{conv.unread_count}</Badge> : null}
+                        <Badge variant={conv.status === 'open' ? 'emerald' : 'slate'}>
+                          {conv.status}
+                        </Badge>
+                      </div>
+                    </div>
+                    <p className="mt-0.5 truncate text-xs font-medium text-slate-700">
+                      {conv.subject || 'Konsultasi Umum'}
+                    </p>
+                    <p className="mt-1 truncate text-xs text-slate-500">
+                      {conv.latest_message?.body || 'Belum ada pesan'}
+                    </p>
+                  </button>
+                )
+              })
+            )}
+          </div>
+        </Card>
+
+        {/* Right Conversation Detail */}
+        <Card className="flex min-h-[540px] flex-col overflow-hidden lg:col-span-8">
+          {!selectedId ? (
+            <div className="flex flex-1 items-center justify-center p-6">
+              <EmptyState
+                icon={<MessageSquareText className="h-6 w-6" />}
+                title="Pilih Percakapan"
+                description="Pilih percakapan di daftar sebelah kiri atau buat percakapan konsultasi baru."
+              />
+            </div>
+          ) : detailQuery.isLoading ? (
+            <div className="flex flex-1 items-center justify-center">
+              <Spinner />
+            </div>
+          ) : activeConversation ? (
+            <>
+              {/* Header */}
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-sm font-bold text-slate-900">
+                      {activeConversation.owner?.name || '-'}
+                    </h3>
+                    <Badge variant={activeConversation.status === 'open' ? 'emerald' : 'slate'}>
+                      {activeConversation.status}
+                    </Badge>
+                  </div>
+                  <p className="text-xs text-slate-500">
+                    {activeConversation.subject || 'Tanpa Subjek'} • Dokter:{' '}
+                    {activeConversation.doctor?.name || 'Belum ditugaskan'}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {isAdmin ? (
+                    <select
+                      value={activeConversation.doctor_id ? String(activeConversation.doctor_id) : ''}
+                      onChange={(e) =>
+                        assignMutation.mutate({
+                          id: activeConversation.id,
+                          doctorId: e.target.value ? Number(e.target.value) : null,
+                        })
+                      }
+                      aria-label="Tetapkan dokter penanggung jawab"
+                      className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700"
+                    >
+                      <option value="">Unassigned</option>
+                      {doctors.map((d) => (
+                        <option key={d.id} value={d.id}>
+                          {d.name}
+                        </option>
+                      ))}
+                    </select>
+                  ) : null}
+
+                  {activeConversation.unread_count > 0 ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => readMutation.mutate(activeConversation.id)}
+                    >
+                      <CheckCheck className="h-3.5 w-3.5" />
+                      Tandai Dibaca
+                    </Button>
+                  ) : null}
+
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      statusMutation.mutate({
+                        id: activeConversation.id,
+                        status: activeConversation.status === 'open' ? 'closed' : 'open',
+                      })
+                    }
+                  >
+                    {activeConversation.status === 'open' ? (
+                      <>
+                        <Lock className="h-3.5 w-3.5" /> Tutup
+                      </>
+                    ) : (
+                      <>
+                        <Unlock className="h-3.5 w-3.5" /> Buka Lagi
+                      </>
+                    )}
+                  </Button>
+
+                  {isAdmin ? (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-rose-600 hover:bg-rose-50"
+                      onClick={() => setDeleteOpen(true)}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  ) : null}
+                </div>
+              </div>
+
+              {/* Messages */}
+              <div className="flex-1 space-y-3 overflow-y-auto bg-slate-50/50 p-5">
+                {(activeConversation.messages ?? []).length === 0 ? (
+                  <p className="py-10 text-center text-xs text-slate-400">Belum ada pesan di percakapan ini.</p>
+                ) : (
+                  (activeConversation.messages ?? []).map((msg) => {
+                    const isStaff = msg.sender_type === 'staff'
+                    return (
+                      <div key={msg.id} className={`flex ${isStaff ? 'justify-end' : 'justify-start'}`}>
+                        <div
+                          className={`max-w-[78%] rounded-2xl px-4 py-2.5 text-sm shadow-xs ${
+                            isStaff
+                              ? 'teal-gradient text-white'
+                              : 'border border-slate-200 bg-white text-slate-800'
+                          }`}
+                        >
+                          <p
+                            className={`mb-0.5 text-[11px] font-semibold ${
+                              isStaff ? 'text-teal-100' : 'text-slate-500'
+                            }`}
+                          >
+                            {isStaff ? msg.sender?.name || 'Staf Klinik' : activeConversation.owner?.name || 'Pemilik'}
+                          </p>
+                          {msg.body ? <p className="whitespace-pre-wrap leading-relaxed">{msg.body}</p> : null}
+                          {msg.attachment_url ? (
+                            <a
+                              href={msg.attachment_url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className={`mt-1.5 inline-flex items-center gap-1 text-xs underline ${
+                                isStaff ? 'text-white' : 'text-teal-700'
+                              }`}
+                            >
+                              <Paperclip className="h-3 w-3" />
+                              Lihat Lampiran
+                            </a>
+                          ) : null}
+                          <p
+                            className={`mt-1 text-[10px] ${
+                              isStaff ? 'text-teal-100/80' : 'text-slate-400'
+                            }`}
+                          >
+                            {formatDateTime(msg.created_at)}
+                          </p>
+                        </div>
+                      </div>
+                    )
+                  })
+                )}
+              </div>
+
+              {/* Composer */}
+              <form onSubmit={handleSendSubmit} className="border-t border-slate-100 bg-white p-3.5">
+                {activeConversation.status === 'closed' ? (
+                  <p className="text-center text-xs font-medium text-slate-500">
+                    Percakapan berstatus closed. Buka lagi untuk mengirim pesan baru.
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="cursor-pointer rounded-xl border border-slate-200 p-2.5 text-slate-500 hover:bg-slate-50">
+                      <Paperclip className="h-4 w-4" />
+                      <input
+                        type="file"
+                        accept=".jpg,.jpeg,.png,.pdf"
+                        className="hidden"
+                        onChange={(e) => setAttachment(e.target.files?.[0] || null)}
+                      />
+                    </label>
+                    <input
+                      type="text"
+                      value={messageText}
+                      onChange={(e) => setMessageText(e.target.value)}
+                      placeholder={attachment ? `Lampiran: ${attachment.name}` : 'Tulis balasan konsultasi...'}
+                      className="h-10 flex-1 rounded-xl border border-slate-200 px-3.5 text-sm focus:border-teal-500 focus:outline-none"
+                    />
+                    <Button type="submit" size="md" loading={sendMutation.isPending}>
+                      <Send className="h-4 w-4" />
+                      Kirim
+                    </Button>
+                  </div>
+                )}
+              </form>
+            </>
+          ) : null}
+        </Card>
+      </div>
+
+      <CreateConversationModal
+        isOpen={createOpen}
+        onClose={() => setCreateOpen(false)}
+        owners={ownersQuery.data?.data ?? []}
+        doctors={doctors}
+        isDoctor={isDoctor}
+        currentUser={user}
+        onCreated={(id) => id && setSelectedId(id)}
+      />
+
+      <ConfirmDialog
+        isOpen={deleteOpen}
+        onClose={() => setDeleteOpen(false)}
+        loading={deleteMutation.isPending}
+        title="Hapus Percakapan?"
+        description="Seluruh riwayat pesan dan lampiran di dalam percakapan ini akan dihapus permanen."
+        confirmText="Ya, Hapus"
+        onConfirm={() => deleteMutation.mutate(activeConversation.id)}
+      />
+    </div>
+  )
+}

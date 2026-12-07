@@ -1,0 +1,832 @@
+{
+  "info": {
+    "name": "PetCare REST API — CRUD Lengkap (Pertemuan 10 / Tugas 3)",
+    "_postman_id": "9f53d2e8-4a12-4c91-b27e-100000000001",
+    "description": "Koleksi endpoint CRUD lengkap PetCare Dashboard (Laravel 13 + Sanctum RBAC). Jalankan request 01 - Auth > Login Admin terlebih dahulu untuk mengisi variabel {{token}} otomatis.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:8000/api/v1" },
+    { "key": "token", "value": "" },
+    { "key": "owner_id", "value": "1" },
+    { "key": "pet_id", "value": "1" },
+    { "key": "service_id", "value": "1" },
+    { "key": "room_id", "value": "1" },
+    { "key": "doctor_id", "value": "2" },
+    { "key": "user_id", "value": "2" },
+    { "key": "booking_id", "value": "1" },
+    { "key": "reservation_id", "value": "1" },
+    { "key": "conversation_id", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "01 - Auth",
+      "item": [
+        {
+          "name": "Login Admin (Auto Set Token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res && res.token) {",
+                  "  pm.collectionVariables.set('token', res.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@petcare.id\",\n  \"password\": \"password\"\n}"
+            },
+            "url": "{{base_url}}/auth/login"
+          }
+        },
+        {
+          "name": "Login Doctor (Auto Set Token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res && res.token) {",
+                  "  pm.collectionVariables.set('token', res.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"andi@petcare.id\",\n  \"password\": \"password\"\n}"
+            },
+            "url": "{{base_url}}/auth/login"
+          }
+        },
+        {
+          "name": "Get Current User (Me)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/auth/me"
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - Owners (CRUD)",
+      "item": [
+        {
+          "name": "List Owners",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/owners?per_page=15"
+          }
+        },
+        {
+          "name": "Create Owner (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res && res.data && res.data.id) {",
+                  "  pm.collectionVariables.set('owner_id', String(res.data.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Rina Wijaya\",\n  \"phone\": \"081298765432\",\n  \"email\": \"rina.wijaya@example.com\",\n  \"address\": \"Jl. Sudirman No. 45, Palembang\"\n}"
+            },
+            "url": "{{base_url}}/owners"
+          }
+        },
+        {
+          "name": "Show Owner Detail",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/owners/{{owner_id}}"
+          }
+        },
+        {
+          "name": "List Pets by Owner",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/owners/{{owner_id}}/pets"
+          }
+        },
+        {
+          "name": "Update Owner Full (PUT)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Rina Wijaya Updated\",\n  \"phone\": \"081200001111\",\n  \"email\": \"rina.updated@example.com\",\n  \"address\": \"Jl. Merdeka No. 12, Palembang\"\n}"
+            },
+            "url": "{{base_url}}/owners/{{owner_id}}"
+          }
+        },
+        {
+          "name": "Update Owner Partial (PATCH)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"081355556666\"\n}"
+            },
+            "url": "{{base_url}}/owners/{{owner_id}}"
+          }
+        },
+        {
+          "name": "Create Owner Invalid (422 Test)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"\",\n  \"phone\": \"\",\n  \"email\": \"bukan-email\"\n}"
+            },
+            "url": "{{base_url}}/owners"
+          }
+        },
+        {
+          "name": "Show Missing Owner (404 Test)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/owners/999999"
+          }
+        },
+        {
+          "name": "Delete Owner (Admin Only)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/owners/{{owner_id}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - Pets (CRUD)",
+      "item": [
+        {
+          "name": "List Pets",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/pets?per_page=15"
+          }
+        },
+        {
+          "name": "Create Pet (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res && res.data && res.data.id) {",
+                  "  pm.collectionVariables.set('pet_id', String(res.data.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"owner_id\": 1,\n  \"name\": \"Mochi\",\n  \"species\": \"cat\",\n  \"breed\": \"Scottish Fold\",\n  \"gender\": \"female\",\n  \"birth_date\": \"2024-05-12\",\n  \"weight\": 3.8,\n  \"notes\": \"Alergi seafood\"\n}"
+            },
+            "url": "{{base_url}}/pets"
+          }
+        },
+        {
+          "name": "Show Pet Detail",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/pets/{{pet_id}}"
+          }
+        },
+        {
+          "name": "Update Pet (PATCH)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"weight\": 4.1,\n  \"notes\": \"Sudah vaksin lengkap\"\n}"
+            },
+            "url": "{{base_url}}/pets/{{pet_id}}"
+          }
+        },
+        {
+          "name": "Delete Pet (Admin Only)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/pets/{{pet_id}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 - Services (CRUD)",
+      "item": [
+        {
+          "name": "List Services",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/services"
+          }
+        },
+        {
+          "name": "Create Service (Admin Only)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res && res.data && res.data.id) {",
+                  "  pm.collectionVariables.set('service_id', String(res.data.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Vaksinasi Rabies\",\n  \"category\": \"Vaksinasi\",\n  \"price\": 185000,\n  \"duration_minutes\": 30,\n  \"is_active\": true\n}"
+            },
+            "url": "{{base_url}}/services"
+          }
+        },
+        {
+          "name": "Update Service (PUT)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Vaksinasi Rabies + Sertifikat\",\n  \"category\": \"Vaksinasi\",\n  \"price\": 210000,\n  \"duration_minutes\": 45,\n  \"is_active\": true\n}"
+            },
+            "url": "{{base_url}}/services/{{service_id}}"
+          }
+        },
+        {
+          "name": "Delete Service (Admin Only)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/services/{{service_id}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 - Rooms (CRUD)",
+      "item": [
+        {
+          "name": "List Rooms",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/rooms"
+          }
+        },
+        {
+          "name": "Create Room (Admin Only)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res && res.data && res.data.id) {",
+                  "  pm.collectionVariables.set('room_id', String(res.data.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ruang Sterilisasi C\",\n  \"type\": \"Surgery\",\n  \"is_active\": true\n}"
+            },
+            "url": "{{base_url}}/rooms"
+          }
+        },
+        {
+          "name": "Update Room (PUT)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ruang Bedah & Sterilisasi C\",\n  \"type\": \"Surgery\",\n  \"is_active\": true\n}"
+            },
+            "url": "{{base_url}}/rooms/{{room_id}}"
+          }
+        },
+        {
+          "name": "Delete Room (Admin Only)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/rooms/{{room_id}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 - Users & Doctors (CRUD)",
+      "item": [
+        {
+          "name": "List Active Doctors",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/doctors"
+          }
+        },
+        {
+          "name": "List Users (Admin Only)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/users"
+          }
+        },
+        {
+          "name": "Create Staff User (Admin Only)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res && res.data && res.data.id) {",
+                  "  pm.collectionVariables.set('user_id', String(res.data.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Dr. Nadia Kusuma\",\n  \"email\": \"nadia@petcare.id\",\n  \"password\": \"password123\",\n  \"role\": \"doctor\",\n  \"specialization\": \"Dermatologi Hewan\",\n  \"is_active\": true\n}"
+            },
+            "url": "{{base_url}}/users"
+          }
+        },
+        {
+          "name": "Update Staff User (PATCH)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"specialization\": \"Penyakit Dalam & Kulit\"\n}"
+            },
+            "url": "{{base_url}}/users/{{user_id}}"
+          }
+        },
+        {
+          "name": "Delete Staff User (Admin Only)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/users/{{user_id}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 - Bookings",
+      "item": [
+        {
+          "name": "List Bookings",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/bookings"
+          }
+        },
+        {
+          "name": "Create Booking",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res && res.data && res.data.id) {",
+                  "  pm.collectionVariables.set('booking_id', String(res.data.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pet_id\": 1,\n  \"service_id\": 1,\n  \"doctor_id\": 2,\n  \"booking_date\": \"2026-12-15\",\n  \"start_time\": \"09:00\",\n  \"complaint\": \"Pemeriksaan rutin tahunan\"\n}"
+            },
+            "url": "{{base_url}}/bookings"
+          }
+        },
+        {
+          "name": "Show Booking Detail",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/bookings/{{booking_id}}"
+          }
+        },
+        {
+          "name": "Update Booking Status (Confirm)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"confirmed\"\n}"
+            },
+            "url": "{{base_url}}/bookings/{{booking_id}}/status"
+          }
+        },
+        {
+          "name": "Cancel Booking (DELETE)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/bookings/{{booking_id}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 - Reservations",
+      "item": [
+        {
+          "name": "Check Room Availability",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/reservations/availability?date=2026-12-15"
+          }
+        },
+        {
+          "name": "List Reservations",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/reservations"
+          }
+        },
+        {
+          "name": "Create Reservation",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res && res.data && res.data.id) {",
+                  "  pm.collectionVariables.set('reservation_id', String(res.data.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"room_id\": 1,\n  \"start_at\": \"2026-12-16 10:00:00\",\n  \"end_at\": \"2026-12-16 11:30:00\",\n  \"notes\": \"Persiapan ruang tindakan steril\"\n}"
+            },
+            "url": "{{base_url}}/reservations"
+          }
+        },
+        {
+          "name": "Update Reservation Status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"in_use\"\n}"
+            },
+            "url": "{{base_url}}/reservations/{{reservation_id}}/status"
+          }
+        },
+        {
+          "name": "Delete Reservation (Admin Only)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/reservations/{{reservation_id}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 - Medical Records (EMR)",
+      "item": [
+        {
+          "name": "List Medical Records",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/medical-records"
+          }
+        },
+        {
+          "name": "Get Pet Medical History",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/pets/{{pet_id}}/medical-records"
+          }
+        },
+        {
+          "name": "Create Medical Record (Doctor Only)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"booking_id\": 1,\n  \"diagnosis\": \"Dermatitis alergi ringan\",\n  \"treatment\": \"Pemberian salep topikal dan mandi antiseptik\",\n  \"prescription\": \"Chlorhexidine shampoo 2x seminggu\",\n  \"weight_at_visit\": 4.2,\n  \"follow_up_date\": \"2026-12-28\",\n  \"complete_booking\": true\n}"
+            },
+            "url": "{{base_url}}/medical-records"
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 - Dashboard Analytics",
+      "item": [
+        {
+          "name": "Dashboard Summary",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/dashboard/summary"
+          }
+        },
+        {
+          "name": "Top Treatments",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/dashboard/top-treatments?limit=5"
+          }
+        },
+        {
+          "name": "Daily Schedule",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/dashboard/schedule"
+          }
+        },
+        {
+          "name": "Visits Trend",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/dashboard/visits-trend?period=monthly&months=6"
+          }
+        },
+        {
+          "name": "Species Distribution",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/dashboard/species-distribution"
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 - Chat Konsultasi Realtime",
+      "item": [
+        {
+          "name": "List Conversations",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/conversations"
+          }
+        },
+        {
+          "name": "Create Conversation",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res && res.data && res.data.id) {",
+                  "  pm.collectionVariables.set('conversation_id', String(res.data.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"owner_id\": 1,\n  \"doctor_id\": 2,\n  \"subject\": \"Konsultasi perawatan pasca vaksin\",\n  \"initial_message\": \"Halo Bapak/Ibu, apakah kondisi hewan sudah membaik?\"\n}"
+            },
+            "url": "{{base_url}}/conversations"
+          }
+        },
+        {
+          "name": "List Messages",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/conversations/{{conversation_id}}/messages"
+          }
+        },
+        {
+          "name": "Send Message",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"Silakan berikan vitamin sesuai dosis anjuran.\"\n}"
+            },
+            "url": "{{base_url}}/conversations/{{conversation_id}}/messages"
+          }
+        },
+        {
+          "name": "Mark Conversation Read",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/conversations/{{conversation_id}}/read"
+          }
+        },
+        {
+          "name": "Close Conversation",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"closed\"\n}"
+            },
+            "url": "{{base_url}}/conversations/{{conversation_id}}/status"
+          }
+        },
+        {
+          "name": "Delete Conversation (Admin Only)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/conversations/{{conversation_id}}"
+          }
+        }
+      ]
+    }
+  ]
+}

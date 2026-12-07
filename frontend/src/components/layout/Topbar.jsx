@@ -32,7 +32,7 @@ export function Topbar({ onOpenMenu }) {
       <div className="flex items-center gap-2.5">
         <Badge variant="teal" className="hidden sm:inline-flex">
           <Sparkles className="h-3 w-3" />
-          Fase 9 Active
+          PetCare v1.0
         </Badge>
         <Badge variant={user?.role === 'admin' ? 'indigo' : 'slate'}>
           {user?.role === 'admin' ? 'Role: Admin' : 'Role: Dokter'}

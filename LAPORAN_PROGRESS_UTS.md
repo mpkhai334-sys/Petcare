@@ -44,9 +44,9 @@
 | 8 | **Endpoint Statistik & Jadwal Dashboard (Fase 7)**<br>`DashboardService` & `DashboardController` (5 endpoint: `/dashboard/summary`, `/top-treatments`, `/schedule`, `/visits-trend`, `/species-distribution`) dengan scoping RBAC `admin` vs `doctor`, query cross-DB (MySQL & SQLite), 4 FormRequest, serta `DashboardTest`. | **Selesai** | M. Pandu Khairullah |
 | 9 | **Modul Chat Konsultasi Realtime (Fase 8)**<br>`ChatService`, `ConversationController`, 4 FormRequest, `ConversationResource` & `MessageResource`, broadcast event `MessageSent` & `ConversationUpdated`, channel auth (`routes/channels.php` + `withBroadcasting`), konfigurasi `config/broadcasting.php` siap Reverb, serta `ChatTest`. | **Selesai** | Tim Backend |
 | 10 | **Setup Frontend Client & Fondasi UI (Fase 9)**<br>Instalasi Tailwind CSS v4, React Router, TanStack React Query, Axios + Sanctum token interceptor, React Hook Form + Zod, Echo Client, Layout Shell responsif (Sidebar/Topbar), Route Guards RBAC, & halaman Login. | **Selesai** | Reza Daffa P. / Tim |
-| 11 | **Halaman-halaman Operasional Frontend (Fase 10)**<br>Implementasi halaman lengkap Dashboard (Recharts), CRUD Master Data, Booking, Reservasi Ruangan, Rekam Medis (EMR), dan Live Chat UI. | Belum | Tim Frontend / Akbar |
+| 11 | **Halaman-halaman Operasional & CRUD Frontend (Fase 10)**<br>Implementasi halaman lengkap `DashboardPage` (Recharts), CRUD `PatientsPage` (Owner & Pet), `CatalogPage` (Service & Room), `StaffPage`, `BookingsPage`, `ReservationsPage`, `MedicalRecordsPage` (EMR + upload), dan `ChatPage` + Dokumentasi CRUD API & Postman Collection. | **Selesai** | Tim Frontend / Akbar |
 
-### Estimasi Progress Keseluruhan: **93%**
+### Estimasi Progress Keseluruhan: **98%**
 
 > **Dasar Perhitungan Progress:**  
 > Total pengembangan terbagi menjadi 12 fase terstruktur sesuai standar *Software Development Life Cycle* (SDLC) yang diringkas pada [README.md](README.md). *(Catatan: file PDF `docs/LAPORAN_PROGRESS_UTS_AMBALOGI.pdf` merupakan snapshot laporan pada capaian 35% saat pengumpulan UTS.)*
@@ -58,8 +58,9 @@
 > - **Modul Reservasi Ruangan & Rekam Medis / EMR (Fase 6 & 6B):** 15%
 > - **Endpoint Statistik, Grafik, & Jadwal Dashboard (Fase 7):** 10%
 > - **Modul Chat Konsultasi Realtime & Broadcasting (Fase 8):** 5%
-> - **Setup Frontend React, Auth, Routing, & Layout Shell (Fase 9):** 3%  
-> **Total Selesai Saat Ini = 93%**. Sisa 7% mencakup implementasi halaman UI penuh Frontend React (Fase 10) serta pengujian integrasi akhir & deployment (Fase 11–12).
+> - **Setup Frontend React, Auth, Routing, & Layout Shell (Fase 9):** 3%
+> - **Halaman-halaman Operasional & CRUD Frontend + Dokumentasi CRUD API (Fase 10):** 5%  
+> **Total Selesai Saat Ini = 98%**. Sisa 2% mencakup pengujian integrasi E2E akhir & deployment produksi (Fase 11–12).
 
 ---
 
@@ -222,8 +223,7 @@ Setelah hardening Fase 3 dan penyelesaian Fase 4, 5, 6, 6B, 7, dan 8, cakupan Fe
 
 | No. | Pekerjaan yang Belum Selesai | Penanggung Jawab | Target Penyelesaian |
 |---|---|---|---|
-| 1 | **Fase 10: Halaman-halaman Operasional Frontend**<br>Implementasi halaman visual lengkap Dashboard (Recharts), form interaktif Booking/Reservasi/EMR, Master Data, dan Live Chat UI. | Reza Daffa P. & Akbar B. | Minggu ke-14 |
-| 2 | **Fase 11 & 12: Pengujian Integrasi (QA) & Deployment Server**<br>Uji integrasi menyeluruh, pengujian beban, dan deployment ke server/VPS. | Seluruh Anggota | Minggu ke-15 (UAS) |
+| 1 | **Fase 11 & 12: Pengujian Integrasi E2E (QA) & Deployment Server**<br>Uji integrasi menyeluruh frontend-backend secara live, pengujian beban, dan deployment ke server/VPS. | Seluruh Anggota | Minggu ke-15 (UAS) |
 
 ---
 
