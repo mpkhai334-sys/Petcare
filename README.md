@@ -11,7 +11,7 @@
 > **Dashboard manajemen klinik hewan** berbasis web untuk dokter hewan dan admin klinik. Kelola konsultasi, booking, reservasi ruangan, dan rekam medis hewan dalam satu platform.
 
 > [!NOTE]
-> ### 🐾 STATUS PENGEMBANGAN: FASE 0–8 TUNTAS
+> ### 🐾 STATUS PENGEMBANGAN: FASE 0–9 TUNTAS
 > Repository ini dalam tahap pengembangan aktif:
 > - **Fase 0–2:** Setup Infrastruktur, Database Migration 13 tabel, Model Relasi, dan Seeder Dummy Data.
 > - **Fase 3:** Autentikasi API Sanctum (`login`, `logout`, `me`) & Proteksi Brute-Force + Inactive User.
@@ -20,7 +20,8 @@
 > - **Fase 6 & 6B:** Modul Reservasi Ruangan (`/reservations`) serta Riwayat & Rekam Medis / EMR (`/medical-records`).
 > - **Fase 7:** Endpoint Dashboard Statistik, Top Layanan, Jadwal Staf/Ruangan, Tren Kunjungan, & Distribusi Spesies (`/dashboard/*`).
 > - **Fase 8:** Modul Chat Konsultasi Realtime (`/conversations/*`), upload lampiran, read receipt, serta WebSocket Event Broadcasting & Channel Authorization (`/api/v1/broadcasting/auth`) siap Laravel Reverb.
-> - **Frontend (React 19 + Vite 8):** Scaffold awal siap diintegrasikan penuh pada Fase 9–10.
+> - **Fase 9:** Fondasi Frontend React 19 + Vite 8 + Tailwind CSS v4 (React Router, TanStack Query, Axios Interceptor, Echo Client, React Hook Form + Zod, Auth/RBAC Route Guards, Layout Shell, & Login).
+> - **Tahap Berikutnya (Fase 10):** Pembangunan halaman operasional penuh Frontend React (Grafik Recharts, CRUD Master Data, Booking, Reservasi, EMR, & Live Chat UI).
 
 ---
 
@@ -62,12 +63,13 @@
 - **MySQL 8 / MariaDB 10.4+**
 
 ### Frontend
-- **React 19** + **Vite 8** *(scaffold awal di `frontend/`)*
-- **Tailwind CSS** — Tema teal + ungu *(rencana Fase 9–10)*
-- **TanStack React Query** + **Axios** — Data fetching *(rencana Fase 9–10)*
-- **React Hook Form** + **Zod** — Form & validasi *(rencana Fase 9–10)*
-- **Recharts** — Grafik & chart *(rencana Fase 10)*
-- **lucide-react** — Ikon *(rencana Fase 9–10)*
+- **React 19** + **Vite 8** + **React Router DOM**
+- **Tailwind CSS v4** (`@tailwindcss/vite`) — Tema teal + indigo/ungu
+- **TanStack React Query** + **Axios** — Data fetching, caching, & auto Bearer token interceptor
+- **React Hook Form** + **Zod** — Form & validasi skema
+- **lucide-react** — Ikon UI modern
+- **Recharts** — Siap pakai untuk grafik dashboard *(Fase 10)*
+- **Laravel Echo** + **Pusher JS** — Klien WebSocket siap terhubung ke Laravel Reverb *(Fase 10)*
 
 ---
 
@@ -97,8 +99,17 @@ petcare/
 │   │   ├── console.php
 │   │   └── web.php
 │   └── tests/Feature/             # AuthTest, BookingTest, MasterData/*, Reservation/*, MedicalRecord/*, Dashboard/*, Chat/*
-├── frontend/                # React 19 + Vite 8 (scaffold awal)
+├── frontend/                # React 19 + Vite 8 + Tailwind CSS v4 (Fase 9 Tuntas)
+│   ├── .env.example
 │   └── src/
+│       ├── api/             # Centralized Axios client & domain modules (auth, dashboard, masterData, bookings, reservations, medicalRecords, chat)
+│       ├── components/      # Layout shell (AppLayout, Sidebar, Topbar) & UI primitives (Button, Card, Input, Badge, Spinner, PageHeader)
+│       ├── config/          # Role-based sidebar navigation config
+│       ├── context/         # AuthContext (Sanctum session) & ToastContext
+│       ├── hooks/           # useAuth, useToast
+│       ├── lib/             # QueryClient, storage, formatter, Laravel Echo helper
+│       ├── pages/           # LoginPage, DashboardFoundationPage, ModulePlaceholderPage, NotFoundPage
+│       └── routes/          # AppRoutes, ProtectedRoute, GuestRoute, RoleRoute
 ├── docs/                    # Laporan PDF & screenshots
 ├── docker-compose.yml
 ├── LAPORAN_PROGRESS_UTS.md
@@ -270,7 +281,7 @@ Base URL: `/api/v1`
 - [x] Fase 6B — Riwayat & Rekam Medis
 - [x] Fase 7 — Endpoint Dashboard
 - [x] Fase 8 — Chat Realtime (Reverb)
-- [ ] Fase 9 — Setup Frontend React
+- [x] Fase 9 — Setup Frontend React
 - [ ] Fase 10 — Halaman-halaman Frontend
 - [ ] Fase 11 — Testing
 - [ ] Fase 12 — Deployment

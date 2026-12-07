@@ -1,8 +1,8 @@
 # PetCare Frontend
 
-Antarmuka web client untuk **PetCare Dashboard** yang dibangun menggunakan **React 19** dan **Vite 8**.
+Antarmuka web client untuk **PetCare Dashboard** yang dibangun menggunakan **React 19**, **Vite 8**, dan **Tailwind CSS v4**.
 
-> **Status Saat Ini:** Scaffold awal telah diinisialisasi (**Fase 9 — Setup Awal**). Integrasi Tailwind CSS, state/data fetching (TanStack React Query + Axios), autentikasi, dan halaman dashboard/modul direncanakan pada lanjutan **Fase 9–10**.
+> **Status Saat Ini:** **Fase 9 Selesai** (Setup Tailwind CSS v4, React Router DOM, TanStack React Query, Axios API Client + Sanctum Interceptor, React Hook Form + Zod, Laravel Echo Client, AuthContext & Route Guards RBAC, Layout Shell responsif, halaman Login, dan preview Dashboard). Pengembangan halaman modul lengkap dilanjutkan pada **Fase 10**.
 
 ## Prasyarat
 
@@ -13,6 +13,7 @@ Antarmuka web client untuk **PetCare Dashboard** yang dibangun menggunakan **Rea
 
 ```bash
 cd frontend
+cp .env.example .env   # Windows CMD/PS: copy .env.example .env
 npm install
 npm run dev
 ```
@@ -28,7 +29,17 @@ Aplikasi berjalan secara default di `http://localhost:5173` (sudah diizinkan di 
 | `npm run lint` | Menjalankan linter `oxlint` |
 | `npm run preview` | Preview hasil build produksi |
 
+## Struktur `src/`
+
+- `src/api/` — Centralized Axios instance (`client.js`) & service per modul (`auth.js`, `dashboard.js`, `masterData.js`, `bookings.js`, `reservations.js`, `medicalRecords.js`, `chat.js`)
+- `src/components/` — Layout shell (`AppLayout`, `Sidebar`, `Topbar`) & komponen UI reusable (`Button`, `Badge`, `Card`, `Input`, `Spinner`, `PageHeader`, `EmptyState`)
+- `src/config/` — Konfigurasi navigasi berbasis role (`navigation.js`)
+- `src/context/` & `src/hooks/` — `AuthContext` (`useAuth`), `ToastContext` (`useToast`)
+- `src/lib/` — `queryClient.js`, `storage.js`, `format.js`, dan `echo.js` (Laravel Reverb / Pusher)
+- `src/pages/` — `LoginPage`, `DashboardFoundationPage`, `ModulePlaceholderPage`, `NotFoundPage`
+- `src/routes/` — `AppRoutes`, `ProtectedRoute`, `GuestRoute`, `RoleRoute`
+
 ## Target Backend API
 
-- Base URL lokal: `http://localhost:8000/api/v1`
+- Base URL lokal: `http://localhost:8000/api/v1` (atur via `VITE_API_BASE_URL` di `.env`)
 - Endpoint aktif saat ini: Autentikasi (`/auth/login`, `/auth/logout`, `/auth/me`), Master Data (`/owners`, `/pets`, `/services`, `/rooms`, `/doctors`, `/users`), Booking (`/bookings`, `/bookings/{id}/status`), Reservasi Ruangan (`/reservations`, `/reservations/availability`, `/reservations/{id}/status`), Rekam Medis (`/medical-records`, `/pets/{id}/medical-records`), Dashboard (`/dashboard/summary`, `/dashboard/top-treatments`, `/dashboard/schedule`, `/dashboard/visits-trend`, `/dashboard/species-distribution`), dan Chat Konsultasi Realtime (`/conversations`, `/conversations/{id}/messages`, `/conversations/{id}/read`, `/conversations/{id}/status`, `/conversations/{id}/assign`, `/broadcasting/auth`).

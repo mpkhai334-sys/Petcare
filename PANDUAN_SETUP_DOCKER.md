@@ -3,10 +3,10 @@
 Dokumen ini adalah panduan lengkap langkah demi langkah untuk menjalankan project **PetCare Dashboard** menggunakan **Docker**. Dengan metode ini, Anda **TIDAK PERLU** menginstall PHP, Composer, MySQL, atau XAMPP secara manual di komputer/laptop Anda.
 
 > [!NOTE]
-> ### 🐾 STATUS PENGERJAAN: FASE 0–8 SELESAI (DALAM PENGEMBANGAN)
+> ### 🐾 STATUS PENGERJAAN: FASE 0–9 SELESAI (DALAM PENGEMBANGAN)
 > Project ini **sedang aktif dikembangkan**:
 > - Backend telah menyelesaikan **Fase 0–8**: Autentikasi API (`/api/v1/auth/*`), **CRUD Master Data** (`/owners`, `/pets`, `/services`, `/rooms`, `/users`, `/doctors`), **Modul Booking** (`/bookings`), **Reservasi Ruangan** (`/reservations`, `/reservations/availability`), **Rekam Medis / EMR** (`/medical-records`, `/pets/{id}/medical-records`), **Endpoint Dashboard** (`/dashboard/*`), serta **Modul Chat Konsultasi Realtime** (`/conversations/*` + `/broadcasting/auth` siap Laravel Reverb).
-> - Integrasi UI penuh di `frontend/` (baru tersedia scaffold awal React 19 + Vite 8 untuk **Fase 9–10**) **masih dalam pengembangan**.
+> - **Fase 9 (Setup Frontend React)** telah selesai (Tailwind CSS v4, React Router, TanStack Query, Axios, Echo Client, Auth Context, Layout Shell, & Login terhubung ke API). Sisa pengembangan UI modul lengkap di `frontend/` dilanjutkan pada **Fase 10**.
 
 ---
 
@@ -106,7 +106,17 @@ Setelah langkah-langkah di atas selesai:
    curl http://localhost:8000/api/v1/owners -H "Authorization: Bearer <TOKEN_ANDA>"
    ```
 
-Aplikasi backend (Fase 0–8) sekarang berjalan sempurna dan siap diintegrasikan dengan UI Frontend (Fase 9–10)!
+Aplikasi backend (Fase 0–8) sekarang berjalan sempurna dan siap dihubungkan dengan Frontend React (Fase 9)!
+
+### Menjalankan Frontend React (Lokal)
+Buka terminal baru (pastikan Node.js 20+ terinstall):
+```bash
+cd frontend
+cp .env.example .env   # Windows CMD/PS: copy .env.example .env
+npm install
+npm run dev
+```
+Buka `http://localhost:5173` di browser dan login menggunakan akun seeder (mis. `admin@petcare.id` / `password`).
 
 ### Opsional: Menjalankan WebSocket Server Laravel Reverb (Chat Realtime)
 Secara default `BROADCAST_CONNECTION` di `.env` bernilai `log` agar API berjalan ringan tanpa daemon tambahan. Untuk mengaktifkan WebSocket realtime di Docker:
