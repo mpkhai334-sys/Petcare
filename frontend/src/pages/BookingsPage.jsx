@@ -130,19 +130,24 @@ function CreateBookingModal({ isOpen, onClose, pets, services, doctors, currentU
               ))}
           </Select>
 
-          <Select
-            label="Dokter Pemeriksa"
-            disabled={isDoctor}
-            error={errors.doctor_id?.message}
-            {...register('doctor_id')}
-          >
-            {!isDoctor ? <option value="">-- Pilih Dokter --</option> : null}
-            {doctors.map((doc) => (
-              <option key={doc.id} value={doc.id}>
-                {doc.name}
-              </option>
-            ))}
-          </Select>
+          {isDoctor ? (
+            <div className="space-y-1.5">
+              <label className="block text-sm font-semibold text-slate-700">Dokter Pemeriksa</label>
+              <input type="hidden" {...register('doctor_id')} />
+              <div className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-700">
+                {currentUser?.name || 'Dokter Aktif'}
+              </div>
+            </div>
+          ) : (
+            <Select label="Dokter Pemeriksa" error={errors.doctor_id?.message} {...register('doctor_id')}>
+              <option value="">-- Pilih Dokter --</option>
+              {doctors.map((doc) => (
+                <option key={doc.id} value={doc.id}>
+                  {doc.name}
+                </option>
+              ))}
+            </Select>
+          )}
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -202,7 +207,7 @@ export function BookingsPage() {
 
   const doctorsQuery = useQuery({
     queryKey: ['doctors', 'active'],
-    queryFn: () => doctorsApi.list({ active_only: 1 }),
+    queryFn: () => doctorsApi.list({ is_active: 1, per_page: 100 }),
   })
 
   const statusMutation = useMutation({

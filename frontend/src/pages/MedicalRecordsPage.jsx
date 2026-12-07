@@ -223,8 +223,9 @@ export function MedicalRecordsPage() {
   const records = recordsQuery.data?.data ?? []
   const meta = recordsQuery.data?.meta
 
+  const recordedBookingIds = new Set(records.map((r) => r.booking_id))
   const eligibleBookings = (bookingsQuery.data?.data ?? []).filter(
-    (b) => (b.status === 'in_progress' || b.status === 'done') && !b.medical_record,
+    (b) => (b.status === 'in_progress' || b.status === 'done') && !b.medical_record && !recordedBookingIds.has(b.id),
   )
 
   return (

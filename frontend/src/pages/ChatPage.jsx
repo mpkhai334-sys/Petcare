@@ -104,19 +104,28 @@ function CreateConversationModal({ isOpen, onClose, owners, doctors, isDoctor, c
           ))}
         </Select>
 
-        <Select
-          label="Dokter Penanggung Jawab (Opsional)"
-          disabled={isDoctor}
-          error={errors.doctor_id?.message}
-          {...register('doctor_id')}
-        >
-          {!isDoctor ? <option value="">-- Belum Ditugaskan --</option> : null}
-          {doctors.map((d) => (
-            <option key={d.id} value={d.id}>
-              {d.name}
-            </option>
-          ))}
-        </Select>
+        {isDoctor ? (
+          <div className="space-y-1.5">
+            <label className="block text-sm font-semibold text-slate-700">Dokter Penanggung Jawab</label>
+            <input type="hidden" {...register('doctor_id')} />
+            <div className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-700">
+              {currentUser?.name || 'Dokter Aktif'}
+            </div>
+          </div>
+        ) : (
+          <Select
+            label="Dokter Penanggung Jawab (Opsional)"
+            error={errors.doctor_id?.message}
+            {...register('doctor_id')}
+          >
+            <option value="">-- Belum Ditugaskan --</option>
+            {doctors.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name}
+              </option>
+            ))}
+          </Select>
+        )}
 
         <Input label="Subjek / Topik" placeholder="Mis. Konsultasi pasca vaksin" error={errors.subject?.message} {...register('subject')} />
         <Textarea label="Pesan Awal (Opsional)" rows={3} error={errors.initial_message?.message} {...register('initial_message')} />
@@ -170,7 +179,7 @@ export function ChatPage() {
 
   const doctorsQuery = useQuery({
     queryKey: ['doctors', 'active'],
-    queryFn: () => doctorsApi.list({ active_only: 1 }),
+    queryFn: () => doctorsApi.list({ is_active: 1, per_page: 100 }),
   })
 
   // Optional live subscription via Laravel Echo (silently skipped if Reverb is offline)

@@ -23,8 +23,19 @@ import { formatCurrency } from '@/lib/format'
 const serviceSchema = z.object({
   name: z.string().trim().min(1, 'Nama layanan wajib diisi.').max(255),
   category: z.string().trim().min(1, 'Kategori wajib diisi.').max(100),
-  price: z.coerce.number().min(0, 'Harga tidak boleh negatif.'),
-  duration_minutes: z.coerce.number().int().min(5, 'Durasi minimal 5 menit.').max(1440),
+  price: z
+    .string()
+    .trim()
+    .min(1, 'Tarif layanan wajib diisi.')
+    .refine((val) => Number.isFinite(Number(val)) && Number(val) >= 0, 'Harga tidak boleh negatif.'),
+  duration_minutes: z
+    .string()
+    .trim()
+    .min(1, 'Durasi layanan wajib diisi.')
+    .refine(
+      (val) => Number.isInteger(Number(val)) && Number(val) >= 5 && Number(val) <= 1440,
+      'Durasi harus bilangan bulat antara 5 sampai 1440 menit.',
+    ),
   is_active: z.boolean(),
 })
 
@@ -47,7 +58,7 @@ function ServiceFormModal({ isOpen, onClose, initialData }) {
     formState: { errors },
   } = useForm({
     resolver: zodResolver(serviceSchema),
-    defaultValues: { name: '', category: '', price: 100000, duration_minutes: 30, is_active: true },
+    defaultValues: { name: '', category: '', price: '100000', duration_minutes: '30', is_active: true },
   })
 
   useEffect(() => {
@@ -55,8 +66,8 @@ function ServiceFormModal({ isOpen, onClose, initialData }) {
       reset({
         name: initialData?.name || '',
         category: initialData?.category || '',
-        price: initialData?.price ?? 100000,
-        duration_minutes: initialData?.duration_minutes ?? 30,
+        price: initialData?.price != null ? String(initialData.price) : '100000',
+        duration_minutes: initialData?.duration_minutes != null ? String(initialData.duration_minutes) : '30',
         is_active: initialData?.is_active ?? true,
       })
     }
@@ -81,7 +92,16 @@ function ServiceFormModal({ isOpen, onClose, initialData }) {
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={isEditing ? 'Ubah Layanan' : 'Tambah Layanan Baru'}>
-      <form onSubmit={handleSubmit((vals) => mutation.mutate(vals))} className="space-y-4">
+      <form
+        onSubmit={handleSubmit((vals) =>
+          mutation.mutate({
+            ...vals,
+            price: Number(vals.price),
+            duration_minutes: Number(vals.duration_minutes),
+          }),
+        )}
+        className="space-y-4"
+      >
         <Input label="Nama Layanan" error={errors.name?.message} {...register('name')} />
         <Input label="Kategori (mis. Check-up, Vaksin, Bedah)" error={errors.category?.message} {...register('category')} />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -157,7 +177,16 @@ function RoomFormModal({ isOpen, onClose, initialData }) {
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={isEditing ? 'Ubah Ruangan' : 'Tambah Ruangan Baru'}>
-      <form onSubmit={handleSubmit((vals) => mutation.mutate(vals))} className="space-y-4">
+      <form
+        onSubmit={handleSubmit((vals) =>
+          mutation.mutate({
+            ...vals,
+            price: Number(vals.price),
+            duration_minutes: Number(vals.duration_minutes),
+          }),
+        )}
+        className="space-y-4"
+      >
         <Input label="Nama Ruangan" error={errors.name?.message} {...register('name')} />
         <Input label="Tipe Ruangan (mis. Surgery, Dental, Examination)" error={errors.type?.message} {...register('type')} />
         <label className="flex items-center gap-2 text-sm font-medium text-slate-700">

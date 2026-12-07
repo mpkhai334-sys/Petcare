@@ -48,7 +48,7 @@ export function DashboardPage() {
 
   const doctorsQuery = useQuery({
     queryKey: ['doctors', 'active'],
-    queryFn: () => doctorsApi.list({ active_only: 1 }),
+    queryFn: () => doctorsApi.list({ is_active: 1, per_page: 100 }),
     enabled: isAdmin,
   })
 
