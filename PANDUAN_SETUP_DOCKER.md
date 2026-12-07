@@ -3,10 +3,10 @@
 Dokumen ini adalah panduan lengkap langkah demi langkah untuk menjalankan project **PetCare Dashboard** menggunakan **Docker**. Dengan metode ini, Anda **TIDAK PERLU** menginstall PHP, Composer, MySQL, atau XAMPP secara manual di komputer/laptop Anda.
 
 > [!NOTE]
-> ### 🐾 STATUS PENGERJAAN: FASE 0–7 SELESAI (DALAM PENGEMBANGAN)
+> ### 🐾 STATUS PENGERJAAN: FASE 0–8 SELESAI (DALAM PENGEMBANGAN)
 > Project ini **sedang aktif dikembangkan**:
-> - Backend telah menyelesaikan **Fase 0–7**: Autentikasi API (`/api/v1/auth/*`), **CRUD Master Data** (`/owners`, `/pets`, `/services`, `/rooms`, `/users`, `/doctors`), **Modul Booking** (`/bookings`), **Reservasi Ruangan** (`/reservations`, `/reservations/availability`), **Rekam Medis / EMR** (`/medical-records`, `/pets/{id}/medical-records`), dan **Endpoint Dashboard** (`/dashboard/summary`, `/dashboard/top-treatments`, `/dashboard/schedule`, `/dashboard/visits-trend`, `/dashboard/species-distribution`).
-> - **Fase 8 (Chat Realtime)** serta integrasi UI penuh di `frontend/` (baru tersedia scaffold awal React 19 + Vite 8) **masih dalam pengembangan**.
+> - Backend telah menyelesaikan **Fase 0–8**: Autentikasi API (`/api/v1/auth/*`), **CRUD Master Data** (`/owners`, `/pets`, `/services`, `/rooms`, `/users`, `/doctors`), **Modul Booking** (`/bookings`), **Reservasi Ruangan** (`/reservations`, `/reservations/availability`), **Rekam Medis / EMR** (`/medical-records`, `/pets/{id}/medical-records`), **Endpoint Dashboard** (`/dashboard/*`), serta **Modul Chat Konsultasi Realtime** (`/conversations/*` + `/broadcasting/auth` siap Laravel Reverb).
+> - Integrasi UI penuh di `frontend/` (baru tersedia scaffold awal React 19 + Vite 8 untuk **Fase 9–10**) **masih dalam pengembangan**.
 
 ---
 
@@ -106,7 +106,15 @@ Setelah langkah-langkah di atas selesai:
    curl http://localhost:8000/api/v1/owners -H "Authorization: Bearer <TOKEN_ANDA>"
    ```
 
-Aplikasi backend (Fase 0–4) sekarang berjalan sempurna dan siap untuk pengembangan Fase 5+!
+Aplikasi backend (Fase 0–8) sekarang berjalan sempurna dan siap diintegrasikan dengan UI Frontend (Fase 9–10)!
+
+### Opsional: Menjalankan WebSocket Server Laravel Reverb (Chat Realtime)
+Secara default `BROADCAST_CONNECTION` di `.env` bernilai `log` agar API berjalan ringan tanpa daemon tambahan. Untuk mengaktifkan WebSocket realtime di Docker:
+```bash
+docker compose exec app composer require laravel/reverb
+# Pastikan BROADCAST_CONNECTION=reverb di backend/.env
+docker compose exec app php artisan reverb:start --host=0.0.0.0 --port=8080
+```
 
 ---
 

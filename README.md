@@ -11,7 +11,7 @@
 > **Dashboard manajemen klinik hewan** berbasis web untuk dokter hewan dan admin klinik. Kelola konsultasi, booking, reservasi ruangan, dan rekam medis hewan dalam satu platform.
 
 > [!NOTE]
-> ### 🐾 STATUS PENGEMBANGAN: FASE 0–7 TUNTAS
+> ### 🐾 STATUS PENGEMBANGAN: FASE 0–8 TUNTAS
 > Repository ini dalam tahap pengembangan aktif:
 > - **Fase 0–2:** Setup Infrastruktur, Database Migration 13 tabel, Model Relasi, dan Seeder Dummy Data.
 > - **Fase 3:** Autentikasi API Sanctum (`login`, `logout`, `me`) & Proteksi Brute-Force + Inactive User.
@@ -19,8 +19,8 @@
 > - **Fase 5:** Modul Transaksi Booking Janji Temu & Algoritma Pencegahan Bentrok Jadwal Dokter.
 > - **Fase 6 & 6B:** Modul Reservasi Ruangan (`/reservations`) serta Riwayat & Rekam Medis / EMR (`/medical-records`).
 > - **Fase 7:** Endpoint Dashboard Statistik, Top Layanan, Jadwal Staf/Ruangan, Tren Kunjungan, & Distribusi Spesies (`/dashboard/*`).
-> - **Fase 8 (Dalam Rencana):** Chat Realtime WebSocket (Laravel Reverb).
-> - **Frontend (React 19 + Vite 8):** Scaffold awal siap diintegrasikan pada Fase 9–10.
+> - **Fase 8:** Modul Chat Konsultasi Realtime (`/conversations/*`), upload lampiran, read receipt, serta WebSocket Event Broadcasting & Channel Authorization (`/api/v1/broadcasting/auth`) siap Laravel Reverb.
+> - **Frontend (React 19 + Vite 8):** Scaffold awal siap diintegrasikan penuh pada Fase 9–10.
 
 ---
 
@@ -58,7 +58,7 @@
 ### Backend
 - **Laravel 13** (PHP 8.3+ / Docker PHP 8.4)
 - **Laravel Sanctum** — Token-based authentication
-- **Laravel Reverb** — Realtime WebSocket broadcasting *(rencana Fase 8)*
+- **Laravel Broadcasting / Reverb Ready** — Realtime WebSocket event (`MessageSent`, `ConversationUpdated`), `config/broadcasting.php`, & private channel auth (`routes/channels.php`); jalankan `composer require laravel/reverb` & `php artisan reverb:start` di Docker untuk server WebSocket aktif
 - **MySQL 8 / MariaDB 10.4+**
 
 ### Frontend
@@ -77,23 +77,26 @@
 petcare/
 ├── backend/                 # Laravel 13 (API)
 │   ├── app/
+│   │   ├── Events/                # MessageSent, ConversationUpdated (Broadcasting)
 │   │   ├── Http/
-│   │   │   ├── Controllers/Api/   # Auth, Owner, Pet, Service, Room, User, Booking, Reservation, MedicalRecord, Dashboard
+│   │   │   ├── Controllers/Api/   # Auth, Owner, Pet, Service, Room, User, Booking, Reservation, MedicalRecord, Dashboard, Conversation
 │   │   │   ├── Middleware/        # RoleMiddleware, EnsureUserIsActive
-│   │   │   ├── Requests/          # Auth, Owner, Pet, Room, Service, User, Booking, Reservation, MedicalRecord, Dashboard
-│   │   │   └── Resources/         # User, Owner, Pet, Service, Room, Booking, Reservation, MedicalRecord
+│   │   │   ├── Requests/          # Auth, Owner, Pet, Room, Service, User, Booking, Reservation, MedicalRecord, Dashboard, Chat
+│   │   │   └── Resources/         # User, Owner, Pet, Service, Room, Booking, Reservation, MedicalRecord, Conversation, Message
 │   │   ├── Models/                # 10 Eloquent models
-│   │   ├── Services/              # BookingService, ReservationService, MedicalRecordService, DashboardService
+│   │   ├── Services/              # BookingService, ReservationService, MedicalRecordService, DashboardService, ChatService
 │   │   └── Providers/
+│   ├── config/                    # Termasuk config/broadcasting.php (Reverb/Log/Null)
 │   ├── database/
 │   │   ├── migrations/            # 13 tabel relasional
 │   │   ├── seeders/               # DatabaseSeeder
 │   │   └── factories/             # 10 model factories
 │   ├── routes/
 │   │   ├── api.php
+│   │   ├── channels.php           # Private broadcast channels (chat & inbox)
 │   │   ├── console.php
 │   │   └── web.php
-│   └── tests/Feature/             # AuthTest, BookingTest, MasterData/*, Reservation/*, MedicalRecord/*, Dashboard/*
+│   └── tests/Feature/             # AuthTest, BookingTest, MasterData/*, Reservation/*, MedicalRecord/*, Dashboard/*, Chat/*
 ├── frontend/                # React 19 + Vite 8 (scaffold awal)
 │   └── src/
 ├── docs/                    # Laporan PDF & screenshots
@@ -235,6 +238,12 @@ Base URL: `/api/v1`
 | DELETE | `/reservations/{id}` | Admin | Hapus reservasi (`409` jika `in_use`/`finished`) |
 | GET | `/medical-records`, `/medical-records/{id}`, `/pets/{id}/medical-records` | Admin & Doctor | Riwayat & detail rekam medis pasien |
 | POST, PUT/PATCH | `/medical-records`, `/medical-records/{id}` | Doctor | Buat & perbarui rekam medis (EMR + upload lampiran + sync berat) |
+| GET, POST | `/conversations` | Admin & Doctor | Daftar inbox percakapan (`?status=`, `?unread_only=`, `?doctor_id=`, `?search=`) & buat percakapan baru |
+| GET | `/conversations/{id}`, `/conversations/{id}/messages` | Admin & Doctor | Detail percakapan & riwayat pesan terpaginasi (terisolasi per dokter/unassigned) |
+| POST | `/conversations/{id}/messages` | Admin & Doctor | Kirim pesan teks/lampiran (`jpg/jpeg/png/pdf`) & broadcast event `message.sent` |
+| PATCH | `/conversations/{id}/read`, `/conversations/{id}/status` | Admin & Doctor | Tandai pesan klien terbaca & ubah status percakapan (`open`/`closed`) |
+| PATCH, DELETE | `/conversations/{id}/assign`, `/conversations/{id}` | Admin | Tetapkan/pindahkan dokter penanggung jawab & hapus percakapan beserta lampiran |
+| POST | `/broadcasting/auth` | Auth (Active) | Otorisasi private channel WebSocket (`conversations.{id}`, `clinic.conversations`, `doctors.{id}.conversations`) |
 
 ---
 
@@ -242,8 +251,8 @@ Base URL: `/api/v1`
 
 | Role | Akses |
 |---|---|
-| `admin` | Kelola penuh master data (`owners`, `pets`, `services`, `rooms`, `users`), semua booking (`create`, `read`, `confirm`, `cancel`), reservasi ruangan, baca EMR, dashboard klinik penuh (termasuk filter per dokter), serta modul chat *(Fase 8)* |
-| `doctor` | Lihat/tambah/ubah `owners` & `pets`, baca katalog `services`, `rooms`, & `doctors`, kelola booking & reservasi miliknya sendiri (termasuk menyelesaikan pemeriksaan `done`), tulis/ubah rekam medis (EMR), dashboard khusus pasien/jadwal sendiri, serta chat klinis *(Fase 8)* |
+| `admin` | Kelola penuh master data (`owners`, `pets`, `services`, `rooms`, `users`), semua booking (`create`, `read`, `confirm`, `cancel`), reservasi ruangan, baca EMR, dashboard klinik penuh (termasuk filter per dokter), serta kelola penuh chat konsultasi (assign dokter, balas, tutup, hapus) |
+| `doctor` | Lihat/tambah/ubah `owners` & `pets`, baca katalog `services`, `rooms`, & `doctors`, kelola booking & reservasi miliknya sendiri (termasuk menyelesaikan pemeriksaan `done`), tulis/ubah rekam medis (EMR), dashboard khusus pasien/jadwal sendiri, serta chat klinis pada percakapan miliknya atau belum ter-assign |
 
 > Pemilik hewan (`owner`) pada tahap ini **hanya sebagai data**, belum memiliki akses login. Portal pemilik direncanakan pada fase pengembangan lanjutan.
 
@@ -260,7 +269,7 @@ Base URL: `/api/v1`
 - [x] Fase 6 — Modul Reservasi Ruangan
 - [x] Fase 6B — Riwayat & Rekam Medis
 - [x] Fase 7 — Endpoint Dashboard
-- [ ] Fase 8 — Chat Realtime (Reverb)
+- [x] Fase 8 — Chat Realtime (Reverb)
 - [ ] Fase 9 — Setup Frontend React
 - [ ] Fase 10 — Halaman-halaman Frontend
 - [ ] Fase 11 — Testing

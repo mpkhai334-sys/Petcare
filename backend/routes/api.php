@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BookingController;
+use App\Http\Controllers\Api\ConversationController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\MedicalRecordController;
 use App\Http\Controllers\Api\OwnerController;
@@ -57,6 +58,15 @@ Route::prefix('v1')->group(function () {
                 Route::get('dashboard/schedule', [DashboardController::class, 'schedule']);
                 Route::get('dashboard/visits-trend', [DashboardController::class, 'visitsTrend']);
                 Route::get('dashboard/species-distribution', [DashboardController::class, 'speciesDistribution']);
+
+                // Fase 8: Chat Konsultasi Realtime (Admin & Doctor)
+                Route::get('conversations', [ConversationController::class, 'index']);
+                Route::post('conversations', [ConversationController::class, 'store']);
+                Route::get('conversations/{conversation}', [ConversationController::class, 'show']);
+                Route::get('conversations/{conversation}/messages', [ConversationController::class, 'messages']);
+                Route::post('conversations/{conversation}/messages', [ConversationController::class, 'sendMessage']);
+                Route::patch('conversations/{conversation}/read', [ConversationController::class, 'markAsRead']);
+                Route::patch('conversations/{conversation}/status', [ConversationController::class, 'updateStatus']);
             });
 
             // Doctor-only Medical Records write access (Fase 6B)
@@ -66,11 +76,14 @@ Route::prefix('v1')->group(function () {
                 Route::patch('medical-records/{medicalRecord}', [MedicalRecordController::class, 'update']);
             });
 
-            // Admin-only Master Data & Reservations delete access
+            // Admin-only Master Data, Reservations & Chat management access
             Route::middleware('role:admin')->group(function () {
                 Route::delete('owners/{owner}', [OwnerController::class, 'destroy']);
                 Route::delete('pets/{pet}', [PetController::class, 'destroy']);
                 Route::delete('reservations/{reservation}', [ReservationController::class, 'destroy']);
+
+                Route::patch('conversations/{conversation}/assign', [ConversationController::class, 'assignDoctor']);
+                Route::delete('conversations/{conversation}', [ConversationController::class, 'destroy']);
 
                 Route::apiResource('services', ServiceController::class)->only(['store', 'update', 'destroy']);
                 Route::apiResource('rooms', RoomController::class)->only(['store', 'update', 'destroy']);

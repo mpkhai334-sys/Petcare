@@ -1,0 +1,45 @@
+<?php
+
+namespace App\Http\Resources;
+
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+class MessageResource extends JsonResource
+{
+    public static function resolveAttachmentUrl(?string $path): ?string
+    {
+        if (! is_string($path) || trim($path) === '') {
+            return null;
+        }
+
+        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+            return $path;
+        }
+
+        return asset('storage/' . ltrim($path, '/'));
+    }
+
+    /**
+     * Transform the resource into an array.
+     *
+     * @return array<string, mixed>
+     */
+    public function toArray(Request $request): array
+    {
+        return [
+            'id'              => $this->id,
+            'conversation_id' => $this->conversation_id,
+            'sender_type'     => $this->sender_type,
+            'sender_id'       => $this->sender_id,
+            'sender'          => $this->whenLoaded('sender', function () {
+                return $this->sender !== null ? new UserResource($this->sender) : null;
+            }),
+            'body'            => $this->body,
+            'attachment_url'  => self::resolveAttachmentUrl($this->attachment_path),
+            'read_at'         => $this->read_at?->toISOString(),
+            'created_at'      => $this->created_at?->toISOString(),
+            'updated_at'      => $this->updated_at?->toISOString(),
+        ];
+    }
+}

@@ -42,10 +42,10 @@
 | 6 | **Modul Booking & Deteksi Bentrok Jadwal (Fase 5)**<br>`BookingService` (deteksi bentrok dokter + `lockForUpdate` + kode otomatis `BK-YYYYMMDD-NNN` + state transition + sinkronisasi reservasi ruangan + validasi layanan aktif & overflow tengah malam), `BookingController`, `BookingResource`, dan `BookingTest`. | **Selesai** | Reza Daffa P. / Tim |
 | 7 | **Modul Reservasi Ruangan (Fase 6) & Rekam Medis (Fase 6B)**<br>`ReservationService` (deteksi bentrok slot + state transition + lockForUpdate), `MedicalRecordService` (EMR khusus dokter, upload lampiran, sinkron berat hewan & penyelesaian booking otomatis), controller, FormRequest, resource, serta `ReservationTest` & `MedicalRecordTest`. | **Selesai** | M. Aslam Faizin / Tim |
 | 8 | **Endpoint Statistik & Jadwal Dashboard (Fase 7)**<br>`DashboardService` & `DashboardController` (5 endpoint: `/dashboard/summary`, `/top-treatments`, `/schedule`, `/visits-trend`, `/species-distribution`) dengan scoping RBAC `admin` vs `doctor`, query cross-DB (MySQL & SQLite), 4 FormRequest, serta `DashboardTest`. | **Selesai** | M. Pandu Khairullah |
-| 9 | **Modul Chat Konsultasi Realtime (Fase 8)**<br>Broadcast WebSocket berbasis Laravel Reverb antara dokter dan admin/klien. | Belum | Tim Backend |
+| 9 | **Modul Chat Konsultasi Realtime (Fase 8)**<br>`ChatService`, `ConversationController`, 4 FormRequest, `ConversationResource` & `MessageResource`, broadcast event `MessageSent` & `ConversationUpdated`, channel auth (`routes/channels.php` + `withBroadcasting`), konfigurasi `config/broadcasting.php` siap Reverb, serta `ChatTest`. | **Selesai** | Tim Backend |
 | 10 | **Frontend Client & UI Dashboard (Fase 9 - 10)**<br>Scaffold awal `frontend/` (React 19 + Vite 8) sudah diinisialisasi pada commit `ea443ae`; integrasi Tailwind CSS, TanStack Query, Recharts, dan halaman UI dashboard masih dalam pengerjaan. | **In Progress (Scaffold Awal)** | Tim Frontend / Akbar |
 
-### Estimasi Progress Keseluruhan: **85%**
+### Estimasi Progress Keseluruhan: **90%**
 
 > **Dasar Perhitungan Progress:**  
 > Total pengembangan terbagi menjadi 12 fase terstruktur sesuai standar *Software Development Life Cycle* (SDLC) yang diringkas pada [README.md](README.md). *(Catatan: file PDF `docs/LAPORAN_PROGRESS_UTS_AMBALOGI.pdf` merupakan snapshot laporan pada capaian 35% saat pengumpulan UTS.)*
@@ -55,8 +55,9 @@
 > - **CRUD Master Data & RBAC Lengkap (Fase 4):** 15%
 > - **Modul Booking & Deteksi Bentrok Jadwal Dokter (Fase 5):** 10%
 > - **Modul Reservasi Ruangan & Rekam Medis / EMR (Fase 6 & 6B):** 15%
-> - **Endpoint Statistik, Grafik, & Jadwal Dashboard (Fase 7):** 10%  
-> **Total Selesai Saat Ini = 85%** (ditambah inisialisasi scaffold awal React + Vite di `frontend/`). Sisa 15% mencakup integrasi WebSocket (Fase 8), antarmuka pengguna penuh Frontend React (Fase 9–10), serta pengujian integrasi akhir & deployment (Fase 11–12).
+> - **Endpoint Statistik, Grafik, & Jadwal Dashboard (Fase 7):** 10%
+> - **Modul Chat Konsultasi Realtime & Broadcasting (Fase 8):** 5%  
+> **Total Selesai Saat Ini = 90%** (ditambah inisialisasi scaffold awal React + Vite di `frontend/`). Sisa 10% mencakup antarmuka pengguna penuh Frontend React (Fase 9–10) serta pengujian integrasi akhir & deployment (Fase 11–12).
 
 ---
 
@@ -188,8 +189,8 @@ Pengujian dilakukan secara otomatis menggunakan **PHPUnit Test Suite** serta pen
 > **Ringkasan Eksekusi PHPUnit (Snapshot UTS — Fase 3 Awal):**  
 > `Tests: 14 passed (40 assertions), Duration: 0.87s, Failures: 0, Errors: 0`
 
-### Update Pengujian Terkini (Fase 3 Hardening, Fase 4 Master Data, & Fase 5–7)
-Setelah hardening Fase 3 dan penyelesaian Fase 4, 5, 6, 6B, dan 7, cakupan Feature Test diperluas menjadi **10 suite pengujian** di `backend/tests/Feature/`:
+### Update Pengujian Terkini (Fase 3 Hardening, Fase 4 Master Data, & Fase 5–8)
+Setelah hardening Fase 3 dan penyelesaian Fase 4, 5, 6, 6B, 7, dan 8, cakupan Feature Test diperluas menjadi **11 suite pengujian** di `backend/tests/Feature/`:
 - **`AuthTest.php` (20 test):** Mencakup seluruh skenario UTS di atas ditambah verifikasi *expired token* (`401`), blokir token akun yang dinonaktifkan (`403` via middleware `EnsureUserIsActive`), payload `email` non-string (`422` tanpa HTTP 500), request non-JSON (`401` JSON murni), *brute-force rate limiter* per `email|ip` (`429`), format URL `avatar` di `UserResource`, serta multi-role middleware (`role:admin,doctor`).
 - **`BookingTest.php`:** Pembuatan janji temu, deteksi bentrok jadwal dokter, validasi layanan aktif & anti-overflow tengah malam, scoping RBAC dokter (`index`, `show`, `store`, `updateStatus`, `destroy`), transisi status state machine (`pending` → `confirmed` → `in_progress` → `done`/`cancelled`), serta sinkronisasi otomatis ke reservasi ruangan.
 - **`MasterData/OwnerTest.php`:** CRUD pemilik hewan, pencarian, endpoint `GET /owners/{id}/pets`, normalisasi email, validasi array email (`422`), RBAC `doctor` dilarang hapus (`403`), serta guard `409` jika masih memiliki hewan/percakapan.
@@ -200,6 +201,7 @@ Setelah hardening Fase 3 dan penyelesaian Fase 4, 5, 6, 6B, dan 7, cakupan Featu
 - **`Reservation/ReservationTest.php`:** Cek ketersediaan slot & timeline harian (`/reservations/availability`), deteksi bentrok waktu ruangan, back-to-back slot, guard ruangan nonaktif & booking batal, ownership dokter pada booking, state machine transisi status, serta RBAC & guard `409` saat hapus.
 - **`MedicalRecord/MedicalRecordTest.php`:** Riwayat & filter EMR (termasuk `GET /pets/{id}/medical-records`), RBAC ketat hanya dokter pembuat yang dapat membuat/mengubah EMR (`admin` dan dokter lain `403`), upload lampiran PDF/gambar, sinkronisasi `pets.weight`, penyelesaian otomatis booking `in_progress` → `done` & reservasi `finished`, serta guard status booking & duplikasi.
 - **`Dashboard/DashboardTest.php`:** Pengujian seluruh endpoint statistik & jadwal (`/dashboard/summary`, `/top-treatments`, `/schedule`, `/visits-trend`, `/species-distribution`), scoping ketat dokter (anti-spoofing `?doctor_id=`), filter admin, edge-case database kosong tanpa division-by-zero, serta validasi parameter rentang tanggal & periode.
+- **`Chat/ChatTest.php`:** Inbox terisolasi per dokter/admin, pembuatan percakapan & pesan awal, upload lampiran gambar/PDF, proteksi percakapan `closed`, *read receipt* (`PATCH /read`), assign/reassign dokter khusus admin, verifikasi dispatch event `MessageSent` & `ConversationUpdated`, serta otorisasi private broadcast channels (`conversations.{id}`, `clinic.conversations`, `doctors.{id}.conversations`).
 
 > **Cara Menjalankan Suite Terbaru (Docker PHP 8.4):**  
 > `docker compose exec app php artisan test` *(belum dieksekusi di environment lokal non-Docker karena `backend/vendor/` dan Docker tidak terpasang pada mesin audit; seluruh file PHP yang diubah/ditambahkan terverifikasi bebas syntax error melalui `php -l`)*.
@@ -218,9 +220,8 @@ Setelah hardening Fase 3 dan penyelesaian Fase 4, 5, 6, 6B, dan 7, cakupan Featu
 
 | No. | Pekerjaan yang Belum Selesai | Penanggung Jawab | Target Penyelesaian |
 |---|---|---|---|
-| 1 | **Fase 8: Konsultasi Realtime (Laravel Reverb WebSocket)**<br>Broadcasting realtime chat antara dokter dan admin/klien. | Tim Backend | Minggu ke-13 |
-| 2 | **Fase 9 & 10: Setup Frontend React & Halaman Dashboard**<br>Integrasi antarmuka visual dashboard, form interaktif, timeline ruangan. | Reza Daffa P. & Akbar B. | Minggu ke-14 |
-| 3 | **Fase 11 & 12: Pengujian Integrasi (QA) & Deployment Server**<br>Uji integrasi menyeluruh, pengujian beban, dan deployment ke server/VPS. | Seluruh Anggota | Minggu ke-15 (UAS) |
+| 1 | **Fase 9 & 10: Setup Frontend React & Halaman Dashboard**<br>Integrasi antarmuka visual dashboard, form interaktif, chat realtime UI, timeline ruangan. | Reza Daffa P. & Akbar B. | Minggu ke-14 |
+| 2 | **Fase 11 & 12: Pengujian Integrasi (QA) & Deployment Server**<br>Uji integrasi menyeluruh, pengujian beban, dan deployment ke server/VPS. | Seluruh Anggota | Minggu ke-15 (UAS) |
 
 ---
 
