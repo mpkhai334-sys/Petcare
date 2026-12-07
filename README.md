@@ -11,8 +11,8 @@
 > **Dashboard manajemen klinik hewan** berbasis web untuk dokter hewan dan admin klinik. Kelola konsultasi, booking, reservasi ruangan, dan rekam medis hewan dalam satu platform.
 
 > [!NOTE]
-> ### 🐾 STATUS PENGEMBANGAN: FASE 0–10 TUNTAS
-> Repository ini telah menyelesaikan seluruh pengembangan Backend & Frontend:
+> ### 🐾 STATUS PENGEMBANGAN: FASE 0–11 TUNTAS
+> Repository ini telah menyelesaikan Backend, Frontend, dan Pengujian Otomatis (`QA`):
 > - **Fase 0–2:** Setup Infrastruktur, Database Migration 13 tabel, Model Relasi, dan Seeder Dummy Data.
 > - **Fase 3:** Autentikasi API Sanctum (`login`, `logout`, `me`) & Proteksi Brute-Force + Inactive User.
 > - **Fase 4:** CRUD Master Data lengkap (`owners`, `pets`, `services`, `rooms`, `users`, `doctors`) & Role RBAC.
@@ -22,7 +22,8 @@
 > - **Fase 8:** Modul Chat Konsultasi Realtime (`/conversations/*`), upload lampiran, read receipt, serta WebSocket Event Broadcasting & Channel Authorization (`/api/v1/broadcasting/auth`) siap Laravel Reverb.
 > - **Fase 9:** Fondasi Frontend React 19 + Vite 8 + Tailwind CSS v4 (React Router, TanStack Query, Axios Interceptor, Echo Client, React Hook Form + Zod, Auth/RBAC Route Guards, Layout Shell, & Login).
 > - **Fase 10:** Halaman-halaman operasional & CRUD interaktif lengkap (`DashboardPage` Recharts, `PatientsPage`, `CatalogPage`, `StaffPage`, `BookingsPage`, `ReservationsPage`, `MedicalRecordsPage`, `ChatPage`).
-> - **Tahap Akhir (Fase 11–12):** Pengujian integrasi menyeluruh (`QA`) & deployment server produksi.
+> - **Fase 11:** Pengujian integrasi E2E lintas modul backend (`ClinicWorkflowTest.php`, total 110 Feature test), 7 suite Vitest + Testing Library frontend (`17` test lulus), & laporan QA.
+> - **Tahap Akhir (Fase 12):** Deployment server produksi.
 
 ---
 
@@ -33,6 +34,7 @@
 - [Struktur Folder](#-struktur-folder)
 - [Laporan Progress UTS Kelompok Ambalogi (PDF & MD)](LAPORAN_PROGRESS_UTS.md)
 - [Dokumentasi Lengkap CRUD REST API & Matriks Pengujian](docs/LAPORAN_DOKUMENTASI_CRUD_API.md)
+- [Laporan Pengujian & QA Fase 11 (Backend & Frontend)](docs/LAPORAN_PENGUJIAN_FASE_11.md)
 - [Postman Collection CRUD API (.json)](docs/PetCare_API_CRUD.postman_collection.json)
 - [Panduan Setup Cepat via Docker (Rekomendasi)](PANDUAN_SETUP_DOCKER.md)
 - [Prasyarat Manual](#-prasyarat)
@@ -101,8 +103,8 @@ petcare/
 │   │   ├── channels.php           # Private broadcast channels (chat & inbox)
 │   │   ├── console.php
 │   │   └── web.php
-│   └── tests/Feature/             # AuthTest, BookingTest, MasterData/*, Reservation/*, MedicalRecord/*, Dashboard/*, Chat/*
-├── frontend/                # React 19 + Vite 8 + Tailwind CSS v4 (Fase 9 Tuntas)
+│   └── tests/Feature/             # AuthTest, BookingTest, MasterData/*, Reservation/*, MedicalRecord/*, Dashboard/*, Chat/*, Integration/ClinicWorkflowTest
+├── frontend/                # React 19 + Vite 8 + Tailwind CSS v4 (Fase 9–11 Tuntas)
 │   ├── .env.example
 │   └── src/
 │       ├── api/             # Centralized Axios client & domain modules (auth, dashboard, masterData, bookings, reservations, medicalRecords, chat)
@@ -286,7 +288,7 @@ Base URL: `/api/v1`
 - [x] Fase 8 — Chat Realtime (Reverb)
 - [x] Fase 9 — Setup Frontend React
 - [x] Fase 10 — Halaman-halaman Frontend
-- [ ] Fase 11 — Testing
+- [x] Fase 11 — Testing
 - [ ] Fase 12 — Deployment
 
 ---

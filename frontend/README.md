@@ -2,7 +2,7 @@
 
 Antarmuka web client untuk **PetCare Dashboard** yang dibangun menggunakan **React 19**, **Vite 8**, dan **Tailwind CSS v4**.
 
-> **Status Saat Ini:** **Fase 10 Selesai** (Seluruh halaman operasional & CRUD interaktif lengkap telah dibangun di atas fondasi Fase 9 menggunakan `React.lazy`, TanStack Query, React Hook Form + Zod, Recharts, dan Laravel Echo).
+> **Status Saat Ini:** **Fase 11 Selesai** (Halaman operasional lengkap dari Fase 10 kini dilengkapi suite pengujian otomatis **Vitest + React Testing Library** — 7 file test / 17 test case lulus, `oxlint` 0 error/warning, dan build produksi Vite bersih).
 
 ## Prasyarat
 
@@ -27,6 +27,8 @@ Aplikasi berjalan secara default di `http://localhost:5173` (sudah diizinkan di 
 | `npm run dev` | Menjalankan dev server Vite dengan HMR |
 | `npm run build` | Build bundle produksi ke `dist/` |
 | `npm run lint` | Menjalankan linter `oxlint` |
+| `npm run test` | Menjalankan automated test Vitest + React Testing Library (`vitest run`) |
+| `npm run test:watch` | Menjalankan Vitest dalam mode watch |
 | `npm run preview` | Preview hasil build produksi |
 
 ## Struktur `src/`

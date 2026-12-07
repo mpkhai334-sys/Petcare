@@ -45,8 +45,9 @@
 | 9 | **Modul Chat Konsultasi Realtime (Fase 8)**<br>`ChatService`, `ConversationController`, 4 FormRequest, `ConversationResource` & `MessageResource`, broadcast event `MessageSent` & `ConversationUpdated`, channel auth (`routes/channels.php` + `withBroadcasting`), konfigurasi `config/broadcasting.php` siap Reverb, serta `ChatTest`. | **Selesai** | Tim Backend |
 | 10 | **Setup Frontend Client & Fondasi UI (Fase 9)**<br>Instalasi Tailwind CSS v4, React Router, TanStack React Query, Axios + Sanctum token interceptor, React Hook Form + Zod, Echo Client, Layout Shell responsif (Sidebar/Topbar), Route Guards RBAC, & halaman Login. | **Selesai** | Reza Daffa P. / Tim |
 | 11 | **Halaman-halaman Operasional & CRUD Frontend (Fase 10)**<br>Implementasi halaman lengkap `DashboardPage` (Recharts), CRUD `PatientsPage` (Owner & Pet), `CatalogPage` (Service & Room), `StaffPage`, `BookingsPage`, `ReservationsPage`, `MedicalRecordsPage` (EMR + upload), dan `ChatPage` + Dokumentasi CRUD API & Postman Collection. | **Selesai** | Tim Frontend / Akbar |
+| 12 | **Pengujian Integrasi & Automated Testing QA (Fase 11)**<br>Penambahan E2E `Integration/ClinicWorkflowTest` backend (total 12 suite / 110 Feature test), 7 suite Vitest + Testing Library frontend (`17` test lulus), serta [Laporan Pengujian Fase 11](docs/LAPORAN_PENGUJIAN_FASE_11.md). | **Selesai** | M. Aslam Faizin / Tim |
 
-### Estimasi Progress Keseluruhan: **98%**
+### Estimasi Progress Keseluruhan: **99%**
 
 > **Dasar Perhitungan Progress:**  
 > Total pengembangan terbagi menjadi 12 fase terstruktur sesuai standar *Software Development Life Cycle* (SDLC) yang diringkas pada [README.md](README.md). *(Catatan: file PDF `docs/LAPORAN_PROGRESS_UTS_AMBALOGI.pdf` merupakan snapshot laporan pada capaian 35% saat pengumpulan UTS.)*
@@ -59,8 +60,9 @@
 > - **Endpoint Statistik, Grafik, & Jadwal Dashboard (Fase 7):** 10%
 > - **Modul Chat Konsultasi Realtime & Broadcasting (Fase 8):** 5%
 > - **Setup Frontend React, Auth, Routing, & Layout Shell (Fase 9):** 3%
-> - **Halaman-halaman Operasional & CRUD Frontend + Dokumentasi CRUD API (Fase 10):** 5%  
-> **Total Selesai Saat Ini = 98%**. Sisa 2% mencakup pengujian integrasi E2E akhir & deployment produksi (Fase 11–12).
+> - **Halaman-halaman Operasional & CRUD Frontend + Dokumentasi CRUD API (Fase 10):** 5%
+> - **Pengujian Integrasi E2E Backend, Vitest Frontend, & Laporan QA (Fase 11):** 1%  
+> **Total Selesai Saat Ini = 99%**. Sisa 1% mencakup deployment ke server produksi (Fase 12).
 
 ---
 
@@ -192,8 +194,8 @@ Pengujian dilakukan secara otomatis menggunakan **PHPUnit Test Suite** serta pen
 > **Ringkasan Eksekusi PHPUnit (Snapshot UTS — Fase 3 Awal):**  
 > `Tests: 14 passed (40 assertions), Duration: 0.87s, Failures: 0, Errors: 0`
 
-### Update Pengujian Terkini (Fase 3 Hardening, Fase 4 Master Data, & Fase 5–8)
-Setelah hardening Fase 3 dan penyelesaian Fase 4, 5, 6, 6B, 7, dan 8, cakupan Feature Test diperluas menjadi **11 suite pengujian** di `backend/tests/Feature/`:
+### Update Pengujian Terkini (Fase 3 Hardening, Fase 4 Master Data, & Fase 5–11)
+Setelah hardening Fase 3 dan penyelesaian Fase 4–11, cakupan pengujian otomatis mencakup **12 suite Backend PHPUnit (110 Feature test)** di `backend/tests/Feature/` serta **7 suite Frontend Vitest (`17` test lulus)** di `frontend/src/` (lihat rincian lengkap di [docs/LAPORAN_PENGUJIAN_FASE_11.md](docs/LAPORAN_PENGUJIAN_FASE_11.md)):
 - **`AuthTest.php` (20 test):** Mencakup seluruh skenario UTS di atas ditambah verifikasi *expired token* (`401`), blokir token akun yang dinonaktifkan (`403` via middleware `EnsureUserIsActive`), payload `email` non-string (`422` tanpa HTTP 500), request non-JSON (`401` JSON murni), *brute-force rate limiter* per `email|ip` (`429`), format URL `avatar` di `UserResource`, serta multi-role middleware (`role:admin,doctor`).
 - **`BookingTest.php`:** Pembuatan janji temu, deteksi bentrok jadwal dokter, validasi layanan aktif & anti-overflow tengah malam, scoping RBAC dokter (`index`, `show`, `store`, `updateStatus`, `destroy`), transisi status state machine (`pending` → `confirmed` → `in_progress` → `done`/`cancelled`), serta sinkronisasi otomatis ke reservasi ruangan.
 - **`MasterData/OwnerTest.php`:** CRUD pemilik hewan, pencarian, endpoint `GET /owners/{id}/pets`, normalisasi email, validasi array email (`422`), RBAC `doctor` dilarang hapus (`403`), serta guard `409` jika masih memiliki hewan/percakapan.
@@ -205,6 +207,8 @@ Setelah hardening Fase 3 dan penyelesaian Fase 4, 5, 6, 6B, 7, dan 8, cakupan Fe
 - **`MedicalRecord/MedicalRecordTest.php`:** Riwayat & filter EMR (termasuk `GET /pets/{id}/medical-records`), RBAC ketat hanya dokter pembuat yang dapat membuat/mengubah EMR (`admin` dan dokter lain `403`), upload lampiran PDF/gambar, sinkronisasi `pets.weight`, penyelesaian otomatis booking `in_progress` → `done` & reservasi `finished`, serta guard status booking & duplikasi.
 - **`Dashboard/DashboardTest.php`:** Pengujian seluruh endpoint statistik & jadwal (`/dashboard/summary`, `/top-treatments`, `/schedule`, `/visits-trend`, `/species-distribution`), scoping ketat dokter (anti-spoofing `?doctor_id=`), filter admin, edge-case database kosong tanpa division-by-zero, serta validasi parameter rentang tanggal & periode.
 - **`Chat/ChatTest.php`:** Inbox terisolasi per dokter/admin, pembuatan percakapan & pesan awal, upload lampiran gambar/PDF, proteksi percakapan `closed`, *read receipt* (`PATCH /read`), assign/reassign dokter khusus admin, verifikasi dispatch event `MessageSent` & `ConversationUpdated`, serta otorisasi private broadcast channels (`conversations.{id}`, `clinic.conversations`, `doctors.{id}.conversations`).
+- **`Integration/ClinicWorkflowTest.php` (E2E Fase 11):** Pengujian alur klinis penuh lintas modul (Healthcheck → Login → Master Data → Booking & Deteksi Bentrok → Reservasi Ruangan → EMR + Upload → Sinkronisasi Pet/Booking/Room → Dashboard → Chat & Close → Guard `409` → Logout), isolasi RBAC lintas dokter, serta pencabutan token otomatis saat staf dinonaktifkan.
+- **Frontend Vitest + React Testing Library (7 suite / 17 tests lulus):** Pengujian utilitas format, token & error extractor, `ProtectedRoute`/`GuestRoute`/`RoleRoute`, `LoginPage`, `PatientsPage`, `BookingsPage`, dan `ChatPage`.
 
 > **Cara Menjalankan Suite Terbaru (Docker PHP 8.4):**  
 > `docker compose exec app php artisan test` *(belum dieksekusi di environment lokal non-Docker karena `backend/vendor/` dan Docker tidak terpasang pada mesin audit; seluruh file PHP yang diubah/ditambahkan terverifikasi bebas syntax error melalui `php -l`)*.
@@ -223,7 +227,7 @@ Setelah hardening Fase 3 dan penyelesaian Fase 4, 5, 6, 6B, 7, dan 8, cakupan Fe
 
 | No. | Pekerjaan yang Belum Selesai | Penanggung Jawab | Target Penyelesaian |
 |---|---|---|---|
-| 1 | **Fase 11 & 12: Pengujian Integrasi E2E (QA) & Deployment Server**<br>Uji integrasi menyeluruh frontend-backend secara live, pengujian beban, dan deployment ke server/VPS. | Seluruh Anggota | Minggu ke-15 (UAS) |
+| 1 | **Fase 12: Deployment Server Produksi**<br>Konfigurasi environment production (`APP_DEBUG=false`, Nginx/SSL, build frontend statis & WebSocket Reverb) pada VPS/server. | Seluruh Anggota | Minggu ke-15 (UAS) |
 
 ---
 

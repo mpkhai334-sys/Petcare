@@ -3,10 +3,10 @@
 Dokumen ini adalah panduan lengkap langkah demi langkah untuk menjalankan project **PetCare Dashboard** menggunakan **Docker**. Dengan metode ini, Anda **TIDAK PERLU** menginstall PHP, Composer, MySQL, atau XAMPP secara manual di komputer/laptop Anda.
 
 > [!NOTE]
-> ### 🐾 STATUS PENGERJAAN: FASE 0–10 SELESAI
-> Project ini telah menyelesaikan **Backend (Fase 0–8)** dan **Frontend React lengkap (Fase 9–10)**:
-> - Backend: Autentikasi API (`/api/v1/auth/*`), **CRUD Master Data** (`/owners`, `/pets`, `/services`, `/rooms`, `/users`, `/doctors`), **Booking** (`/bookings`), **Reservasi Ruangan** (`/reservations`, `/reservations/availability`), **Rekam Medis / EMR** (`/medical-records`), **Dashboard** (`/dashboard/*`), serta **Chat Konsultasi Realtime** (`/conversations/*` + `/broadcasting/auth`). Koleksi Postman siap uji tersedia di [`docs/PetCare_API_CRUD.postman_collection.json`](docs/PetCare_API_CRUD.postman_collection.json).
-> - Frontend (`frontend/`): Seluruh halaman operasional, CRUD interaktif, grafik Recharts, EMR upload, dan Chat UI siap digunakan di `http://localhost:5173`.
+> ### 🐾 STATUS PENGERJAAN: FASE 0–11 SELESAI
+> Project ini telah menyelesaikan **Backend (Fase 0–8)**, **Frontend React lengkap (Fase 9–10)**, dan **Automated Testing / QA (Fase 11)**:
+> - Backend: Autentikasi API (`/api/v1/auth/*`), **CRUD Master Data** (`/owners`, `/pets`, `/services`, `/rooms`, `/users`, `/doctors`), **Booking** (`/bookings`), **Reservasi Ruangan** (`/reservations`, `/reservations/availability`), **Rekam Medis / EMR** (`/medical-records`), **Dashboard** (`/dashboard/*`), **Chat Konsultasi Realtime** (`/conversations/*` + `/broadcasting/auth`), serta **12 Feature Test Suites (110 test methods)** termasuk E2E `ClinicWorkflowTest`. Koleksi Postman siap uji tersedia di [`docs/PetCare_API_CRUD.postman_collection.json`](docs/PetCare_API_CRUD.postman_collection.json).
+> - Frontend (`frontend/`): Seluruh halaman operasional, CRUD interaktif, grafik Recharts, EMR upload, Chat UI, serta **7 suite Vitest (`17` test)** siap digunakan dan diverifikasi.
 
 ---
 
@@ -106,7 +106,15 @@ Setelah langkah-langkah di atas selesai:
    curl http://localhost:8000/api/v1/owners -H "Authorization: Bearer <TOKEN_ANDA>"
    ```
 
-Aplikasi backend (Fase 0–8) dan frontend React (Fase 9–10) sekarang berjalan penuh dan siap untuk QA akhir (Fase 11) & deployment (Fase 12)!
+Aplikasi backend (Fase 0–8), frontend React (Fase 9–10), dan suite pengujian otomatis (Fase 11) sekarang siap untuk tahap akhir deployment (Fase 12)!
+
+### Menjalankan Pengujian Frontend (Vitest, Linter & Build)
+```bash
+cd frontend
+npm test        # Vitest + React Testing Library (17 tests)
+npm run lint    # oxlint
+npm run build   # Vite production build
+```
 
 ### Menjalankan Frontend React (Lokal)
 Buka terminal baru (pastikan Node.js 20+ terinstall):
