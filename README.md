@@ -38,7 +38,7 @@
 - [Postman Collection CRUD API (.json)](docs/PetCare_API_CRUD.postman_collection.json)
 - [Panduan Setup Cepat via Docker (Rekomendasi)](PANDUAN_SETUP_DOCKER.md)
 - [Prasyarat Manual](#-prasyarat)
-- [Instalasi Manual](#-instalasi)
+- [Instalasi & Menjalankan](#-instalasi)
 - [Akun Default](#-akun-default-seeder)
 - [API Endpoints](#-api-endpoints)
 - [Role & Akses](#-role--akses)
@@ -141,6 +141,11 @@ Pastikan sudah terinstall:
 
 ## 🚀 Instalasi
 
+> [!TIP]
+> **Rekomendasi (Docker):** Jika menggunakan Docker, Anda **tidak perlu** menjalankan `php artisan serve`, `php artisan reverb:start`, ataupun MySQL lokal. Cukup jalankan `docker compose up -d` di root folder (API di `:8000`, Reverb WebSocket di `:8080`, MySQL di `127.0.0.1:3307`) lalu `npm run dev` di folder `frontend/`. Lihat panduan lengkap di [PANDUAN_SETUP_DOCKER.md](PANDUAN_SETUP_DOCKER.md).
+
+Langkah di bawah ini khusus untuk **Instalasi Manual (Tanpa Docker)**:
+
 ### 1. Clone Repository
 
 ```bash
@@ -192,19 +197,34 @@ Data awal yang akan dibuat:
 - 20 Pemilik hewan + ~31 Hewan peliharaan
 - 50 Booking acak
 
-### 6. Jalankan Server & Pengujian
+### 6. Jalankan Server & Pengujian (Mode Manual Tanpa Docker)
+
+> ⚠️ Lewati `php artisan serve` & `php artisan reverb:start` jika backend sudah berjalan lewat `docker compose up -d` (agar port `8000`/`8080` tidak bentrok).
 
 ```bash
+# Terminal 1 — Backend API
 php artisan serve
+
+# Terminal 2 — WebSocket Reverb (Chat Realtime)
+php artisan reverb:start --host=0.0.0.0 --port=8080
+
+# Terminal 3 — Frontend React (Vite)
+cd ../frontend && npm install && npm run dev
 ```
 
 Untuk menjalankan automated test:
 
 ```bash
+# Backend (123 tests)
 php artisan test
+
+# Frontend (22 tests + lint)
+cd ../frontend && npm test && npm run lint
 ```
 
-API tersedia di: `http://localhost:8000/api/v1`
+- **Frontend SPA:** `http://localhost:5173`
+- **Backend API:** `http://localhost:8000/api/v1`
+- **WebSocket Reverb:** `ws://localhost:8080`
 
 ---
 
