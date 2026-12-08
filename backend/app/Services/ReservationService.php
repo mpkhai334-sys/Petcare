@@ -35,8 +35,9 @@ class ReservationService
         CarbonInterface $endAt,
         ?int $ignoreReservationId = null,
     ): Collection {
-        $startStr = $startAt->format('Y-m-d H:i:s');
-        $endStr = $endAt->format('Y-m-d H:i:s');
+        $appTimezone = (string) config('app.timezone', 'Asia/Jakarta');
+        $startStr = $startAt->copy()->timezone($appTimezone)->format('Y-m-d H:i:s');
+        $endStr = $endAt->copy()->timezone($appTimezone)->format('Y-m-d H:i:s');
 
         return Reservation::query()
             ->where('room_id', $roomId)
@@ -76,8 +77,9 @@ class ReservationService
                 'Dokter hanya dapat membuat reservasi ruangan untuk booking miliknya sendiri.',
             );
 
-            $startAt = Carbon::parse($data['start_at']);
-            $endAt = Carbon::parse($data['end_at']);
+            $appTimezone = (string) config('app.timezone', 'Asia/Jakarta');
+            $startAt = Carbon::parse($data['start_at'])->timezone($appTimezone);
+            $endAt = Carbon::parse($data['end_at'])->timezone($appTimezone);
 
             if ($this->hasConflict($room->id, $startAt, $endAt)) {
                 throw ValidationException::withMessages([
@@ -100,17 +102,21 @@ class ReservationService
 
     public function update(Reservation $reservation, array $data, User $actor): Reservation
     {
-        $reservation->loadMissing('booking');
-        $this->ensureActorCanManageReservation($reservation, $actor);
-
-        if (! in_array($reservation->status, self::ACTIVE_STATUSES, true)) {
-            throw ValidationException::withMessages([
-                'status' => ['Reservasi yang sudah selesai atau dibatalkan tidak dapat diubah.'],
-            ]);
-        }
-
         return DB::transaction(function () use ($reservation, $data, $actor): Reservation {
-            $roomId = (int) ($data['room_id'] ?? $reservation->room_id);
+            $lockedReservation = Reservation::whereKey($reservation->id)
+                ->with('booking')
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $this->ensureActorCanManageReservation($lockedReservation, $actor);
+
+            if (! in_array($lockedReservation->status, self::ACTIVE_STATUSES, true)) {
+                throw ValidationException::withMessages([
+                    'status' => ['Reservasi yang sudah selesai atau dibatalkan tidak dapat diubah.'],
+                ]);
+            }
+
+            $roomId = (int) ($data['room_id'] ?? $lockedReservation->room_id);
             $room = Room::whereKey($roomId)->lockForUpdate()->firstOrFail();
 
             if (! $room->is_active) {
@@ -121,17 +127,22 @@ class ReservationService
 
             $bookingId = array_key_exists('booking_id', $data)
                 ? ($data['booking_id'] !== null ? (int) $data['booking_id'] : null)
-                : ($reservation->booking_id !== null ? (int) $reservation->booking_id : null);
+                : ($lockedReservation->booking_id !== null ? (int) $lockedReservation->booking_id : null);
+
+            if ($actor->role === 'doctor' && $bookingId === null) {
+                throw new AuthorizationException('Dokter tidak dapat melepas tautan booking dari reservasi ruangan.');
+            }
 
             $this->validateBookingLink(
                 $bookingId,
                 $actor,
-                $reservation->id,
+                $lockedReservation->id,
                 'Dokter hanya dapat mengubah reservasi ruangan untuk booking miliknya sendiri.',
             );
 
-            $startAt = Carbon::parse($data['start_at'] ?? $reservation->start_at);
-            $endAt = Carbon::parse($data['end_at'] ?? $reservation->end_at);
+            $appTimezone = (string) config('app.timezone', 'Asia/Jakarta');
+            $startAt = Carbon::parse($data['start_at'] ?? $lockedReservation->start_at)->timezone($appTimezone);
+            $endAt = Carbon::parse($data['end_at'] ?? $lockedReservation->end_at)->timezone($appTimezone);
 
             if (! $endAt->greaterThan($startAt)) {
                 throw ValidationException::withMessages([
@@ -139,49 +150,57 @@ class ReservationService
                 ]);
             }
 
-            if ($this->hasConflict($roomId, $startAt, $endAt, $reservation->id)) {
+            if ($this->hasConflict($roomId, $startAt, $endAt, $lockedReservation->id)) {
                 throw ValidationException::withMessages([
                     'start_at' => ['Ruangan sudah direservasi pada rentang waktu tersebut.'],
                 ]);
             }
 
-            $reservation->update([
+            $lockedReservation->update([
                 'room_id'    => $roomId,
                 'booking_id' => $bookingId,
                 'start_at'   => $startAt,
                 'end_at'     => $endAt,
-                'notes'      => array_key_exists('notes', $data) ? $data['notes'] : $reservation->notes,
+                'notes'      => array_key_exists('notes', $data) ? $data['notes'] : $lockedReservation->notes,
             ]);
 
-            return $reservation->fresh();
+            return $lockedReservation->fresh();
         });
     }
 
     public function transitionStatus(Reservation $reservation, string $newStatus, User $actor): Reservation
     {
-        $reservation->loadMissing('booking');
-        $this->ensureActorCanManageReservation($reservation, $actor);
+        return DB::transaction(function () use ($reservation, $newStatus, $actor): Reservation {
+            $lockedReservation = Reservation::whereKey($reservation->id)
+                ->with('booking')
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        $allowed = self::ALLOWED_TRANSITIONS[$reservation->status] ?? [];
-        if (! in_array($newStatus, $allowed, true)) {
-            throw ValidationException::withMessages([
-                'status' => ["Transisi status dari '{$reservation->status}' ke '{$newStatus}' tidak diperbolehkan."],
-            ]);
-        }
+            $this->ensureActorCanManageReservation($lockedReservation, $actor);
 
-        $reservation->update(['status' => $newStatus]);
+            $allowed = self::ALLOWED_TRANSITIONS[$lockedReservation->status] ?? [];
+            if (! in_array($newStatus, $allowed, true)) {
+                throw ValidationException::withMessages([
+                    'status' => ["Transisi status dari '{$lockedReservation->status}' ke '{$newStatus}' tidak diperbolehkan."],
+                ]);
+            }
 
-        return $reservation->fresh();
+            $lockedReservation->update(['status' => $newStatus]);
+
+            return $lockedReservation->fresh();
+        });
     }
 
     private function ensureActorCanManageReservation(Reservation $reservation, User $actor): void
     {
-        if (
-            $actor->role === 'doctor'
-            && $reservation->booking !== null
-            && (int) $reservation->booking->doctor_id !== (int) $actor->id
-        ) {
-            throw new AuthorizationException('Dokter hanya dapat mengubah reservasi ruangan untuk booking miliknya sendiri.');
+        if ($actor->role === 'doctor') {
+            if ($reservation->booking === null) {
+                throw new AuthorizationException('Dokter tidak dapat mengubah reservasi ruangan standalone milik klinik.');
+            }
+
+            if ((int) $reservation->booking->doctor_id !== (int) $actor->id) {
+                throw new AuthorizationException('Dokter hanya dapat mengubah reservasi ruangan untuk booking miliknya sendiri.');
+            }
         }
     }
 
@@ -201,9 +220,9 @@ class ReservationService
             throw new AuthorizationException($forbiddenMessage);
         }
 
-        if ($booking->status === 'cancelled') {
+        if (in_array($booking->status, ['cancelled', 'done'], true)) {
             throw ValidationException::withMessages([
-                'booking_id' => ['Tidak dapat membuat reservasi ruangan untuk booking yang sudah dibatalkan.'],
+                'booking_id' => ['Tidak dapat membuat reservasi ruangan untuk booking yang sudah selesai atau dibatalkan.'],
             ]);
         }
 

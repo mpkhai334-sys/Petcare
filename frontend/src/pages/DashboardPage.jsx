@@ -30,6 +30,7 @@ import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card, CardContent, CardHeader } from '@/components/ui/Card'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { QueryErrorState } from '@/components/ui/QueryErrorState'
 import { Spinner } from '@/components/ui/Spinner'
 import { useAuth } from '@/hooks/useAuth'
 import { formatCurrency, formatDateTime, formatTimeShort, getTodayDateInput } from '@/lib/format'
@@ -267,6 +268,13 @@ export function DashboardPage() {
               <div className="flex h-64 items-center justify-center">
                 <Spinner />
               </div>
+            ) : trendQuery.isError ? (
+              <QueryErrorState
+                compact
+                error={trendQuery.error}
+                title="Gagal memuat tren kunjungan"
+                onRetry={() => trendQuery.refetch()}
+              />
             ) : trendItems.length === 0 ? (
               <p className="py-16 text-center text-sm text-slate-500">Belum ada data kunjungan pada rentang ini.</p>
             ) : (
@@ -321,6 +329,13 @@ export function DashboardPage() {
               <div className="flex h-64 items-center justify-center">
                 <Spinner />
               </div>
+            ) : speciesQuery.isError ? (
+              <QueryErrorState
+                compact
+                error={speciesQuery.error}
+                title="Gagal memuat distribusi spesies"
+                onRetry={() => speciesQuery.refetch()}
+              />
             ) : (
               <div className="space-y-4">
                 <div className="h-48 w-full">
@@ -375,6 +390,13 @@ export function DashboardPage() {
               <div className="flex justify-center py-8">
                 <Spinner />
               </div>
+            ) : topTreatmentsQuery.isError ? (
+              <QueryErrorState
+                compact
+                error={topTreatmentsQuery.error}
+                title="Gagal memuat layanan terpopuler"
+                onRetry={() => topTreatmentsQuery.refetch()}
+              />
             ) : topTreatments.length === 0 ? (
               <p className="py-6 text-center text-sm text-slate-500">Belum ada data layanan tercatat.</p>
             ) : (
@@ -409,6 +431,13 @@ export function DashboardPage() {
               <div className="flex justify-center py-8">
                 <Spinner />
               </div>
+            ) : scheduleQuery.isError ? (
+              <QueryErrorState
+                compact
+                error={scheduleQuery.error}
+                title="Gagal memuat jadwal dokter & ruangan"
+                onRetry={() => scheduleQuery.refetch()}
+              />
             ) : (
               <>
                 <div className="space-y-3">

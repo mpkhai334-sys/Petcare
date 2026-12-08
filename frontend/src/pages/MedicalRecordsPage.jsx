@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ClipboardPlus, Edit2, Eye, FileText, Plus, Search } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { bookingsApi } from '@/api/bookings'
-import { extractApiError } from '@/api/client'
+import { extractApiError, openProtectedFile } from '@/api/client'
 import { medicalRecordsApi } from '@/api/medicalRecords'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Pagination } from '@/components/ui/Pagination'
+import { QueryErrorState } from '@/components/ui/QueryErrorState'
 import { Select } from '@/components/ui/Select'
 import { Spinner } from '@/components/ui/Spinner'
 import { Textarea } from '@/components/ui/Textarea'
@@ -37,6 +38,14 @@ function EmrFormModal({ isOpen, onClose, initialData, eligibleBookings }) {
   const toast = useToast()
   const isEditing = Boolean(initialData?.id)
   const [files, setFiles] = useState([])
+  const fileInputRef = useRef(null)
+
+  const resetFileInput = () => {
+    setFiles([])
+    if (fileInputRef.current) {
+      fileInputRef.current.value = ''
+    }
+  }
 
   const {
     register,
@@ -81,7 +90,7 @@ function EmrFormModal({ isOpen, onClose, initialData, eligibleBookings }) {
       queryClient.invalidateQueries({ queryKey: ['bookings'] })
       queryClient.invalidateQueries({ queryKey: ['pets'] })
       toast.success(res?.message || 'Rekam medis disimpan.')
-      setFiles([])
+      resetFileInput()
       onClose()
     },
     onError: (err) => {
@@ -163,6 +172,7 @@ function EmrFormModal({ isOpen, onClose, initialData, eligibleBookings }) {
             Lampiran Hasil Lab / Foto (jpg, png, pdf)
           </label>
           <input
+            ref={fileInputRef}
             type="file"
             multiple
             accept=".jpg,.jpeg,.png,.pdf"
@@ -182,7 +192,7 @@ function EmrFormModal({ isOpen, onClose, initialData, eligibleBookings }) {
           <Button
             variant="outline"
             onClick={() => {
-              setFiles([])
+              resetFileInput()
               onClose()
             }}
           >
@@ -199,6 +209,7 @@ function EmrFormModal({ isOpen, onClose, initialData, eligibleBookings }) {
 
 export function MedicalRecordsPage() {
   const { user, isDoctor } = useAuth()
+  const toast = useToast()
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [formModal, setFormModal] = useState({ open: false, data: null })
@@ -223,9 +234,8 @@ export function MedicalRecordsPage() {
   const records = recordsQuery.data?.data ?? []
   const meta = recordsQuery.data?.meta
 
-  const recordedBookingIds = new Set(records.map((r) => r.booking_id))
   const eligibleBookings = (bookingsQuery.data?.data ?? []).filter(
-    (b) => (b.status === 'in_progress' || b.status === 'done') && !b.medical_record && !recordedBookingIds.has(b.id),
+    (b) => (b.status === 'in_progress' || b.status === 'done') && !b.medical_record,
   )
 
   return (
@@ -265,6 +275,14 @@ export function MedicalRecordsPage() {
         {recordsQuery.isLoading ? (
           <div className="flex justify-center py-12">
             <Spinner />
+          </div>
+        ) : recordsQuery.isError ? (
+          <div className="p-6">
+            <QueryErrorState
+              error={recordsQuery.error}
+              title="Gagal memuat rekam medis"
+              onRetry={() => recordsQuery.refetch()}
+            />
           </div>
         ) : records.length === 0 ? (
           <div className="p-6">
@@ -377,17 +395,22 @@ export function MedicalRecordsPage() {
               <div>
                 <p className="mb-1.5 text-xs font-bold uppercase tracking-wider text-slate-400">Lampiran</p>
                 <div className="space-y-1">
-                  {detailModal.attachments.map((url) => (
-                    <a
+                  {detailModal.attachments.map((url, idx) => (
+                    <button
                       key={url}
-                      href={url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-teal-700 hover:bg-teal-50"
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          await openProtectedFile(url)
+                        } catch (err) {
+                          toast.error('Gagal membuka lampiran', extractApiError(err).message)
+                        }
+                      }}
+                      className="flex w-full items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-left text-xs font-semibold text-teal-700 hover:bg-teal-50"
                     >
-                      <FileText className="h-4 w-4" />
-                      <span className="truncate">{url}</span>
-                    </a>
+                      <FileText className="h-4 w-4 shrink-0" />
+                      <span className="truncate">Lampiran Medis #{idx + 1}</span>
+                    </button>
                   ))}
                 </div>
               </div>

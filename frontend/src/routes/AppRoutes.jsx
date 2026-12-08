@@ -1,6 +1,7 @@
 import { Suspense, lazy } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import { AppLayout } from '@/components/layout/AppLayout'
+import { ErrorBoundary } from '@/components/ui/ErrorBoundary'
 import { FullPageLoader } from '@/components/ui/Spinner'
 import { GuestRoute } from '@/routes/GuestRoute'
 import { ProtectedRoute } from '@/routes/ProtectedRoute'
@@ -23,8 +24,9 @@ const NotFoundPage = lazy(() => import('@/pages/NotFoundPage').then((m) => ({ de
 
 export function AppRoutes() {
   return (
-    <Suspense fallback={<FullPageLoader message="Memuat halaman PetCare..." />}>
-      <Routes>
+    <ErrorBoundary>
+      <Suspense fallback={<FullPageLoader message="Memuat halaman PetCare..." />}>
+        <Routes>
         <Route element={<GuestRoute />}>
           <Route path="/login" element={<LoginPage />} />
         </Route>
@@ -45,8 +47,9 @@ export function AppRoutes() {
           </Route>
         </Route>
 
-        <Route path="*" element={<NotFoundPage />} />
-      </Routes>
-    </Suspense>
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </Suspense>
+    </ErrorBoundary>
   )
 }

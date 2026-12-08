@@ -1,20 +1,48 @@
 import Echo from 'laravel-echo'
 import Pusher from 'pusher-js'
-import { API_BASE_URL } from '@/api/client'
+import { apiClient } from '@/api/client'
 
-export function createEchoClient(token) {
+let echoInstance = null
+let activeToken = null
+
+function parsePort(rawValue, scheme) {
+  const defaultPort = scheme === 'https' ? 443 : 8080
+  const parsed = Number(rawValue)
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : defaultPort
+}
+
+export function disconnectEcho() {
+  if (echoInstance) {
+    try {
+      echoInstance.disconnect()
+    } catch {
+      // Abaikan error saat memutus koneksi WebSocket yang belum terbuka penuh
+    }
+  }
+  echoInstance = null
+  activeToken = null
+}
+
+export function getEchoClient(token) {
   if (!token) {
+    disconnectEcho()
     return null
   }
+
+  if (echoInstance && activeToken === token) {
+    return echoInstance
+  }
+
+  disconnectEcho()
 
   if (typeof window !== 'undefined') {
     window.Pusher = Pusher
   }
 
   const scheme = import.meta.env.VITE_REVERB_SCHEME || 'http'
-  const port = Number(import.meta.env.VITE_REVERB_PORT || (scheme === 'https' ? 443 : 8080))
+  const port = parsePort(import.meta.env.VITE_REVERB_PORT, scheme)
 
-  return new Echo({
+  echoInstance = new Echo({
     broadcaster: 'reverb',
     key: import.meta.env.VITE_REVERB_APP_KEY || 'petcare-reverb-key',
     wsHost: import.meta.env.VITE_REVERB_HOST || 'localhost',
@@ -22,12 +50,21 @@ export function createEchoClient(token) {
     wssPort: port,
     forceTLS: scheme === 'https',
     enabledTransports: ['ws', 'wss'],
-    authEndpoint: `${API_BASE_URL}/broadcasting/auth`,
-    auth: {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        Accept: 'application/json',
+    authorizer: (channel) => ({
+      authorize: (socketId, callback) => {
+        apiClient
+          .post('/broadcasting/auth', {
+            socket_id: socketId,
+            channel_name: channel.name,
+          })
+          .then((response) => callback(null, response.data))
+          .catch((error) => callback(error))
       },
-    },
+    }),
   })
+  activeToken = token
+
+  return echoInstance
 }
+
+export const createEchoClient = getEchoClient

@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Pagination } from '@/components/ui/Pagination'
+import { QueryErrorState } from '@/components/ui/QueryErrorState'
 import { Select } from '@/components/ui/Select'
 import { Spinner } from '@/components/ui/Spinner'
 import { useAuth } from '@/hooks/useAuth'
@@ -34,9 +35,11 @@ function buildUserSchema(isEditing) {
 }
 
 function StaffFormModal({ isOpen, onClose, initialData }) {
+  const { user: currentUser, refreshUser } = useAuth()
   const queryClient = useQueryClient()
   const toast = useToast()
   const isEditing = Boolean(initialData?.id)
+  const isSelf = isEditing && Number(initialData?.id) === Number(currentUser?.id)
 
   const {
     register,
@@ -72,9 +75,16 @@ function StaffFormModal({ isOpen, onClose, initialData }) {
   const mutation = useMutation({
     mutationFn: (payload) =>
       isEditing ? usersApi.update(initialData.id, payload) : usersApi.create(payload),
-    onSuccess: (res) => {
+    onSuccess: async (res) => {
       queryClient.invalidateQueries({ queryKey: ['users'] })
       queryClient.invalidateQueries({ queryKey: ['doctors'] })
+      if (isSelf) {
+        try {
+          await refreshUser()
+        } catch {
+          // Abaikan jika refresh profil gagal sementara
+        }
+      }
       toast.success(res?.message || 'Data staf berhasil disimpan.')
       onClose()
     },
@@ -113,15 +123,26 @@ function StaffFormModal({ isOpen, onClose, initialData }) {
           {...register('password')}
         />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Select label="Role" error={errors.role?.message} {...register('role')}>
+          <Select
+            label="Role"
+            disabled={isSelf}
+            hint={isSelf ? 'Peran akun Anda sendiri tidak dapat diubah.' : undefined}
+            error={errors.role?.message}
+            {...register('role')}
+          >
             <option value="doctor">Dokter Hewan</option>
             <option value="admin">Admin Klinik</option>
           </Select>
           <Input label="Spesialisasi (Dokter)" error={errors.specialization?.message} {...register('specialization')} />
         </div>
-        <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
-          <input type="checkbox" className="h-4 w-4 rounded border-slate-300 text-teal-600" {...register('is_active')} />
-          Akun Aktif (dapat login)
+        <label className={`flex items-center gap-2 text-sm font-medium ${isSelf ? 'text-slate-400' : 'text-slate-700'}`}>
+          <input
+            type="checkbox"
+            disabled={isSelf}
+            className="h-4 w-4 rounded border-slate-300 text-teal-600 disabled:cursor-not-allowed"
+            {...register('is_active')}
+          />
+          Akun Aktif (dapat login){isSelf ? ' — tidak dapat menonaktifkan akun sendiri' : ''}
         </label>
 
         <div className="flex justify-end gap-2 pt-2">
@@ -220,6 +241,14 @@ export function StaffPage() {
           <div className="flex justify-center py-12">
             <Spinner />
           </div>
+        ) : usersQuery.isError ? (
+          <div className="p-6">
+            <QueryErrorState
+              error={usersQuery.error}
+              title="Gagal memuat data staf"
+              onRetry={() => usersQuery.refetch()}
+            />
+          </div>
         ) : users.length === 0 ? (
           <div className="p-6">
             <EmptyState icon={<Users className="h-6 w-6" />} title="Belum Ada Data Staf" />
@@ -269,7 +298,12 @@ export function StaffPage() {
                     </td>
                     <td className="px-5 py-3.5 text-right">
                       <div className="inline-flex items-center gap-1.5">
-                        <Button variant="ghost" size="sm" onClick={() => setStaffModal({ open: true, data: staff })}>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          aria-label={`Ubah ${staff.name}`}
+                          onClick={() => setStaffModal({ open: true, data: staff })}
+                        >
                           <Edit2 className="h-3.5 w-3.5" />
                         </Button>
                         {staff.id !== currentUser?.id ? (

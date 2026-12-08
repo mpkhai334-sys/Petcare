@@ -14,7 +14,7 @@ export function ConfirmDialog({
   loading = false,
 }) {
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={title} maxWidth="max-w-md">
+    <Modal isOpen={isOpen} onClose={onClose} title={title} maxWidth="max-w-md" preventClose={loading}>
       <div className="space-y-4">
         <div className="flex items-start gap-3 rounded-xl border border-rose-200/70 bg-rose-50/70 p-3.5 text-sm text-rose-900">
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" />

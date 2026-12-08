@@ -7,7 +7,11 @@ function toMedicalRecordFormData(payload) {
 
   const formData = new FormData()
   for (const [key, value] of Object.entries(payload)) {
-    if (value === undefined || value === null) continue
+    if (value === undefined) continue
+    if (value === null) {
+      formData.append(key, '')
+      continue
+    }
     if (key === 'attachment_files' && Array.isArray(value)) {
       value.forEach((file) => formData.append('attachment_files[]', file))
     } else if (key === 'attachments' && Array.isArray(value)) {

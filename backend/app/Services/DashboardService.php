@@ -55,15 +55,16 @@ class DashboardService
         $prevMonthStart = $prevMonthAnchor->copy()->startOfMonth()->format('Y-m-d');
         $prevMonthEnd = $prevMonthAnchor->copy()->endOfMonth()->format('Y-m-d');
 
-        $periodFrom = $dateFrom ?? $monthStart;
+        $periodFrom = $dateFrom
+            ?? ($dateTo !== null
+                ? Carbon::createFromFormat('Y-m-d', $dateTo)->startOfMonth()->format('Y-m-d')
+                : $monthStart);
         $periodTo = $dateTo ?? ($dateFrom !== null ? ($dateFrom > $todayStr ? $dateFrom : $todayStr) : $monthEnd);
 
         $baseBookings = fn (): Builder => Booking::query()
             ->when($scopedDoctorId !== null, fn (Builder $q) => $q->where('doctor_id', $scopedDoctorId));
 
-        $statusRaw = $baseBookings()
-            ->whereDate('booking_date', '>=', $periodFrom)
-            ->whereDate('booking_date', '<=', $periodTo)
+        $statusRaw = $this->applyDateRange($baseBookings(), 'bookings.booking_date', $periodFrom, $periodTo)
             ->select('status', DB::raw('COUNT(*) as total'))
             ->groupBy('status')
             ->pluck('total', 'status');
@@ -73,42 +74,35 @@ class DashboardService
             $byStatus[$status] = (int) ($statusRaw[$status] ?? 0);
         }
 
-        $todayBookingsCount = $baseBookings()
-            ->whereDate('booking_date', $todayStr)
+        $todayBookingsCount = $this->applyDateEquals($baseBookings(), 'bookings.booking_date', $todayStr)
             ->count();
 
-        $currentMonthCount = $baseBookings()
-            ->whereDate('booking_date', '>=', $monthStart)
-            ->whereDate('booking_date', '<=', $monthEnd)
+        $currentMonthCount = $this->applyDateRange($baseBookings(), 'bookings.booking_date', $monthStart, $monthEnd)
             ->count();
 
-        $completedCurrentMonth = $baseBookings()
-            ->whereDate('booking_date', '>=', $monthStart)
-            ->whereDate('booking_date', '<=', $monthEnd)
+        $completedCurrentMonth = $this->applyDateRange($baseBookings(), 'bookings.booking_date', $monthStart, $monthEnd)
             ->where('status', 'done')
             ->count();
 
-        $previousMonthCount = $baseBookings()
-            ->whereDate('booking_date', '>=', $prevMonthStart)
-            ->whereDate('booking_date', '<=', $prevMonthEnd)
+        $previousMonthCount = $this->applyDateRange($baseBookings(), 'bookings.booking_date', $prevMonthStart, $prevMonthEnd)
             ->count();
 
         $growth = $previousMonthCount > 0
             ? round((($currentMonthCount - $previousMonthCount) / $previousMonthCount) * 100, 2)
             : ($currentMonthCount > 0 ? 100.0 : 0.0);
 
-        $periodRevenue = (float) $baseBookings()
-            ->join('services', 'bookings.service_id', '=', 'services.id')
-            ->where('bookings.status', 'done')
-            ->whereDate('bookings.booking_date', '>=', $periodFrom)
-            ->whereDate('bookings.booking_date', '<=', $periodTo)
-            ->sum('services.price');
+        $periodRevenue = (float) ($this->applyDateRange(
+            $baseBookings()->join('services', 'bookings.service_id', '=', 'services.id')->where('bookings.status', 'done'),
+            'bookings.booking_date',
+            $periodFrom,
+            $periodTo,
+        )->selectRaw('COALESCE(SUM(COALESCE(bookings.price, services.price)), 0) as total_revenue')->value('total_revenue') ?? 0);
 
-        $todayRevenue = (float) $baseBookings()
-            ->join('services', 'bookings.service_id', '=', 'services.id')
-            ->where('bookings.status', 'done')
-            ->whereDate('bookings.booking_date', $todayStr)
-            ->sum('services.price');
+        $todayRevenue = (float) ($this->applyDateEquals(
+            $baseBookings()->join('services', 'bookings.service_id', '=', 'services.id')->where('bookings.status', 'done'),
+            'bookings.booking_date',
+            $todayStr,
+        )->selectRaw('COALESCE(SUM(COALESCE(bookings.price, services.price)), 0) as total_revenue')->value('total_revenue') ?? 0);
 
         $totalOwners = $scopedDoctorId === null
             ? Owner::count()
@@ -195,65 +189,50 @@ class DashboardService
         $scopedDoctorId = $this->resolveScopedDoctorId($actor, $doctorId);
         $limit = min(max($limit, 1), 20);
 
-        $rows = Booking::query()
+        $baseQuery = Booking::query()
             ->join('services', 'bookings.service_id', '=', 'services.id')
             ->when($scopedDoctorId !== null, fn (Builder $q) => $q->where('bookings.doctor_id', $scopedDoctorId))
-            ->when($dateFrom !== null, fn (Builder $q) => $q->whereDate('bookings.booking_date', '>=', $dateFrom))
-            ->when($dateTo !== null, fn (Builder $q) => $q->whereDate('bookings.booking_date', '<=', $dateTo))
-            ->when(! $includeCancelled, fn (Builder $q) => $q->where('bookings.status', '!=', 'cancelled'))
+            ->when(! $includeCancelled, fn (Builder $q) => $q->where('bookings.status', '!=', 'cancelled'));
+
+        if ($dateFrom !== null || $dateTo !== null) {
+            $baseQuery = $this->applyDateRange($baseQuery, 'bookings.booking_date', $dateFrom, $dateTo);
+        }
+
+        $totalBookings = (clone $baseQuery)->count();
+
+        $aggregated = $baseQuery
             ->select([
                 'bookings.service_id',
-                'bookings.status',
                 'services.name as service_name',
                 'services.category as service_category',
                 'services.price as service_price',
+                DB::raw('COUNT(*) as bookings_count'),
+                DB::raw("SUM(CASE WHEN bookings.status = 'done' THEN 1 ELSE 0 END) as completed_count"),
+                DB::raw("SUM(CASE WHEN bookings.status = 'done' THEN COALESCE(bookings.price, services.price) ELSE 0 END) as estimated_revenue"),
             ])
+            ->groupBy('bookings.service_id', 'services.name', 'services.category', 'services.price')
+            ->orderByDesc('bookings_count')
+            ->orderByDesc('estimated_revenue')
+            ->orderBy('services.name')
+            ->limit($limit)
             ->get();
 
-        $totalBookings = $rows->count();
-        $grouped = [];
+        $items = $aggregated->map(function ($row) use ($totalBookings): array {
+            $bookingsCount = (int) $row->bookings_count;
 
-        foreach ($rows as $row) {
-            $serviceId = (int) $row->service_id;
-
-            if (! isset($grouped[$serviceId])) {
-                $grouped[$serviceId] = [
-                    'service_id'        => $serviceId,
-                    'name'              => $row->service_name,
-                    'category'          => $row->service_category,
-                    'unit_price'        => (float) $row->service_price,
-                    'bookings_count'    => 0,
-                    'completed_count'   => 0,
-                    'estimated_revenue' => 0.0,
-                ];
-            }
-
-            $grouped[$serviceId]['bookings_count']++;
-            if ($row->status === 'done') {
-                $grouped[$serviceId]['completed_count']++;
-                $grouped[$serviceId]['estimated_revenue'] += (float) $row->service_price;
-            }
-        }
-
-        uasort($grouped, function (array $a, array $b): int {
-            if ($b['bookings_count'] !== $a['bookings_count']) {
-                return $b['bookings_count'] <=> $a['bookings_count'];
-            }
-            if ($b['estimated_revenue'] !== $a['estimated_revenue']) {
-                return $b['estimated_revenue'] <=> $a['estimated_revenue'];
-            }
-
-            return strcmp((string) $a['name'], (string) $b['name']);
-        });
-
-        $items = array_map(function (array $item) use ($totalBookings): array {
-            $item['estimated_revenue'] = round($item['estimated_revenue'], 2);
-            $item['percentage'] = $totalBookings > 0
-                ? round(($item['bookings_count'] / $totalBookings) * 100, 2)
-                : 0.0;
-
-            return $item;
-        }, array_slice(array_values($grouped), 0, $limit));
+            return [
+                'service_id'        => (int) $row->service_id,
+                'name'              => $row->service_name,
+                'category'          => $row->service_category,
+                'unit_price'        => (float) $row->service_price,
+                'bookings_count'    => $bookingsCount,
+                'completed_count'   => (int) $row->completed_count,
+                'estimated_revenue' => round((float) $row->estimated_revenue, 2),
+                'percentage'        => $totalBookings > 0
+                    ? round(($bookingsCount / $totalBookings) * 100, 2)
+                    : 0.0,
+            ];
+        })->values()->all();
 
         return [
             'scope'          => $this->resolveScopeLabel($actor, $scopedDoctorId),
@@ -448,15 +427,18 @@ class DashboardService
         $startStr = $start->format('Y-m-d');
         $endStr = $end->format('Y-m-d');
 
-        $rows = Booking::query()
-            ->join('services', 'bookings.service_id', '=', 'services.id')
-            ->when($scopedDoctorId !== null, fn (Builder $q) => $q->where('bookings.doctor_id', $scopedDoctorId))
-            ->whereDate('bookings.booking_date', '>=', $startStr)
-            ->whereDate('bookings.booking_date', '<=', $endStr)
+        $rows = $this->applyDateRange(
+            Booking::query()
+                ->join('services', 'bookings.service_id', '=', 'services.id')
+                ->when($scopedDoctorId !== null, fn (Builder $q) => $q->where('bookings.doctor_id', $scopedDoctorId)),
+            'bookings.booking_date',
+            $startStr,
+            $endStr,
+        )
             ->select([
                 'bookings.booking_date',
                 'bookings.status',
-                'services.price as service_price',
+                DB::raw('COALESCE(bookings.price, services.price) as effective_price'),
             ])
             ->get();
 
@@ -471,7 +453,7 @@ class DashboardService
             $buckets[$bucketKey]['total']++;
             if ($row->status === 'done') {
                 $buckets[$bucketKey]['completed']++;
-                $buckets[$bucketKey]['revenue'] += (float) $row->service_price;
+                $buckets[$bucketKey]['revenue'] += (float) $row->effective_price;
             } elseif ($row->status === 'cancelled') {
                 $buckets[$bucketKey]['cancelled']++;
             }
@@ -545,5 +527,33 @@ class DashboardService
         }
 
         return $scopedDoctorId !== null ? 'doctor_filtered' : 'clinic';
+    }
+
+    private function applyDateEquals(Builder $query, string $column, string $date): Builder
+    {
+        if (DB::getDriverName() === 'sqlite') {
+            return $query->whereDate($column, $date);
+        }
+
+        return $query->where($column, $date);
+    }
+
+    private function applyDateRange(Builder $query, string $column, ?string $from, ?string $to): Builder
+    {
+        $isSqlite = DB::getDriverName() === 'sqlite';
+
+        if ($from !== null) {
+            $isSqlite
+                ? $query->whereDate($column, '>=', $from)
+                : $query->where($column, '>=', $from);
+        }
+
+        if ($to !== null) {
+            $isSqlite
+                ? $query->whereDate($column, '<=', $to)
+                : $query->where($column, '<=', $to);
+        }
+
+        return $query;
     }
 }

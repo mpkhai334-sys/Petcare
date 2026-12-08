@@ -15,15 +15,14 @@ class MedicalRecordResource extends JsonResource
     public function toArray(Request $request): array
     {
         $attachments = collect($this->attachments ?? [])
-            ->filter(fn ($item) => is_string($item) && $item !== '')
-            ->map(function (string $item): string {
-                if (str_starts_with($item, 'http://') || str_starts_with($item, 'https://')) {
-                    return $item;
-                }
-
-                return asset('storage/' . ltrim($item, '/'));
-            })
+            ->filter(fn ($item) => is_string($item) && trim($item) !== '')
             ->values()
+            ->map(function (string $item, int $index): string {
+                return route('medical-records.attachments.show', [
+                    'medicalRecord' => $this->id,
+                    'index'         => $index,
+                ]);
+            })
             ->all();
 
         return [

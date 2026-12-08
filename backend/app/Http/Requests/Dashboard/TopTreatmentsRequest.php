@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Dashboard;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class TopTreatmentsRequest extends FormRequest
 {
@@ -24,7 +25,7 @@ class TopTreatmentsRequest extends FormRequest
             ),
             'limit'             => ['nullable', 'integer', 'min:1', 'max:20'],
             'include_cancelled' => ['nullable', 'boolean'],
-            'doctor_id'         => ['nullable', 'integer', 'exists:users,id'],
+            'doctor_id'         => ['nullable', 'integer', Rule::exists('users', 'id')->where('role', 'doctor')],
         ];
     }
 

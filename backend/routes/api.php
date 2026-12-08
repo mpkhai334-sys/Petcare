@@ -50,6 +50,9 @@ Route::prefix('v1')->group(function () {
                 // Fase 6B: Medical Records read/history (Admin & Doctor)
                 Route::get('medical-records', [MedicalRecordController::class, 'index']);
                 Route::get('medical-records/{medicalRecord}', [MedicalRecordController::class, 'show']);
+                Route::get('medical-records/{medicalRecord}/attachments/{index}', [MedicalRecordController::class, 'downloadAttachment'])
+                    ->whereNumber('index')
+                    ->name('medical-records.attachments.show');
                 Route::get('pets/{pet}/medical-records', [MedicalRecordController::class, 'byPet']);
 
                 // Fase 7: Dashboard Analytics & Schedule (Admin & Doctor)
@@ -64,6 +67,8 @@ Route::prefix('v1')->group(function () {
                 Route::post('conversations', [ConversationController::class, 'store']);
                 Route::get('conversations/{conversation}', [ConversationController::class, 'show']);
                 Route::get('conversations/{conversation}/messages', [ConversationController::class, 'messages']);
+                Route::get('conversations/{conversation}/messages/{message}/attachment', [ConversationController::class, 'downloadAttachment'])
+                    ->name('conversations.messages.attachment');
                 Route::post('conversations/{conversation}/messages', [ConversationController::class, 'sendMessage']);
                 Route::patch('conversations/{conversation}/read', [ConversationController::class, 'markAsRead']);
                 Route::patch('conversations/{conversation}/status', [ConversationController::class, 'updateStatus']);

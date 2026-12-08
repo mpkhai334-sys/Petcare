@@ -10,6 +10,7 @@ use App\Http\Requests\Dashboard\VisitsTrendRequest;
 use App\Services\DashboardService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class DashboardController extends Controller
 {
@@ -80,7 +81,7 @@ class DashboardController extends Controller
     public function speciesDistribution(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'doctor_id' => ['nullable', 'integer', 'exists:users,id'],
+            'doctor_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where('role', 'doctor')],
         ], [
             'doctor_id.integer' => 'ID dokter tidak valid.',
             'doctor_id.exists'  => 'Data dokter tidak ditemukan.',

@@ -7,40 +7,44 @@ use App\Models\Conversation;
 use App\Models\MedicalRecord;
 use App\Models\Owner;
 use App\Models\Pet;
+use App\Models\Reservation;
 use App\Models\Room;
 use App\Models\Service;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
         // ── 1. Users ─────────────────────────────────────────────
-        $admin = User::create([
-            'name'           => 'Admin PetCare',
-            'email'          => 'admin@petcare.id',
-            'password'       => Hash::make('password'),
-            'role'           => 'admin',
-            'specialization' => null,
-            'is_active'      => true,
-        ]);
+        $admin = User::firstOrCreate(
+            ['email' => 'admin@petcare.id'],
+            [
+                'name'           => 'Admin PetCare',
+                'password'       => Hash::make('password'),
+                'role'           => 'admin',
+                'specialization' => null,
+                'is_active'      => true,
+            ],
+        );
 
         $doctors = collect([
             ['name' => 'Dr. Andi Pratama',   'email' => 'andi@petcare.id',   'specialization' => 'Bedah Hewan'],
             ['name' => 'Dr. Sari Dewi',      'email' => 'sari@petcare.id',   'specialization' => 'Dermatologi Hewan'],
             ['name' => 'Dr. Budi Santoso',   'email' => 'budi@petcare.id',   'specialization' => 'Gigi & Mulut Hewan'],
-        ])->map(fn ($d) => User::create([
-            'name'           => $d['name'],
-            'email'          => $d['email'],
-            'password'       => Hash::make('password'),
-            'role'           => 'doctor',
-            'specialization' => $d['specialization'],
-            'is_active'      => true,
-        ]));
+        ])->map(fn ($d) => User::firstOrCreate(
+            ['email' => $d['email']],
+            [
+                'name'           => $d['name'],
+                'password'       => Hash::make('password'),
+                'role'           => 'doctor',
+                'specialization' => $d['specialization'],
+                'is_active'      => true,
+            ],
+        ));
 
         // ── 2. Services ───────────────────────────────────────────
         $services = collect([
@@ -49,14 +53,24 @@ class DatabaseSeeder extends Seeder
             ['name' => 'Spay & Neuter Surgery',  'category' => 'Bedah',      'price' => 1500000, 'duration_minutes' => 120],
             ['name' => 'Diagnostics & Lab Test', 'category' => 'Diagnostik', 'price' => 250000,  'duration_minutes' => 45],
             ['name' => 'Dental Treatment',       'category' => 'Dental',     'price' => 500000,  'duration_minutes' => 90],
-        ])->map(fn ($s) => Service::create([...$s, 'is_active' => true]));
+        ])->map(fn ($s) => Service::firstOrCreate(
+            ['name' => $s['name']],
+            [...$s, 'is_active' => true],
+        ));
 
         // ── 3. Rooms ──────────────────────────────────────────────
         $rooms = collect([
             ['name' => 'Surgical Room',  'type' => 'Bedah'],
             ['name' => 'Dental Room',    'type' => 'Dental'],
             ['name' => 'Exam Room 1',    'type' => 'Umum'],
-        ])->map(fn ($r) => Room::create([...$r, 'is_active' => true]));
+        ])->map(fn ($r) => Room::firstOrCreate(
+            ['name' => $r['name']],
+            [...$r, 'is_active' => true],
+        ));
+
+        if (Owner::exists()) {
+            return;
+        }
 
         // ── 4. Owners & Pets (20 owner, masing-masing 1–2 pets) ──
         $ownerData = [
@@ -136,6 +150,7 @@ class DatabaseSeeder extends Seeder
                 'booking_date' => $date,
                 'start_time'   => $startTime,
                 'end_time'     => $endTime,
+                'price'        => $service->price,
                 'status'       => $status,
                 'complaint'    => fake()->sentence(6),
                 'created_by'   => $admin->id,
@@ -158,12 +173,30 @@ class DatabaseSeeder extends Seeder
             }
         }
 
+        // ── 5B. Sample Room Reservations (3) ──────────────────────
+        $sampleRoomBookings = Booking::whereIn('status', ['confirmed', 'in_progress'])
+            ->take(3)
+            ->get();
+        foreach ($sampleRoomBookings as $idx => $sampleBooking) {
+            $room = $rooms[$idx % $rooms->count()];
+            $startAt = Carbon::today()->addDays($idx)->setTime(9 + ($idx * 2), 0);
+            Reservation::create([
+                'room_id'    => $room->id,
+                'booking_id' => $sampleBooking->id,
+                'start_at'   => $startAt,
+                'end_at'     => $startAt->copy()->addHour(),
+                'status'     => 'reserved',
+                'notes'      => 'Sample reservasi ruangan otomatis dari seeder.',
+            ]);
+        }
+
         // ── 6. Conversations (5 sample) ───────────────────────────
         $owners = Owner::all();
         for ($i = 0; $i < 5; $i++) {
+            $assignedDoctor = $allDoctors->random();
             $conv = Conversation::create([
                 'owner_id'        => $owners->random()->id,
-                'doctor_id'       => $allDoctors->random()->id,
+                'doctor_id'       => $assignedDoctor->id,
                 'subject'         => fake()->sentence(4),
                 'status'          => 'open',
                 'last_message_at' => now(),
@@ -176,8 +209,9 @@ class DatabaseSeeder extends Seeder
             ]);
             $conv->messages()->create([
                 'sender_type' => 'staff',
-                'sender_id'   => $allDoctors->random()->id,
+                'sender_id'   => $assignedDoctor->id,
                 'body'        => fake()->paragraph(),
+                'read_at'     => now(),
             ]);
         }
     }

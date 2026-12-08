@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Pagination } from '@/components/ui/Pagination'
+import { QueryErrorState } from '@/components/ui/QueryErrorState'
 import { Spinner } from '@/components/ui/Spinner'
 import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/useToast'
@@ -93,13 +94,7 @@ function ServiceFormModal({ isOpen, onClose, initialData }) {
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={isEditing ? 'Ubah Layanan' : 'Tambah Layanan Baru'}>
       <form
-        onSubmit={handleSubmit((vals) =>
-          mutation.mutate({
-            ...vals,
-            price: Number(vals.price),
-            duration_minutes: Number(vals.duration_minutes),
-          }),
-        )}
+        onSubmit={handleSubmit((vals) => mutation.mutate(vals))}
         className="space-y-4"
       >
         <Input label="Nama Layanan" error={errors.name?.message} {...register('name')} />
@@ -178,13 +173,7 @@ function RoomFormModal({ isOpen, onClose, initialData }) {
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={isEditing ? 'Ubah Ruangan' : 'Tambah Ruangan Baru'}>
       <form
-        onSubmit={handleSubmit((vals) =>
-          mutation.mutate({
-            ...vals,
-            price: Number(vals.price),
-            duration_minutes: Number(vals.duration_minutes),
-          }),
-        )}
+        onSubmit={handleSubmit((vals) => mutation.mutate(vals))}
         className="space-y-4"
       >
         <Input label="Nama Ruangan" error={errors.name?.message} {...register('name')} />
@@ -316,6 +305,14 @@ export function CatalogPage() {
             <div className="flex justify-center py-12">
               <Spinner />
             </div>
+          ) : servicesQuery.isError ? (
+            <div className="p-6">
+              <QueryErrorState
+                error={servicesQuery.error}
+                title="Gagal memuat daftar layanan"
+                onRetry={() => servicesQuery.refetch()}
+              />
+            </div>
           ) : services.length === 0 ? (
             <div className="p-6">
               <EmptyState icon={<Building2 className="h-6 w-6" />} title="Belum Ada Layanan" />
@@ -390,6 +387,14 @@ export function CatalogPage() {
           {roomsQuery.isLoading ? (
             <div className="flex justify-center py-12">
               <Spinner />
+            </div>
+          ) : roomsQuery.isError ? (
+            <div className="p-6">
+              <QueryErrorState
+                error={roomsQuery.error}
+                title="Gagal memuat daftar ruangan"
+                onRetry={() => roomsQuery.refetch()}
+              />
             </div>
           ) : rooms.length === 0 ? (
             <div className="p-6">

@@ -7,10 +7,12 @@ use App\Http\Requests\User\StoreUserRequest;
 use App\Http\Requests\User\UpdateUserRequest;
 use App\Http\Resources\UserResource;
 use App\Models\Booking;
+use App\Models\Message;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\DB;
 
 class UserController extends Controller
 {
@@ -26,9 +28,10 @@ class UserController extends Controller
         }
 
         if (is_string($request->query('search')) && ($search = trim($request->query('search'))) !== '') {
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('specialization', 'like', "%{$search}%");
+            $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search);
+            $query->where(function ($q) use ($escaped) {
+                $q->where('name', 'like', "%{$escaped}%")
+                    ->orWhere('specialization', 'like', "%{$escaped}%");
             });
         }
 
@@ -41,10 +44,11 @@ class UserController extends Controller
         $query = User::query();
 
         if (is_string($request->query('search')) && ($search = trim($request->query('search'))) !== '') {
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%")
-                    ->orWhere('specialization', 'like', "%{$search}%");
+            $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search);
+            $query->where(function ($q) use ($escaped) {
+                $q->where('name', 'like', "%{$escaped}%")
+                    ->orWhere('email', 'like', "%{$escaped}%")
+                    ->orWhere('specialization', 'like', "%{$escaped}%");
             });
         }
 
@@ -94,7 +98,19 @@ class UserController extends Controller
             }
         }
 
-        if (empty($data['password'])) {
+        if (
+            isset($data['role'])
+            && $user->role === 'doctor'
+            && $data['role'] !== 'doctor'
+            && $user->bookings()->whereIn('status', ['pending', 'confirmed', 'in_progress'])->exists()
+        ) {
+            return response()->json([
+                'message' => 'Peran dokter tidak dapat diubah karena masih memiliki booking aktif.',
+            ], 409);
+        }
+
+        $passwordChanged = ! empty($data['password']);
+        if (! $passwordChanged) {
             unset($data['password']);
         }
 
@@ -102,6 +118,14 @@ class UserController extends Controller
 
         if (! $user->is_active) {
             $user->tokens()->delete();
+        } elseif ($passwordChanged) {
+            $currentTokenId = $user->id === $request->user()->id
+                ? $request->user()->currentAccessToken()?->id
+                : null;
+
+            $user->tokens()
+                ->when($currentTokenId, fn ($q) => $q->where('id', '!=', $currentTokenId))
+                ->delete();
         }
 
         return response()->json([
@@ -118,19 +142,30 @@ class UserController extends Controller
             ], 422);
         }
 
-        if (
-            $user->bookings()->exists()
-            || $user->medicalRecords()->exists()
-            || $user->conversations()->exists()
-            || Booking::where('created_by', $user->id)->exists()
-        ) {
+        $deleted = DB::transaction(function () use ($user) {
+            $lockedUser = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+
+            if (
+                $lockedUser->bookings()->exists()
+                || $lockedUser->medicalRecords()->exists()
+                || $lockedUser->conversations()->exists()
+                || Booking::where('created_by', $lockedUser->id)->exists()
+                || Message::where('sender_type', 'staff')->where('sender_id', $lockedUser->id)->exists()
+            ) {
+                return false;
+            }
+
+            $lockedUser->tokens()->delete();
+            $lockedUser->delete();
+
+            return true;
+        });
+
+        if (! $deleted) {
             return response()->json([
                 'message' => 'Staf tidak dapat dihapus karena masih memiliki riwayat booking, rekam medis, atau percakapan. Nonaktifkan akun sebagai gantinya.',
             ], 409);
         }
-
-        $user->tokens()->delete();
-        $user->delete();
 
         return response()->json([
             'message' => 'Data staf berhasil dihapus.',

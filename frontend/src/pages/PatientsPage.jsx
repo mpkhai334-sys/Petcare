@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Pagination } from '@/components/ui/Pagination'
+import { QueryErrorState } from '@/components/ui/QueryErrorState'
 import { Select } from '@/components/ui/Select'
 import { Spinner } from '@/components/ui/Spinner'
 import { Textarea } from '@/components/ui/Textarea'
@@ -72,6 +73,7 @@ function OwnerFormModal({ isOpen, onClose, initialData }) {
       isEditing ? ownersApi.update(initialData.id, payload) : ownersApi.create(payload),
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ['owners'] })
+      queryClient.invalidateQueries({ queryKey: ['pets'] })
       toast.success(res?.message || (isEditing ? 'Data pemilik diperbarui.' : 'Pemilik ditambahkan.'))
       onClose()
     },
@@ -290,8 +292,9 @@ export function PatientsPage() {
 
   const deleteMutation = useMutation({
     mutationFn: ({ type, id }) => (type === 'owner' ? ownersApi.remove(id) : petsApi.remove(id)),
-    onSuccess: (res, vars) => {
-      queryClient.invalidateQueries({ queryKey: [vars.type === 'owner' ? 'owners' : 'pets'] })
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ['owners'] })
+      queryClient.invalidateQueries({ queryKey: ['pets'] })
       toast.success(res?.message || 'Data berhasil dihapus.')
       setDeleteConfirm({ open: false, type: null, item: null })
     },
@@ -376,6 +379,14 @@ export function PatientsPage() {
           {ownersQuery.isLoading ? (
             <div className="flex justify-center py-12">
               <Spinner />
+            </div>
+          ) : ownersQuery.isError ? (
+            <div className="p-6">
+              <QueryErrorState
+                error={ownersQuery.error}
+                title="Gagal memuat data pemilik"
+                onRetry={() => ownersQuery.refetch()}
+              />
             </div>
           ) : owners.length === 0 ? (
             <div className="p-6">
@@ -473,6 +484,14 @@ export function PatientsPage() {
           {petsQuery.isLoading ? (
             <div className="flex justify-center py-12">
               <Spinner />
+            </div>
+          ) : petsQuery.isError ? (
+            <div className="p-6">
+              <QueryErrorState
+                error={petsQuery.error}
+                title="Gagal memuat data hewan"
+                onRetry={() => petsQuery.refetch()}
+              />
             </div>
           ) : pets.length === 0 ? (
             <div className="p-6">

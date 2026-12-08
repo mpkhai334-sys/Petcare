@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -15,7 +15,7 @@ import {
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { chatApi } from '@/api/chat'
-import { extractApiError } from '@/api/client'
+import { extractApiError, openProtectedFile } from '@/api/client'
 import { doctorsApi, ownersApi } from '@/api/masterData'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
@@ -25,12 +25,13 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { QueryErrorState } from '@/components/ui/QueryErrorState'
 import { Select } from '@/components/ui/Select'
 import { Spinner } from '@/components/ui/Spinner'
 import { Textarea } from '@/components/ui/Textarea'
 import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/useToast'
-import { createEchoClient } from '@/lib/echo'
+import { getEchoClient } from '@/lib/echo'
 import { formatDateTime } from '@/lib/format'
 
 const createConvSchema = z.object({
@@ -153,8 +154,16 @@ export function ChatPage() {
   const [selectedId, setSelectedId] = useState(null)
   const [messageText, setMessageText] = useState('')
   const [attachment, setAttachment] = useState(null)
+  const fileInputRef = useRef(null)
   const [createOpen, setCreateOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
+
+  const resetAttachmentInput = () => {
+    setAttachment(null)
+    if (fileInputRef.current) {
+      fileInputRef.current.value = ''
+    }
+  }
 
   const conversationsQuery = useQuery({
     queryKey: ['conversations', { search, status: statusFilter }],
@@ -182,20 +191,63 @@ export function ChatPage() {
     queryFn: () => doctorsApi.list({ is_active: 1, per_page: 100 }),
   })
 
-  // Optional live subscription via Laravel Echo (silently skipped if Reverb is offline)
+  const handleSelectConversation = (id) => {
+    setSelectedId(id)
+    resetAttachmentInput()
+  }
+
+  // Subscribe inbox channels (singleton Echo, stays alive across conversation switches)
+  useEffect(() => {
+    if (!token || !user?.id) return undefined
+
+    let echo = null
+    const inboxChannels = isAdmin
+      ? ['clinic.conversations']
+      : [`doctors.${user.id}.conversations`, 'clinic.conversations.unassigned']
+
+    try {
+      echo = getEchoClient(token)
+      inboxChannels.forEach((channelName) => {
+        const ch = echo?.private(channelName)
+        ch?.listen('.message.sent', () => {
+          queryClient.invalidateQueries({ queryKey: ['conversations'] })
+        })
+        ch?.listen('.conversation.updated', () => {
+          queryClient.invalidateQueries({ queryKey: ['conversations'] })
+        })
+      })
+    } catch {
+      // Tetap bekerja normal via REST mutasi jika Reverb belum dijalankan
+    }
+
+    return () => {
+      try {
+        inboxChannels.forEach((channelName) => echo?.leave(channelName))
+      } catch {
+        // Abaikan error saat meninggalkan channel
+      }
+    }
+  }, [token, user?.id, isAdmin, queryClient])
+
+  // Subscribe active conversation channel without disconnecting the shared Echo instance
   useEffect(() => {
     if (!selectedId || !token) return undefined
 
     let echo = null
+    const channelName = `conversations.${selectedId}`
     try {
-      echo = createEchoClient(token)
-      const channel = echo?.private(`conversations.${selectedId}`)
+      echo = getEchoClient(token)
+      const channel = echo?.private(channelName)
       channel?.listen('.message.sent', () => {
         queryClient.invalidateQueries({ queryKey: ['conversation-detail', selectedId] })
         queryClient.invalidateQueries({ queryKey: ['conversations'] })
       })
-      channel?.listen('.conversation.updated', () => {
-        queryClient.invalidateQueries({ queryKey: ['conversation-detail', selectedId] })
+      channel?.listen('.conversation.updated', (event) => {
+        if (event?.action === 'deleted') {
+          setSelectedId((prev) => (prev === selectedId ? null : prev))
+        } else {
+          queryClient.invalidateQueries({ queryKey: ['conversation-detail', selectedId] })
+        }
         queryClient.invalidateQueries({ queryKey: ['conversations'] })
       })
     } catch {
@@ -204,19 +256,19 @@ export function ChatPage() {
 
     return () => {
       try {
-        echo?.disconnect()
+        echo?.leave(channelName)
       } catch {
-        // Abaikan error pemutusan koneksi
+        // Abaikan error saat meninggalkan channel
       }
     }
   }, [selectedId, token, queryClient])
 
   const sendMutation = useMutation({
     mutationFn: ({ id, body, file }) => chatApi.sendMessage(id, { body, attachment: file }),
-    onSuccess: () => {
+    onSuccess: (_, vars) => {
       setMessageText('')
-      setAttachment(null)
-      queryClient.invalidateQueries({ queryKey: ['conversation-detail', selectedId] })
+      resetAttachmentInput()
+      queryClient.invalidateQueries({ queryKey: ['conversation-detail', vars.id] })
       queryClient.invalidateQueries({ queryKey: ['conversations'] })
     },
     onError: (err) => toast.error('Gagal mengirim pesan', extractApiError(err).message),
@@ -224,26 +276,28 @@ export function ChatPage() {
 
   const readMutation = useMutation({
     mutationFn: (id) => chatApi.markAsRead(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['conversation-detail', selectedId] })
+    onSuccess: (_, id) => {
+      queryClient.invalidateQueries({ queryKey: ['conversation-detail', id] })
       queryClient.invalidateQueries({ queryKey: ['conversations'] })
       toast.success('Pesan ditandai sudah dibaca.')
     },
+    onError: (err) => toast.error('Gagal menandai pesan terbaca', extractApiError(err).message),
   })
 
   const statusMutation = useMutation({
     mutationFn: ({ id, status }) => chatApi.updateStatus(id, status),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['conversation-detail', selectedId] })
+    onSuccess: (_, vars) => {
+      queryClient.invalidateQueries({ queryKey: ['conversation-detail', vars.id] })
       queryClient.invalidateQueries({ queryKey: ['conversations'] })
       toast.success('Status percakapan diperbarui.')
     },
+    onError: (err) => toast.error('Gagal memperbarui status percakapan', extractApiError(err).message),
   })
 
   const assignMutation = useMutation({
     mutationFn: ({ id, doctorId }) => chatApi.assignDoctor(id, doctorId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['conversation-detail', selectedId] })
+    onSuccess: (_, vars) => {
+      queryClient.invalidateQueries({ queryKey: ['conversation-detail', vars.id] })
       queryClient.invalidateQueries({ queryKey: ['conversations'] })
       toast.success('Dokter penanggung jawab diperbarui.')
     },
@@ -312,6 +366,15 @@ export function ChatPage() {
               <div className="flex justify-center py-10">
                 <Spinner />
               </div>
+            ) : conversationsQuery.isError ? (
+              <div className="p-4">
+                <QueryErrorState
+                  compact
+                  error={conversationsQuery.error}
+                  title="Gagal memuat inbox"
+                  onRetry={() => conversationsQuery.refetch()}
+                />
+              </div>
             ) : conversations.length === 0 ? (
               <p className="p-6 text-center text-xs text-slate-500">Belum ada percakapan.</p>
             ) : (
@@ -321,7 +384,7 @@ export function ChatPage() {
                   <button
                     key={conv.id}
                     type="button"
-                    onClick={() => setSelectedId(conv.id)}
+                    onClick={() => handleSelectConversation(conv.id)}
                     className={`w-full px-4 py-3.5 text-left transition ${
                       isSelected ? 'bg-teal-50/70' : 'hover:bg-slate-50'
                     }`}
@@ -363,6 +426,14 @@ export function ChatPage() {
           ) : detailQuery.isLoading ? (
             <div className="flex flex-1 items-center justify-center">
               <Spinner />
+            </div>
+          ) : detailQuery.isError ? (
+            <div className="flex flex-1 items-center justify-center p-6">
+              <QueryErrorState
+                error={detailQuery.error}
+                title="Gagal memuat percakapan"
+                onRetry={() => detailQuery.refetch()}
+              />
             </div>
           ) : activeConversation ? (
             <>
@@ -475,17 +546,22 @@ export function ChatPage() {
                           </p>
                           {msg.body ? <p className="whitespace-pre-wrap leading-relaxed">{msg.body}</p> : null}
                           {msg.attachment_url ? (
-                            <a
-                              href={msg.attachment_url}
-                              target="_blank"
-                              rel="noreferrer"
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                try {
+                                  await openProtectedFile(msg.attachment_url)
+                                } catch (err) {
+                                  toast.error('Gagal membuka lampiran', extractApiError(err).message)
+                                }
+                              }}
                               className={`mt-1.5 inline-flex items-center gap-1 text-xs underline ${
                                 isStaff ? 'text-white' : 'text-teal-700'
                               }`}
                             >
                               <Paperclip className="h-3 w-3" />
                               Lihat Lampiran
-                            </a>
+                            </button>
                           ) : null}
                           <p
                             className={`mt-1 text-[10px] ${
@@ -512,6 +588,7 @@ export function ChatPage() {
                     <label className="cursor-pointer rounded-xl border border-slate-200 p-2.5 text-slate-500 hover:bg-slate-50">
                       <Paperclip className="h-4 w-4" />
                       <input
+                        ref={fileInputRef}
                         type="file"
                         accept=".jpg,.jpeg,.png,.pdf"
                         className="hidden"
@@ -554,7 +631,11 @@ export function ChatPage() {
         title="Hapus Percakapan?"
         description="Seluruh riwayat pesan dan lampiran di dalam percakapan ini akan dihapus permanen."
         confirmText="Ya, Hapus"
-        onConfirm={() => deleteMutation.mutate(activeConversation.id)}
+        onConfirm={() => {
+          if (activeConversation?.id) {
+            deleteMutation.mutate(activeConversation.id)
+          }
+        }}
       />
     </div>
   )

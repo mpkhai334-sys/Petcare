@@ -16,6 +16,7 @@ use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\DB;
 use Throwable;
 
 class ReservationController extends Controller
@@ -68,12 +69,13 @@ class ReservationController extends Controller
         }
 
         if (is_string($request->query('search')) && ($search = trim($request->query('search'))) !== '') {
-            $query->where(function ($q) use ($search) {
-                $q->where('notes', 'like', "%{$search}%")
-                    ->orWhereHas('room', fn ($r) => $r->where('name', 'like', "%{$search}%"))
-                    ->orWhereHas('booking', function ($b) use ($search) {
-                        $b->where('code', 'like', "%{$search}%")
-                            ->orWhereHas('pet', fn ($p) => $p->where('name', 'like', "%{$search}%"));
+            $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search);
+            $query->where(function ($q) use ($escaped) {
+                $q->where('notes', 'like', "%{$escaped}%")
+                    ->orWhereHas('room', fn ($r) => $r->where('name', 'like', "%{$escaped}%"))
+                    ->orWhereHas('booking', function ($b) use ($escaped) {
+                        $b->where('code', 'like', "%{$escaped}%")
+                            ->orWhereHas('pet', fn ($p) => $p->where('name', 'like', "%{$escaped}%"));
                     });
             });
         }
@@ -118,8 +120,9 @@ class ReservationController extends Controller
         }
 
         $room = Room::findOrFail($validated['room_id']);
-        $startAt = Carbon::parse($validated['start_at']);
-        $endAt = Carbon::parse($validated['end_at']);
+        $appTimezone = (string) config('app.timezone', 'Asia/Jakarta');
+        $startAt = Carbon::parse($validated['start_at'])->timezone($appTimezone);
+        $endAt = Carbon::parse($validated['end_at'])->timezone($appTimezone);
         $excludeId = isset($validated['exclude_id']) ? (int) $validated['exclude_id'] : null;
 
         if (! $room->is_active) {
@@ -191,13 +194,23 @@ class ReservationController extends Controller
 
     public function destroy(Reservation $reservation): JsonResponse
     {
-        if (in_array($reservation->status, ['in_use', 'finished'], true)) {
+        $deleted = DB::transaction(function () use ($reservation) {
+            $locked = Reservation::whereKey($reservation->id)->lockForUpdate()->firstOrFail();
+
+            if (in_array($locked->status, ['in_use', 'finished'], true)) {
+                return false;
+            }
+
+            $locked->delete();
+
+            return true;
+        });
+
+        if (! $deleted) {
             return response()->json([
                 'message' => 'Reservasi yang sedang berlangsung atau sudah selesai tidak dapat dihapus.',
             ], 409);
         }
-
-        $reservation->delete();
 
         return response()->json([
             'message' => 'Reservasi ruangan berhasil dihapus.',
@@ -226,7 +239,8 @@ class ReservationController extends Controller
         }
 
         try {
-            $parsed = Carbon::parse($trimmed);
+            $appTimezone = (string) config('app.timezone', 'Asia/Jakarta');
+            $parsed = Carbon::parse($trimmed)->timezone($appTimezone);
 
             if ($endOfDayIfDateOnly && preg_match('/^\d{4}-\d{2}-\d{2}$/', $trimmed) === 1) {
                 return $parsed->endOfDay();

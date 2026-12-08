@@ -22,6 +22,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        RateLimiter::for('api', function (Request $request) {
+            return Limit::perMinute(120)->by(
+                $request->user()?->id ? 'user:' . $request->user()->id : 'ip:' . $request->ip()
+            );
+        });
+
         RateLimiter::for('login', function (Request $request) {
             $email = is_string($request->input('email'))
                 ? strtolower(trim($request->input('email')))

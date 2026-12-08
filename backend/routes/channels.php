@@ -15,6 +15,10 @@ Broadcast::channel('clinic.conversations', function (User $user): bool {
     return (bool) $user->is_active && $user->role === 'admin';
 });
 
+Broadcast::channel('clinic.conversations.unassigned', function (User $user): bool {
+    return (bool) $user->is_active && in_array($user->role, ['admin', 'doctor'], true);
+});
+
 Broadcast::channel('doctors.{doctorId}.conversations', function (User $user, int|string $doctorId): bool {
     return (bool) $user->is_active && $user->role === 'doctor' && (int) $user->id === (int) $doctorId;
 });

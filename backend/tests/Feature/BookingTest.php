@@ -48,7 +48,7 @@ class BookingTest extends TestCase
                 'pet_id'       => $this->pet->id,
                 'service_id'   => $this->service->id,
                 'doctor_id'    => $this->doctor->id,
-                'booking_date' => '2026-12-01',
+                'booking_date' => '2026-12-20',
                 'start_time'   => '10:00',
                 'complaint'    => 'Kucing batuk dan lemas sejak kemarin',
             ]);
@@ -81,7 +81,7 @@ class BookingTest extends TestCase
             'owner_id'     => $this->pet->owner_id,
             'service_id'   => $this->service->id,
             'doctor_id'    => $this->doctor->id,
-            'booking_date' => '2026-12-01',
+            'booking_date' => '2026-12-20',
             'start_time'   => '10:00:00',
             'end_time'     => '11:00:00',
             'status'       => 'pending',
@@ -96,7 +96,7 @@ class BookingTest extends TestCase
                 'pet_id'       => $this->pet->id,
                 'service_id'   => $this->service->id,
                 'doctor_id'    => $this->doctor->id,
-                'booking_date' => '2026-12-01',
+                'booking_date' => '2026-12-20',
                 'start_time'   => '10:30',
             ]);
 
@@ -113,7 +113,7 @@ class BookingTest extends TestCase
             'owner_id'     => $this->pet->owner_id,
             'service_id'   => $this->service->id,
             'doctor_id'    => $this->doctor->id,
-            'booking_date' => '2026-12-01',
+            'booking_date' => '2026-12-20',
             'start_time'   => '10:00:00',
             'end_time'     => '11:00:00',
             'status'       => 'pending',
@@ -122,13 +122,15 @@ class BookingTest extends TestCase
 
         $token = $this->admin->createToken('web')->plainTextToken;
 
-        // Booking for Doctor B at exact same time slot
+        $otherPet = Pet::factory()->create(['owner_id' => $this->pet->owner_id]);
+
+        // Booking for Doctor B at exact same time slot for another pet
         $response = $this->withHeader('Authorization', 'Bearer ' . $token)
             ->postJson('/api/v1/bookings', [
-                'pet_id'       => $this->pet->id,
+                'pet_id'       => $otherPet->id,
                 'service_id'   => $this->service->id,
                 'doctor_id'    => $this->otherDoctor->id,
-                'booking_date' => '2026-12-01',
+                'booking_date' => '2026-12-20',
                 'start_time'   => '10:00',
             ]);
 
@@ -144,7 +146,7 @@ class BookingTest extends TestCase
             'owner_id'     => $this->pet->owner_id,
             'service_id'   => $this->service->id,
             'doctor_id'    => $this->doctor->id,
-            'booking_date' => '2026-12-01',
+            'booking_date' => '2026-12-20',
             'start_time'   => '10:00:00',
             'end_time'     => '11:00:00',
             'status'       => 'cancelled',
@@ -159,7 +161,7 @@ class BookingTest extends TestCase
                 'pet_id'       => $this->pet->id,
                 'service_id'   => $this->service->id,
                 'doctor_id'    => $this->doctor->id,
-                'booking_date' => '2026-12-01',
+                'booking_date' => '2026-12-20',
                 'start_time'   => '10:00',
             ]);
 
@@ -175,7 +177,7 @@ class BookingTest extends TestCase
             'owner_id'     => $this->pet->owner_id,
             'service_id'   => $this->service->id,
             'doctor_id'    => $this->doctor->id,
-            'booking_date' => '2026-12-01',
+            'booking_date' => '2026-12-20',
             'start_time'   => '09:00:00',
             'end_time'     => '10:00:00',
             'status'       => 'pending',
@@ -189,7 +191,7 @@ class BookingTest extends TestCase
             'owner_id'     => $this->pet->owner_id,
             'service_id'   => $this->service->id,
             'doctor_id'    => $this->otherDoctor->id,
-            'booking_date' => '2026-12-01',
+            'booking_date' => '2026-12-20',
             'start_time'   => '11:00:00',
             'end_time'     => '12:00:00',
             'status'       => 'pending',
@@ -216,7 +218,7 @@ class BookingTest extends TestCase
             'owner_id'     => $this->pet->owner_id,
             'service_id'   => $this->service->id,
             'doctor_id'    => $this->doctor->id,
-            'booking_date' => '2026-12-01',
+            'booking_date' => '2026-12-20',
             'start_time'   => '09:00:00',
             'end_time'     => '10:00:00',
             'status'       => 'pending',
@@ -229,7 +231,7 @@ class BookingTest extends TestCase
             'owner_id'     => $this->pet->owner_id,
             'service_id'   => $this->service->id,
             'doctor_id'    => $this->otherDoctor->id,
-            'booking_date' => '2026-12-01',
+            'booking_date' => '2026-12-20',
             'start_time'   => '11:00:00',
             'end_time'     => '12:00:00',
             'status'       => 'pending',
@@ -253,7 +255,7 @@ class BookingTest extends TestCase
             'owner_id'     => $this->pet->owner_id,
             'service_id'   => $this->service->id,
             'doctor_id'    => $this->otherDoctor->id,
-            'booking_date' => '2026-12-01',
+            'booking_date' => '2026-12-20',
             'start_time'   => '11:00:00',
             'end_time'     => '12:00:00',
             'status'       => 'pending',
@@ -276,7 +278,7 @@ class BookingTest extends TestCase
             'owner_id'     => $this->pet->owner_id,
             'service_id'   => $this->service->id,
             'doctor_id'    => $this->doctor->id,
-            'booking_date' => '2026-12-01',
+            'booking_date' => '2026-12-20',
             'start_time'   => '09:00:00',
             'end_time'     => '10:00:00',
             'status'       => 'pending',
@@ -313,7 +315,7 @@ class BookingTest extends TestCase
             'owner_id'     => $this->pet->owner_id,
             'service_id'   => $this->service->id,
             'doctor_id'    => $this->doctor->id,
-            'booking_date' => '2026-12-01',
+            'booking_date' => '2026-12-20',
             'start_time'   => '09:00:00',
             'end_time'     => '10:00:00',
             'status'       => 'pending',
@@ -338,7 +340,7 @@ class BookingTest extends TestCase
             'owner_id'     => $this->pet->owner_id,
             'service_id'   => $this->service->id,
             'doctor_id'    => $this->doctor->id,
-            'booking_date' => '2026-12-01',
+            'booking_date' => '2026-12-20',
             'start_time'   => '09:00:00',
             'end_time'     => '10:00:00',
             'status'       => 'in_progress',
@@ -362,7 +364,7 @@ class BookingTest extends TestCase
             'owner_id'     => $this->pet->owner_id,
             'service_id'   => $this->service->id,
             'doctor_id'    => $this->doctor->id,
-            'booking_date' => '2026-12-01',
+            'booking_date' => '2026-12-20',
             'start_time'   => '09:00:00',
             'end_time'     => '10:00:00',
             'status'       => 'pending',
@@ -388,7 +390,7 @@ class BookingTest extends TestCase
                 'pet_id'       => $this->pet->id,
                 'service_id'   => $inactiveService->id,
                 'doctor_id'    => $this->doctor->id,
-                'booking_date' => '2026-12-01',
+                'booking_date' => '2026-12-20',
                 'start_time'   => '10:00',
             ])
             ->assertStatus(422)
@@ -404,7 +406,7 @@ class BookingTest extends TestCase
                 'pet_id'       => $this->pet->id,
                 'service_id'   => $this->service->id,
                 'doctor_id'    => $this->doctor->id,
-                'booking_date' => '2026-12-01',
+                'booking_date' => '2026-12-20',
                 'start_time'   => '23:30',
             ])
             ->assertStatus(422)
@@ -420,7 +422,7 @@ class BookingTest extends TestCase
                 'pet_id'       => $this->pet->id,
                 'service_id'   => $this->service->id,
                 'doctor_id'    => $this->otherDoctor->id,
-                'booking_date' => '2026-12-01',
+                'booking_date' => '2026-12-20',
                 'start_time'   => '10:00',
             ])
             ->assertStatus(403);
@@ -432,7 +434,7 @@ class BookingTest extends TestCase
                 'pet_id'       => $this->pet->id,
                 'service_id'   => $this->service->id,
                 'doctor_id'    => $this->doctor->id,
-                'booking_date' => '2026-12-01',
+                'booking_date' => '2026-12-20',
                 'start_time'   => '10:00',
             ])
             ->assertStatus(201);

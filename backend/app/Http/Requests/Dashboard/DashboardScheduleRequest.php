@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Dashboard;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class DashboardScheduleRequest extends FormRequest
 {
@@ -18,7 +19,7 @@ class DashboardScheduleRequest extends FormRequest
     {
         return [
             'date'      => ['nullable', 'date_format:Y-m-d'],
-            'doctor_id' => ['nullable', 'integer', 'exists:users,id'],
+            'doctor_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where('role', 'doctor')],
         ];
     }
 

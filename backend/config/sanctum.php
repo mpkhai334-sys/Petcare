@@ -50,7 +50,9 @@ return [
     |
     */
 
-    'expiration' => env('SANCTUM_EXPIRATION') !== null ? (int) env('SANCTUM_EXPIRATION') : 60 * 24,
+    'expiration' => is_numeric(env('SANCTUM_EXPIRATION')) && (int) env('SANCTUM_EXPIRATION') > 0
+        ? (int) env('SANCTUM_EXPIRATION')
+        : 60 * 24,
 
     /*
     |--------------------------------------------------------------------------

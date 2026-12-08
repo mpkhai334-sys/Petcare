@@ -10,6 +10,7 @@ use App\Models\Room;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\DB;
 
 class RoomController extends Controller
 {
@@ -19,9 +20,10 @@ class RoomController extends Controller
         $query = Room::query();
 
         if (is_string($request->query('search')) && ($search = trim($request->query('search'))) !== '') {
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('type', 'like', "%{$search}%");
+            $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search);
+            $query->where(function ($q) use ($escaped) {
+                $q->where('name', 'like', "%{$escaped}%")
+                    ->orWhere('type', 'like', "%{$escaped}%");
             });
         }
 
@@ -65,13 +67,23 @@ class RoomController extends Controller
 
     public function destroy(Room $room): JsonResponse
     {
-        if ($room->reservations()->exists()) {
+        $deleted = DB::transaction(function () use ($room) {
+            $lockedRoom = Room::whereKey($room->id)->lockForUpdate()->firstOrFail();
+
+            if ($lockedRoom->reservations()->exists()) {
+                return false;
+            }
+
+            $lockedRoom->delete();
+
+            return true;
+        });
+
+        if (! $deleted) {
             return response()->json([
                 'message' => 'Ruangan tidak dapat dihapus karena sudah memiliki data reservasi. Nonaktifkan ruangan sebagai gantinya.',
             ], 409);
         }
-
-        $room->delete();
 
         return response()->json([
             'message' => 'Data ruangan berhasil dihapus.',

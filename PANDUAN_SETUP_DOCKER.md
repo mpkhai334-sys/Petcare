@@ -3,10 +3,10 @@
 Dokumen ini adalah panduan lengkap langkah demi langkah untuk menjalankan project **PetCare Dashboard** menggunakan **Docker**. Dengan metode ini, Anda **TIDAK PERLU** menginstall PHP, Composer, MySQL, atau XAMPP secara manual di komputer/laptop Anda.
 
 > [!NOTE]
-> ### 🐾 STATUS PENGERJAAN: FASE 0–11 SELESAI
-> Project ini telah menyelesaikan **Backend (Fase 0–8)**, **Frontend React lengkap (Fase 9–10)**, dan **Automated Testing / QA (Fase 11)**:
-> - Backend: Autentikasi API (`/api/v1/auth/*`), **CRUD Master Data** (`/owners`, `/pets`, `/services`, `/rooms`, `/users`, `/doctors`), **Booking** (`/bookings`), **Reservasi Ruangan** (`/reservations`, `/reservations/availability`), **Rekam Medis / EMR** (`/medical-records`), **Dashboard** (`/dashboard/*`), **Chat Konsultasi Realtime** (`/conversations/*` + `/broadcasting/auth`), serta **12 Feature Test Suites (110 test methods)** termasuk E2E `ClinicWorkflowTest`. Koleksi Postman siap uji tersedia di [`docs/PetCare_API_CRUD.postman_collection.json`](docs/PetCare_API_CRUD.postman_collection.json).
-> - Frontend (`frontend/`): Seluruh halaman operasional, CRUD interaktif, grafik Recharts, EMR upload, Chat UI, serta **7 suite Vitest (`17` test)** siap digunakan dan diverifikasi.
+> ### 🐾 STATUS PENGERJAAN: FASE 0–10 TUNTAS (AUDIT HARDENED) | FASE 11 DALAM VERIFIKASI
+> Project ini telah menyelesaikan **Backend (Fase 0–8)** dan **Frontend React lengkap (Fase 9–10)** termasuk seluruh perbaikan audit teknis & keamanan:
+> - Backend: Autentikasi API (`/api/v1/auth/*`), **CRUD Master Data** (`/owners`, `/pets`, `/services`, `/rooms`, `/users`, `/doctors`), **Booking** (`/bookings`), **Reservasi Ruangan** (`/reservations`, `/reservations/availability`), **Rekam Medis / EMR** (`/medical-records` + lampiran private terautentikasi), **Dashboard** (`/dashboard/*`), **Chat Konsultasi Realtime** (`/conversations/*` + `/broadcasting/auth` + **Laravel Reverb** aktif di container `petcare-reverb`), serta **123 PHPUnit tests (`734` assertions)** termasuk `AuditRegressionTest` & E2E `ClinicWorkflowTest`.
+> - Frontend (`frontend/`): Seluruh halaman operasional, CRUD interaktif, grafik Recharts, EMR upload, Chat UI realtime (Echo singleton + channel inbox/unassigned), `ErrorBoundary`, `QueryErrorState`, serta **8 suite Vitest (`22` test)** lulus dengan `oxlint` 0 error/warning.
 
 ---
 
@@ -53,7 +53,7 @@ docker compose up -d --build
 ```
 > ⏳ **Harap tunggu:** Pada eksekusi pertama, Docker akan mengunduh base image PHP 8.4 dan MySQL 8, lalu melakukan build container. Proses ini membutuhkan koneksi internet dan waktu beberapa menit.
 > 
-> Setelah selesai, terminal akan menampilkan konfirmasi bahwa container `petcare-db` dan `petcare-app` telah berjalan (*Started*).
+> Setelah selesai, terminal akan menampilkan konfirmasi bahwa 3 container — `petcare-db` (MySQL 8.0 di `127.0.0.1:3307`), `petcare-app` (API di port `8000`), dan `petcare-reverb` (WebSocket di port `8080`) — telah berjalan (*Started*).
 
 ---
 
@@ -111,7 +111,7 @@ Aplikasi backend (Fase 0–8), frontend React (Fase 9–10), dan suite pengujian
 ### Menjalankan Pengujian Frontend (Vitest, Linter & Build)
 ```bash
 cd frontend
-npm test        # Vitest + React Testing Library (17 tests)
+npm test        # Vitest + React Testing Library (22 tests)
 npm run lint    # oxlint
 npm run build   # Vite production build
 ```
@@ -126,13 +126,8 @@ npm run dev
 ```
 Buka `http://localhost:5173` di browser dan login menggunakan akun seeder (mis. `admin@petcare.id` / `password`).
 
-### Opsional: Menjalankan WebSocket Server Laravel Reverb (Chat Realtime)
-Secara default `BROADCAST_CONNECTION` di `.env` bernilai `log` agar API berjalan ringan tanpa daemon tambahan. Untuk mengaktifkan WebSocket realtime di Docker:
-```bash
-docker compose exec app composer require laravel/reverb
-# Pastikan BROADCAST_CONNECTION=reverb di backend/.env
-docker compose exec app php artisan reverb:start --host=0.0.0.0 --port=8080
-```
+### WebSocket Server Laravel Reverb (Aktif Otomatis di Docker)
+Paket `laravel/reverb` dan konfigurasi `backend/config/reverb.php` sudah terpasang penuh. Saat menjalankan `docker compose up -d`, container `petcare-reverb` otomatis berjalan di `ws://localhost:8080` dengan `BROADCAST_CONNECTION=reverb`. Tidak perlu lagi menjalankan `php artisan serve` ataupun `php artisan reverb:start` secara manual di host Windows.
 
 ---
 

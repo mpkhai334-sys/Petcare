@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Pagination } from '@/components/ui/Pagination'
+import { QueryErrorState } from '@/components/ui/QueryErrorState'
 import { Select } from '@/components/ui/Select'
 import { Spinner } from '@/components/ui/Spinner'
 import { Textarea } from '@/components/ui/Textarea'
@@ -297,6 +298,14 @@ export function BookingsPage() {
         {bookingsQuery.isLoading ? (
           <div className="flex justify-center py-12">
             <Spinner />
+          </div>
+        ) : bookingsQuery.isError ? (
+          <div className="p-6">
+            <QueryErrorState
+              error={bookingsQuery.error}
+              title="Gagal memuat data booking"
+              onRetry={() => bookingsQuery.refetch()}
+            />
           </div>
         ) : bookings.length === 0 ? (
           <div className="p-6">

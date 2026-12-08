@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Booking extends Model
@@ -13,7 +14,7 @@ class Booking extends Model
 
     protected $fillable = [
         'code', 'pet_id', 'owner_id', 'service_id', 'doctor_id',
-        'booking_date', 'start_time', 'end_time', 'status',
+        'booking_date', 'start_time', 'end_time', 'price', 'status',
         'complaint', 'notes', 'created_by',
     ];
 
@@ -21,6 +22,7 @@ class Booking extends Model
     {
         return [
             'booking_date' => 'date',
+            'price'        => 'decimal:2',
             'pet_id'       => 'integer',
             'owner_id'     => 'integer',
             'service_id'   => 'integer',
@@ -59,8 +61,13 @@ class Booking extends Model
         return $this->hasOne(MedicalRecord::class);
     }
 
+    public function reservations(): HasMany
+    {
+        return $this->hasMany(Reservation::class);
+    }
+
     public function reservation(): HasOne
     {
-        return $this->hasOne(Reservation::class);
+        return $this->hasOne(Reservation::class)->latestOfMany('id');
     }
 }

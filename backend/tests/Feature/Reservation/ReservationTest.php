@@ -343,8 +343,10 @@ class ReservationTest extends TestCase
     {
         $doctor = User::factory()->doctor()->create();
         $room = Room::factory()->create();
-        $res1 = Reservation::factory()->create(['room_id' => $room->id, 'status' => 'reserved']);
-        $res2 = Reservation::factory()->create(['room_id' => $room->id, 'status' => 'reserved']);
+        $booking1 = Booking::factory()->create(['doctor_id' => $doctor->id, 'status' => 'confirmed']);
+        $booking2 = Booking::factory()->create(['doctor_id' => $doctor->id, 'status' => 'confirmed']);
+        $res1 = Reservation::factory()->create(['room_id' => $room->id, 'booking_id' => $booking1->id, 'status' => 'reserved']);
+        $res2 = Reservation::factory()->create(['room_id' => $room->id, 'booking_id' => $booking2->id, 'status' => 'reserved']);
 
         // Invalid direct jump reserved -> finished
         $this->authAs($doctor)->patchJson("/api/v1/reservations/{$res1->id}/status", [

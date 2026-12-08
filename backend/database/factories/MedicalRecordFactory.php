@@ -22,8 +22,8 @@ class MedicalRecordFactory extends Factory
     {
         return [
             'booking_id'      => Booking::factory(),
-            'pet_id'          => Pet::factory(),
-            'doctor_id'       => User::factory()->doctor(),
+            'pet_id'          => fn (array $attributes) => Booking::find($attributes['booking_id'])?->pet_id ?? Pet::factory(),
+            'doctor_id'       => fn (array $attributes) => Booking::find($attributes['booking_id'])?->doctor_id ?? User::factory()->doctor(),
             'diagnosis'       => fake()->sentence(8),
             'treatment'       => fake()->sentence(10),
             'prescription'    => null,

@@ -10,10 +10,13 @@ use App\Http\Requests\Chat\UpdateConversationStatusRequest;
 use App\Http\Resources\ConversationResource;
 use App\Http\Resources\MessageResource;
 use App\Models\Conversation;
+use App\Models\Message;
 use App\Services\ChatService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ConversationController extends Controller
 {
@@ -61,11 +64,12 @@ class ConversationController extends Controller
         }
 
         if (is_string($request->query('search')) && ($search = trim($request->query('search'))) !== '') {
-            $query->where(function ($q) use ($search) {
-                $q->where('subject', 'like', "%{$search}%")
-                    ->orWhereHas('owner', fn ($o) => $o->where('name', 'like', "%{$search}%")->orWhere('phone', 'like', "%{$search}%"))
-                    ->orWhereHas('doctor', fn ($d) => $d->where('name', 'like', "%{$search}%"))
-                    ->orWhereHas('messages', fn ($m) => $m->where('body', 'like', "%{$search}%"));
+            $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search);
+            $query->where(function ($q) use ($escaped) {
+                $q->where('subject', 'like', "%{$escaped}%")
+                    ->orWhereHas('owner', fn ($o) => $o->where('name', 'like', "%{$escaped}%")->orWhere('phone', 'like', "%{$escaped}%"))
+                    ->orWhereHas('doctor', fn ($d) => $d->where('name', 'like', "%{$escaped}%"))
+                    ->orWhereHas('messages', fn ($m) => $m->where('body', 'like', "%{$escaped}%"));
             });
         }
 
@@ -99,8 +103,17 @@ class ConversationController extends Controller
             'owner',
             'doctor',
             'latestMessage.sender',
-            'messages' => fn ($q) => $q->with('sender')->orderBy('id'),
         ])->loadCount('unreadMessages');
+
+        $recentMessages = $conversation->messages()
+            ->with('sender')
+            ->orderByDesc('id')
+            ->limit(100)
+            ->get()
+            ->reverse()
+            ->values();
+
+        $conversation->setRelation('messages', $recentMessages);
 
         return response()->json([
             'data' => new ConversationResource($conversation),
@@ -120,6 +133,22 @@ class ConversationController extends Controller
             ->paginate($perPage);
 
         return MessageResource::collection($messages);
+    }
+
+    public function downloadAttachment(Request $request, Conversation $conversation, Message $message): StreamedResponse|JsonResponse
+    {
+        $this->chatService->assertCanAccess($request->user(), $conversation);
+
+        if ((int) $message->conversation_id !== (int) $conversation->id) {
+            return response()->json(['message' => 'Lampiran tidak ditemukan pada percakapan ini.'], 404);
+        }
+
+        $path = $message->attachment_path;
+        if (! is_string($path) || trim($path) === '' || ! Storage::disk('local')->exists($path)) {
+            return response()->json(['message' => 'File lampiran tidak ditemukan.'], 404);
+        }
+
+        return Storage::disk('local')->response($path);
     }
 
     public function sendMessage(StoreMessageRequest $request, Conversation $conversation): JsonResponse

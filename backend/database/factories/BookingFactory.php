@@ -27,6 +27,7 @@ class BookingFactory extends Factory
             'booking_date' => now()->format('Y-m-d'),
             'start_time'   => '09:00:00',
             'end_time'     => '09:30:00',
+            'price'        => fn (array $attributes) => Service::find($attributes['service_id'])?->price ?? 100000,
             'status'       => 'pending',
             'complaint'    => fake()->sentence(5),
             'notes'        => null,

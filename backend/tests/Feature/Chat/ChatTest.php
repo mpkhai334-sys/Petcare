@@ -198,7 +198,7 @@ class ChatTest extends TestCase
 
     public function test_send_message_broadcasts_event_supports_attachment_and_blocks_closed_conversation(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         Event::fake([MessageSent::class]);
 
         $doctorA = User::factory()->doctor()->create();
@@ -225,10 +225,12 @@ class ChatTest extends TestCase
                 ],
             ]);
 
-        $this->assertStringContainsString('/storage/chat-attachments/' . $conversation->id . '/', (string) $response->json('data.attachment_url'));
-
         $storedMessage = Message::findOrFail($response->json('data.id'));
-        Storage::disk('public')->assertExists($storedMessage->attachment_path);
+        $this->assertStringContainsString(
+            '/api/v1/conversations/' . $conversation->id . '/messages/' . $storedMessage->id . '/attachment',
+            (string) $response->json('data.attachment_url')
+        );
+        Storage::disk('local')->assertExists($storedMessage->attachment_path);
 
         Event::assertDispatched(MessageSent::class, function (MessageSent $event) use ($conversation, $doctorA, $storedMessage) {
             $channelNames = array_map(fn ($channel) => $channel->name, $event->broadcastOn());
@@ -259,7 +261,7 @@ class ChatTest extends TestCase
 
     public function test_send_attachment_only_message_stores_empty_string_body(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         Event::fake([MessageSent::class]);
 
         $admin = User::factory()->admin()->create();
@@ -279,7 +281,7 @@ class ChatTest extends TestCase
 
         $message = Message::findOrFail($response->json('data.id'));
         $this->assertSame('', $message->body);
-        Storage::disk('public')->assertExists($message->attachment_path);
+        Storage::disk('local')->assertExists($message->attachment_path);
     }
 
     public function test_mark_as_read_updates_owner_messages_and_broadcasts_update(): void
@@ -346,7 +348,7 @@ class ChatTest extends TestCase
 
     public function test_only_admin_can_assign_doctor_or_delete_conversation(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         Event::fake([ConversationUpdated::class]);
 
         $admin = User::factory()->admin()->create();
@@ -398,7 +400,7 @@ class ChatTest extends TestCase
         // Admin deletes conversation and removes attachment files
         $this->authAs($admin)->deleteJson("/api/v1/conversations/{$conversation->id}")->assertStatus(200);
         $this->assertDatabaseMissing('conversations', ['id' => $conversation->id]);
-        Storage::disk('public')->assertMissing($attachmentPath);
+        Storage::disk('local')->assertMissing($attachmentPath);
     }
 
     public function test_private_broadcast_channel_authorization_rules(): void

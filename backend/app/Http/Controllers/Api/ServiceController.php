@@ -10,6 +10,7 @@ use App\Models\Service;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\DB;
 
 class ServiceController extends Controller
 {
@@ -19,9 +20,10 @@ class ServiceController extends Controller
         $query = Service::query();
 
         if (is_string($request->query('search')) && ($search = trim($request->query('search'))) !== '') {
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('category', 'like', "%{$search}%");
+            $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search);
+            $query->where(function ($q) use ($escaped) {
+                $q->where('name', 'like', "%{$escaped}%")
+                    ->orWhere('category', 'like', "%{$escaped}%");
             });
         }
 
@@ -65,13 +67,23 @@ class ServiceController extends Controller
 
     public function destroy(Service $service): JsonResponse
     {
-        if ($service->bookings()->exists()) {
+        $deleted = DB::transaction(function () use ($service) {
+            $lockedService = Service::whereKey($service->id)->lockForUpdate()->firstOrFail();
+
+            if ($lockedService->bookings()->exists()) {
+                return false;
+            }
+
+            $lockedService->delete();
+
+            return true;
+        });
+
+        if (! $deleted) {
             return response()->json([
                 'message' => 'Layanan tidak dapat dihapus karena sudah digunakan pada data booking. Nonaktifkan layanan sebagai gantinya.',
             ], 409);
         }
-
-        $service->delete();
 
         return response()->json([
             'message' => 'Data layanan berhasil dihapus.',

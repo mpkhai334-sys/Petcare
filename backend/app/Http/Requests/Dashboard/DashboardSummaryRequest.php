@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Dashboard;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class DashboardSummaryRequest extends FormRequest
 {
@@ -23,7 +24,7 @@ class DashboardSummaryRequest extends FormRequest
                 ['nullable', 'date_format:Y-m-d'],
                 $this->filled('date_from') ? ['after_or_equal:date_from'] : [],
             ),
-            'doctor_id' => ['nullable', 'integer', 'exists:users,id'],
+            'doctor_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where('role', 'doctor')],
         ];
     }
 

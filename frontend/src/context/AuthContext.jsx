@@ -1,15 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { authApi } from '@/api/auth'
 import { AuthContext } from '@/context/auth-context'
+import { useToast } from '@/hooks/useToast'
+import { disconnectEcho } from '@/lib/echo'
 import { queryClient } from '@/lib/queryClient'
-import { clearAuthToken, getAuthToken, setAuthToken } from '@/lib/storage'
+import { AUTH_TOKEN_KEY, clearAuthToken, getAuthToken, setAuthToken } from '@/lib/storage'
 
 export function AuthProvider({ children }) {
   const [token, setToken] = useState(() => getAuthToken())
   const [user, setUser] = useState(null)
   const [isBootstrapping, setIsBootstrapping] = useState(() => Boolean(getAuthToken()))
+  const toast = useToast()
 
   const clearSession = useCallback(() => {
+    disconnectEcho()
     clearAuthToken()
     setToken(null)
     setUser(null)
@@ -32,9 +36,14 @@ export function AuthProvider({ children }) {
           setUser(profile)
           setToken(existingToken)
         }
-      } catch {
+      } catch (error) {
         if (isMounted) {
-          clearSession()
+          const status = error?.response?.status
+          if (status === 401 || status === 403) {
+            clearSession()
+          } else {
+            toast.error('Koneksi bermasalah', 'Gagal memverifikasi sesi saat ini. Silakan muat ulang halaman.')
+          }
         }
       } finally {
         if (isMounted) {
@@ -48,16 +57,32 @@ export function AuthProvider({ children }) {
     return () => {
       isMounted = false
     }
-  }, [clearSession])
+  }, [clearSession, toast])
 
   useEffect(() => {
-    function handleUnauthorized() {
+    function handleUnauthorized(event) {
+      const reason = event?.detail?.reason
       clearSession()
+      if (reason === 'deactivated') {
+        toast.warning('Akun dinonaktifkan', event?.detail?.message || 'Akun Anda telah dinonaktifkan oleh administrator.')
+      } else {
+        toast.warning('Sesi berakhir', 'Silakan masuk kembali untuk melanjutkan.')
+      }
+    }
+
+    function handleStorage(event) {
+      if (event.key === AUTH_TOKEN_KEY && !event.newValue) {
+        clearSession()
+      }
     }
 
     window.addEventListener('petcare:unauthorized', handleUnauthorized)
-    return () => window.removeEventListener('petcare:unauthorized', handleUnauthorized)
-  }, [clearSession])
+    window.addEventListener('storage', handleStorage)
+    return () => {
+      window.removeEventListener('petcare:unauthorized', handleUnauthorized)
+      window.removeEventListener('storage', handleStorage)
+    }
+  }, [clearSession, toast])
 
   const login = useCallback(async (credentials) => {
     const data = await authApi.login(credentials)

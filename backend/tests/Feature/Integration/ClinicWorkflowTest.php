@@ -47,7 +47,7 @@ class ClinicWorkflowTest extends TestCase
 
     public function test_full_clinical_lifecycle_from_registration_to_emr_dashboard_and_chat(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         Event::fake([MessageSent::class, ConversationUpdated::class]);
 
         // 1. Healthcheck endpoint
@@ -184,7 +184,7 @@ class ClinicWorkflowTest extends TestCase
 
         $record = MedicalRecord::findOrFail($emrRes->json('data.id'));
         $this->assertNotEmpty($record->attachments);
-        Storage::disk('public')->assertExists($record->attachments[0]);
+        Storage::disk('local')->assertExists($record->attachments[0]);
 
         // Verify synchronized states across Pet, Booking, and Reservation
         $this->assertSame(5.2, (float) Pet::findOrFail($petId)->weight);
@@ -221,11 +221,14 @@ class ClinicWorkflowTest extends TestCase
         ])->assertStatus(201);
         $convId = $convRes->json('data.id');
 
-        // Record incoming owner reply & verify unread count + read receipt
-        $this->withBearer($doctorToken)->postJson("/api/v1/conversations/{$convId}/messages", [
-            'sender_type' => 'owner',
-            'body'        => 'Terima kasih Dok, sudah mulai makan lagi.',
-        ])->assertStatus(201);
+        // Simulate incoming owner reply in DB (staff endpoint blocks owner spoofing) & verify read receipt
+        \App\Models\Message::create([
+            'conversation_id' => $convId,
+            'sender_type'     => 'owner',
+            'sender_id'       => null,
+            'body'            => 'Terima kasih Dok, sudah mulai makan lagi.',
+            'read_at'         => null,
+        ]);
 
         $this->withBearer($doctorToken)
             ->patchJson("/api/v1/conversations/{$convId}/read")

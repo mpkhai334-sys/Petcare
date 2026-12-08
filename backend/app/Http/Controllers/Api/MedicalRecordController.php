@@ -13,6 +13,8 @@ use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 class MedicalRecordController extends Controller
@@ -61,13 +63,14 @@ class MedicalRecordController extends Controller
         }
 
         if (is_string($request->query('search')) && ($search = trim($request->query('search'))) !== '') {
-            $query->where(function ($q) use ($search) {
-                $q->where('diagnosis', 'like', "%{$search}%")
-                    ->orWhere('treatment', 'like', "%{$search}%")
-                    ->orWhere('prescription', 'like', "%{$search}%")
-                    ->orWhereHas('pet', fn ($p) => $p->where('name', 'like', "%{$search}%"))
-                    ->orWhereHas('booking', fn ($b) => $b->where('code', 'like', "%{$search}%"))
-                    ->orWhereHas('doctor', fn ($d) => $d->where('name', 'like', "%{$search}%"));
+            $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search);
+            $query->where(function ($q) use ($escaped) {
+                $q->where('diagnosis', 'like', "%{$escaped}%")
+                    ->orWhere('treatment', 'like', "%{$escaped}%")
+                    ->orWhere('prescription', 'like', "%{$escaped}%")
+                    ->orWhereHas('pet', fn ($p) => $p->where('name', 'like', "%{$escaped}%"))
+                    ->orWhereHas('booking', fn ($b) => $b->where('code', 'like', "%{$escaped}%"))
+                    ->orWhereHas('doctor', fn ($d) => $d->where('name', 'like', "%{$escaped}%"));
             });
         }
 
@@ -129,6 +132,25 @@ class MedicalRecordController extends Controller
             'message' => 'Rekam medis berhasil diperbarui.',
             'data'    => new MedicalRecordResource($record),
         ]);
+    }
+
+    public function downloadAttachment(MedicalRecord $medicalRecord, int $index): StreamedResponse|JsonResponse
+    {
+        $attachments = array_values(array_filter(
+            $medicalRecord->attachments ?? [],
+            fn ($item) => is_string($item) && trim($item) !== '',
+        ));
+
+        if (! isset($attachments[$index])) {
+            return response()->json(['message' => 'Lampiran rekam medis tidak ditemukan.'], 404);
+        }
+
+        $path = $attachments[$index];
+        if (! Storage::disk('local')->exists($path)) {
+            return response()->json(['message' => 'File lampiran tidak ditemukan di penyimpanan.'], 404);
+        }
+
+        return Storage::disk('local')->response($path);
     }
 
     private function parseDateTimeParam(mixed $value, bool $endOfDayIfDateOnly): ?Carbon

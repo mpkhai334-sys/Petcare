@@ -13,6 +13,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 class BookingController extends Controller
@@ -28,7 +29,7 @@ class BookingController extends Controller
     {
         $user = $request->user();
 
-        $query = Booking::with(['pet', 'owner', 'service', 'doctor', 'createdBy']);
+        $query = Booking::with(['pet', 'owner', 'service', 'doctor', 'createdBy', 'medicalRecord']);
 
         // Doctor only sees their own appointments
         if ($user->isDoctor()) {
@@ -38,12 +39,23 @@ class BookingController extends Controller
         }
 
         if (is_string($request->query('date')) && ($dateStr = trim($request->query('date'))) !== '') {
+            $parsedDate = null;
             try {
-                $parsedDate = Carbon::parse($dateStr)->format('Y-m-d');
-                $query->whereDate('booking_date', $parsedDate);
+                $candidate = Carbon::createFromFormat('Y-m-d', $dateStr);
+                if ($candidate !== false && $candidate->format('Y-m-d') === $dateStr) {
+                    $parsedDate = $candidate->format('Y-m-d');
+                }
             } catch (Throwable) {
-                // Ignore malformed date query filter instead of raising HTTP 500
+                $parsedDate = null;
             }
+
+            if ($parsedDate === null) {
+                throw ValidationException::withMessages([
+                    'date' => ['Format filter tanggal harus YYYY-MM-DD.'],
+                ]);
+            }
+
+            $query->where('booking_date', $parsedDate);
         }
 
         if (is_string($request->query('status')) && $request->query('status') !== '') {
@@ -51,7 +63,8 @@ class BookingController extends Controller
         }
 
         if (is_string($request->query('search')) && ($searchTerm = trim($request->query('search'))) !== '') {
-            $search = '%' . $searchTerm . '%';
+            $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $searchTerm);
+            $search = '%' . $escaped . '%';
             $query->where(function ($q) use ($search) {
                 $q->where('code', 'like', $search)
                   ->orWhereHas('pet', fn ($p) => $p->where('name', 'like', $search))

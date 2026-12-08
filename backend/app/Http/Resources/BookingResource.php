@@ -20,6 +20,7 @@ class BookingResource extends JsonResource
             'booking_date' => $this->booking_date?->format('Y-m-d'),
             'start_time'   => $this->start_time,
             'end_time'     => $this->end_time,
+            'price'        => $this->price !== null ? (float) $this->price : null,
             'status'       => $this->status,
             'complaint'    => $this->complaint,
             'notes'        => $this->notes,

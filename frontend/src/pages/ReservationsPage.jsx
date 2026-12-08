@@ -17,6 +17,7 @@ import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Pagination } from '@/components/ui/Pagination'
+import { QueryErrorState } from '@/components/ui/QueryErrorState'
 import { Select } from '@/components/ui/Select'
 import { Spinner } from '@/components/ui/Spinner'
 import { Textarea } from '@/components/ui/Textarea'
@@ -240,6 +241,13 @@ export function ReservationsPage() {
             <div className="flex justify-center py-6">
               <Spinner />
             </div>
+          ) : availabilityQuery.isError ? (
+            <QueryErrorState
+              compact
+              error={availabilityQuery.error}
+              title="Gagal memuat ketersediaan ruangan"
+              onRetry={() => availabilityQuery.refetch()}
+            />
           ) : timeline.length === 0 ? (
             <p className="text-sm text-slate-500">Belum ada ruangan aktif terdaftar.</p>
           ) : (
@@ -294,6 +302,14 @@ export function ReservationsPage() {
           <div className="flex justify-center py-12">
             <Spinner />
           </div>
+        ) : reservationsQuery.isError ? (
+          <div className="p-6">
+            <QueryErrorState
+              error={reservationsQuery.error}
+              title="Gagal memuat daftar reservasi"
+              onRetry={() => reservationsQuery.refetch()}
+            />
+          </div>
         ) : reservations.length === 0 ? (
           <div className="p-6">
             <EmptyState icon={<DoorOpen className="h-6 w-6" />} title="Belum Ada Reservasi" />
@@ -343,18 +359,36 @@ export function ReservationsPage() {
                               <Button variant="ghost" size="sm" onClick={() => setModal({ open: true, data: res })}>
                                 <Edit2 className="h-3.5 w-3.5" />
                               </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="text-rose-600 hover:bg-rose-50"
+                                onClick={() => statusMutation.mutate({ id: res.id, status: 'cancelled' })}
+                              >
+                                Batalkan
+                              </Button>
                             </>
                           ) : null}
                           {res.status === 'in_use' ? (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => statusMutation.mutate({ id: res.id, status: 'finished' })}
-                            >
-                              Selesaikan
-                            </Button>
+                            <>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => statusMutation.mutate({ id: res.id, status: 'finished' })}
+                              >
+                                Selesaikan
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="text-rose-600 hover:bg-rose-50"
+                                onClick={() => statusMutation.mutate({ id: res.id, status: 'cancelled' })}
+                              >
+                                Batalkan
+                              </Button>
+                            </>
                           ) : null}
-                          {isAdmin ? (
+                          {isAdmin && res.status !== 'in_use' && res.status !== 'finished' ? (
                             <Button
                               variant="ghost"
                               size="sm"

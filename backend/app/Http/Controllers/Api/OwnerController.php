@@ -11,6 +11,7 @@ use App\Models\Owner;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\DB;
 
 class OwnerController extends Controller
 {
@@ -20,10 +21,11 @@ class OwnerController extends Controller
         $query = Owner::query()->withCount('pets');
 
         if (is_string($request->query('search')) && ($search = trim($request->query('search'))) !== '') {
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('phone', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%");
+            $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search);
+            $query->where(function ($q) use ($escaped) {
+                $q->where('name', 'like', "%{$escaped}%")
+                    ->orWhere('phone', 'like', "%{$escaped}%")
+                    ->orWhere('email', 'like', "%{$escaped}%");
             });
         }
 
@@ -68,13 +70,23 @@ class OwnerController extends Controller
 
     public function destroy(Owner $owner): JsonResponse
     {
-        if ($owner->pets()->exists() || $owner->bookings()->exists() || $owner->conversations()->exists()) {
+        $deleted = DB::transaction(function () use ($owner) {
+            $lockedOwner = Owner::whereKey($owner->id)->lockForUpdate()->firstOrFail();
+
+            if ($lockedOwner->pets()->exists() || $lockedOwner->bookings()->exists() || $lockedOwner->conversations()->exists()) {
+                return false;
+            }
+
+            $lockedOwner->delete();
+
+            return true;
+        });
+
+        if (! $deleted) {
             return response()->json([
                 'message' => 'Pemilik tidak dapat dihapus karena masih memiliki data hewan, booking, atau percakapan terkait.',
             ], 409);
         }
-
-        $owner->delete();
 
         return response()->json([
             'message' => 'Data pemilik berhasil dihapus.',

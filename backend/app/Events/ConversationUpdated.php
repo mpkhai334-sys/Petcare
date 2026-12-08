@@ -34,10 +34,14 @@ class ConversationUpdated implements ShouldBroadcastNow
 
         if ($this->conversation->doctor_id !== null) {
             $channels[] = new PrivateChannel('doctors.' . $this->conversation->doctor_id . '.conversations');
+        } else {
+            $channels[] = new PrivateChannel('clinic.conversations.unassigned');
         }
 
         if ($this->previousDoctorId !== null && $this->previousDoctorId !== (int) $this->conversation->doctor_id) {
             $channels[] = new PrivateChannel('doctors.' . $this->previousDoctorId . '.conversations');
+        } elseif ($this->previousDoctorId === null && $this->conversation->doctor_id !== null) {
+            $channels[] = new PrivateChannel('clinic.conversations.unassigned');
         }
 
         return $channels;

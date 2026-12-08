@@ -123,7 +123,6 @@ class ChatService
             ]);
         }
 
-        $senderType = $data['sender_type'] ?? 'staff';
         $storedPath = null;
 
         try {
@@ -131,7 +130,6 @@ class ChatService
                 $conversation,
                 $actor,
                 $body,
-                $senderType,
                 $attachment,
                 &$storedPath,
             ): Message {
@@ -146,15 +144,15 @@ class ChatService
                 }
 
                 if ($attachment !== null) {
-                    $storedPath = Storage::disk('public')->putFile('chat-attachments/' . $locked->id, $attachment);
+                    $storedPath = Storage::disk('local')->putFile('chat-attachments/' . $locked->id, $attachment);
                 }
 
                 $createdMessage = $locked->messages()->create([
-                    'sender_type'     => $senderType,
-                    'sender_id'       => $senderType === 'staff' ? $actor->id : null,
+                    'sender_type'     => 'staff',
+                    'sender_id'       => $actor->id,
                     'body'            => $body,
                     'attachment_path' => is_string($storedPath) && $storedPath !== '' ? $storedPath : null,
-                    'read_at'         => $senderType === 'staff' ? now() : null,
+                    'read_at'         => now(),
                 ]);
 
                 $locked->update([
@@ -165,7 +163,7 @@ class ChatService
             });
         } catch (Throwable $exception) {
             if (is_string($storedPath) && $storedPath !== '') {
-                Storage::disk('public')->delete($storedPath);
+                Storage::disk('local')->delete($storedPath);
             }
 
             throw $exception;
@@ -195,17 +193,27 @@ class ChatService
 
     public function updateStatus(Conversation $conversation, string $status, User $actor): Conversation
     {
-        $this->assertCanAccess($actor, $conversation);
+        $updated = DB::transaction(function () use ($conversation, $status, $actor): array {
+            $locked = Conversation::whereKey($conversation->id)->lockForUpdate()->firstOrFail();
+            $this->assertCanAccess($actor, $locked);
 
-        if ($conversation->status !== $status) {
-            $conversation->update(['status' => $status]);
-            $conversation = $conversation->fresh();
-            ConversationUpdated::dispatch($conversation, 'status_changed');
+            if ($actor->role === 'doctor' && $locked->doctor_id === null) {
+                throw new AuthorizationException('Hanya admin yang dapat mengubah status percakapan yang belum ditugaskan.');
+            }
 
-            return $conversation;
+            $changed = $locked->status !== $status;
+            if ($changed) {
+                $locked->update(['status' => $status]);
+            }
+
+            return ['conversation' => $locked->fresh(), 'changed' => $changed];
+        });
+
+        if ($updated['changed']) {
+            ConversationUpdated::dispatch($updated['conversation'], 'status_changed');
         }
 
-        return $conversation->fresh();
+        return $updated['conversation'];
     }
 
     public function assignDoctor(Conversation $conversation, ?int $doctorId, User $actor): Conversation
@@ -218,13 +226,24 @@ class ChatService
             $this->assertActiveDoctor($doctorId);
         }
 
-        $previousDoctorId = $conversation->doctor_id !== null ? (int) $conversation->doctor_id : null;
-        $conversation->update(['doctor_id' => $doctorId]);
-        $updated = $conversation->fresh();
+        $result = DB::transaction(function () use ($conversation, $doctorId): array {
+            $locked = Conversation::whereKey($conversation->id)->lockForUpdate()->firstOrFail();
+            $previousDoctorId = $locked->doctor_id !== null ? (int) $locked->doctor_id : null;
 
-        ConversationUpdated::dispatch($updated, 'doctor_assigned', $previousDoctorId);
+            if ($previousDoctorId === $doctorId) {
+                return ['conversation' => $locked, 'previousDoctorId' => $previousDoctorId, 'changed' => false];
+            }
 
-        return $updated;
+            $locked->update(['doctor_id' => $doctorId]);
+
+            return ['conversation' => $locked->fresh(), 'previousDoctorId' => $previousDoctorId, 'changed' => true];
+        });
+
+        if ($result['changed']) {
+            ConversationUpdated::dispatch($result['conversation'], 'doctor_assigned', $result['previousDoctorId']);
+        }
+
+        return $result['conversation'];
     }
 
     public function deleteConversation(Conversation $conversation, User $actor): void
@@ -233,20 +252,32 @@ class ChatService
             throw new AuthorizationException('Hanya admin yang dapat menghapus percakapan.');
         }
 
-        $attachmentPaths = $conversation->messages()
-            ->whereNotNull('attachment_path')
-            ->pluck('attachment_path')
-            ->filter(fn ($path) => is_string($path) && $path !== '' && ! str_starts_with($path, 'http://') && ! str_starts_with($path, 'https://'))
-            ->values()
-            ->all();
+        $snapshot = DB::transaction(function () use ($conversation): Conversation {
+            $locked = Conversation::whereKey($conversation->id)->lockForUpdate()->firstOrFail();
 
-        DB::transaction(function () use ($conversation): void {
-            $conversation->delete();
+            $attachmentPaths = $locked->messages()
+                ->whereNotNull('attachment_path')
+                ->pluck('attachment_path')
+                ->filter(fn ($path) => is_string($path) && $path !== '' && ! str_starts_with($path, 'http://') && ! str_starts_with($path, 'https://'))
+                ->values()
+                ->all();
+
+            $copy = $locked->replicate();
+            $copy->id = $locked->id;
+            $copy->updated_at = $locked->updated_at;
+
+            $locked->delete();
+
+            if (! empty($attachmentPaths)) {
+                DB::afterCommit(static function () use ($attachmentPaths): void {
+                    Storage::disk('local')->delete($attachmentPaths);
+                });
+            }
+
+            return $copy;
         });
 
-        if (! empty($attachmentPaths)) {
-            Storage::disk('public')->delete($attachmentPaths);
-        }
+        ConversationUpdated::dispatch($snapshot, 'deleted');
     }
 
     private function assertActiveDoctor(int $doctorId): void

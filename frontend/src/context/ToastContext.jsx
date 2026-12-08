@@ -41,7 +41,21 @@ export function ToastProvider({ children }) {
   const showToast = useCallback(
     ({ title, description, variant = 'info', duration = 4000 }) => {
       const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
-      setToasts((prev) => [...prev, { id, title, description, variant }])
+      setToasts((prev) => {
+        const next = [...prev, { id, title, description, variant }]
+        if (next.length > 5) {
+          const evicted = next.slice(0, next.length - 5)
+          evicted.forEach((item) => {
+            const timer = timersRef.current.get(item.id)
+            if (timer) {
+              window.clearTimeout(timer)
+              timersRef.current.delete(item.id)
+            }
+          })
+          return next.slice(-5)
+        }
+        return next
+      })
 
       if (duration > 0) {
         const timer = window.setTimeout(() => {
@@ -89,7 +103,7 @@ export function ToastProvider({ children }) {
           return (
             <div
               key={toast.id}
-              role="status"
+              role={toast.variant === 'error' ? 'alert' : 'status'}
               className={`pointer-events-auto flex items-start gap-3 rounded-xl border p-3.5 shadow-lg transition ${style.container}`}
             >
               <IconComponent className={`mt-0.5 h-5 w-5 shrink-0 ${style.iconClass}`} />

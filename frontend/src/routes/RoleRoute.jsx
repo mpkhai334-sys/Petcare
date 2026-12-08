@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/Button'
 import { Card, CardContent } from '@/components/ui/Card'
 import { useAuth } from '@/hooks/useAuth'
 
-export function RoleRoute({ allowedRoles }) {
+export function RoleRoute({ allowedRoles = [] }) {
   const { hasRole } = useAuth()
 
   if (!hasRole(allowedRoles)) {

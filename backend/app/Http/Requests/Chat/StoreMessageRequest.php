@@ -17,9 +17,8 @@ class StoreMessageRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'body'        => ['nullable', 'string', 'max:5000', 'required_without:attachment'],
-            'sender_type' => ['sometimes', 'string', 'in:staff,owner'],
-            'attachment'  => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+            'body'       => ['nullable', 'string', 'max:5000', 'required_without:attachment'],
+            'attachment' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
         ];
     }
 

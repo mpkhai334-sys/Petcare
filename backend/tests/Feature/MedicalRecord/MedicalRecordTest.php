@@ -127,7 +127,7 @@ class MedicalRecordTest extends TestCase
 
     public function test_doctor_can_create_emr_with_attachment_weight_sync_and_booking_completion(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
 
         $doctor = User::factory()->doctor()->create();
         $pet = Pet::factory()->create(['weight' => 4.00]);
@@ -179,10 +179,14 @@ class MedicalRecordTest extends TestCase
         $this->assertSame('done', $booking->fresh()->status);
         $this->assertSame('finished', $reservation->fresh()->status);
 
-        // Attachment stored on public disk and URL returned
-        $storedPath = MedicalRecord::firstOrFail()->attachments[0];
-        Storage::disk('public')->assertExists($storedPath);
-        $this->assertStringEndsWith('/storage/' . $storedPath, $response->json('data.attachments.0'));
+        // Attachment stored on private local disk and protected endpoint URL returned
+        $storedRecord = MedicalRecord::firstOrFail();
+        $storedPath = $storedRecord->attachments[0];
+        Storage::disk('local')->assertExists($storedPath);
+        $this->assertStringEndsWith(
+            '/api/v1/medical-records/' . $storedRecord->id . '/attachments/0',
+            (string) $response->json('data.attachments.0')
+        );
     }
 
     public function test_complete_booking_false_keeps_booking_in_progress(): void
@@ -257,7 +261,7 @@ class MedicalRecordTest extends TestCase
             ->assertStatus(422)
             ->assertJsonValidationErrors(['booking_id']);
 
-        // Path traversal in attachments and past follow_up_date -> 422
+        // Past follow_up_date -> 422 (and arbitrary attachments on create are ignored)
         $freshBooking = Booking::factory()->create(['doctor_id' => $doctorA->id, 'status' => 'in_progress']);
         $this->authAs($doctorA)->postJson('/api/v1/medical-records', [
             'booking_id'     => $freshBooking->id,
@@ -267,7 +271,7 @@ class MedicalRecordTest extends TestCase
             'attachments'    => ['../../etc/passwd'],
         ])
             ->assertStatus(422)
-            ->assertJsonValidationErrors(['follow_up_date', 'attachments.0']);
+            ->assertJsonValidationErrors(['follow_up_date']);
     }
 
     public function test_only_author_doctor_can_update_emr_and_identifiers_stay_immutable(): void

@@ -40,7 +40,12 @@ export function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [serverError, setServerError] = useState('')
 
-  const fromPath = location.state?.from?.pathname || '/'
+  const from = location.state?.from
+  const fromPath =
+    from?.pathname && from.pathname !== '/login'
+      ? `${from.pathname}${from.search || ''}${from.hash || ''}`
+      : '/'
+  const showDemoLogin = import.meta.env.DEV || import.meta.env.VITE_ENABLE_DEMO_LOGIN === 'true'
 
   const {
     register,
@@ -218,29 +223,31 @@ export function LoginPage() {
             </form>
 
             {/* Dev Seeder Quick Fill */}
-            <div className="mt-6 border-t border-slate-100 pt-5">
-              <p className="mb-2.5 text-xs font-semibold text-slate-500">
-                Akun Demo Seeder (Password: <code className="rounded bg-slate-100 px-1 py-0.5 text-slate-700">password</code>):
-              </p>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => fillDemoAccount('admin@petcare.id')}
-                  className="rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-left text-xs transition hover:bg-indigo-100/70"
-                >
-                  <p className="font-bold text-indigo-800">Admin Klinik</p>
-                  <p className="truncate text-[11px] text-indigo-600">admin@petcare.id</p>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => fillDemoAccount('andi@petcare.id')}
-                  className="rounded-xl border border-teal-200 bg-teal-50/70 px-3 py-2 text-left text-xs transition hover:bg-teal-100/70"
-                >
-                  <p className="font-bold text-teal-800">Dr. Andi Pratama</p>
-                  <p className="truncate text-[11px] text-teal-600">andi@petcare.id</p>
-                </button>
+            {showDemoLogin ? (
+              <div className="mt-6 border-t border-slate-100 pt-5">
+                <p className="mb-2.5 text-xs font-semibold text-slate-500">
+                  Akun Demo Seeder (Password: <code className="rounded bg-slate-100 px-1 py-0.5 text-slate-700">password</code>):
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => fillDemoAccount('admin@petcare.id')}
+                    className="rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-left text-xs transition hover:bg-indigo-100/70"
+                  >
+                    <p className="font-bold text-indigo-800">Admin Klinik</p>
+                    <p className="truncate text-[11px] text-indigo-600">admin@petcare.id</p>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => fillDemoAccount('andi@petcare.id')}
+                    className="rounded-xl border border-teal-200 bg-teal-50/70 px-3 py-2 text-left text-xs transition hover:bg-teal-100/70"
+                  >
+                    <p className="font-bold text-teal-800">Dr. Andi Pratama</p>
+                    <p className="truncate text-[11px] text-teal-600">andi@petcare.id</p>
+                  </button>
+                </div>
               </div>
-            </div>
+            ) : null}
           </div>
         </div>
       </div>

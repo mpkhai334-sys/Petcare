@@ -13,7 +13,7 @@ class UpdateServiceRequest extends StoreServiceRequest
             'name'             => ['sometimes', 'required', 'string', 'max:255'],
             'category'         => ['sometimes', 'required', 'string', 'max:100'],
             'price'            => ['sometimes', 'required', 'numeric', 'min:0', 'max:9999999999.99'],
-            'duration_minutes' => ['sometimes', 'required', 'integer', 'min:5', 'max:1440'],
+            'duration_minutes' => ['sometimes', 'required', 'integer', 'min:5', 'max:720'],
             'is_active'        => ['sometimes', 'boolean'],
         ];
     }

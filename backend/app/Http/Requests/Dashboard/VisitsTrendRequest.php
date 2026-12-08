@@ -21,7 +21,7 @@ class VisitsTrendRequest extends FormRequest
             'period'    => ['nullable', 'string', Rule::in(['monthly', 'daily'])],
             'months'    => ['nullable', 'integer', 'min:1', 'max:12'],
             'days'      => ['nullable', 'integer', 'min:1', 'max:60'],
-            'doctor_id' => ['nullable', 'integer', 'exists:users,id'],
+            'doctor_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where('role', 'doctor')],
         ];
     }
 

@@ -1,0 +1,288 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Events\MessageSent;
+use App\Models\Booking;
+use App\Models\Conversation;
+use App\Models\MedicalRecord;
+use App\Models\Message;
+use App\Models\Owner;
+use App\Models\Pet;
+use App\Models\Reservation;
+use App\Models\Room;
+use App\Models\Service;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class AuditRegressionTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function authAs(User $user): static
+    {
+        $token = $user->createToken('test')->plainTextToken;
+
+        return $this->withHeader('Authorization', 'Bearer ' . $token);
+    }
+
+    public function test_non_canonical_booking_date_format_cannot_bypass_doctor_conflict(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $doctor = User::factory()->doctor()->create();
+        $service = Service::factory()->create(['duration_minutes' => 60, 'is_active' => true]);
+        $pet1 = Pet::factory()->create();
+        $pet2 = Pet::factory()->create();
+        $futureDate = now()->addDays(3)->format('Y-m-d');
+        $nonCanonicalDate = now()->addDays(3)->format('d-m-Y');
+
+        $this->authAs($admin)->postJson('/api/v1/bookings', [
+            'pet_id'       => $pet1->id,
+            'service_id'   => $service->id,
+            'doctor_id'    => $doctor->id,
+            'booking_date' => $futureDate,
+            'start_time'   => '10:00',
+        ])->assertStatus(201);
+
+        $this->authAs($admin)->postJson('/api/v1/bookings', [
+            'pet_id'       => $pet2->id,
+            'service_id'   => $service->id,
+            'doctor_id'    => $doctor->id,
+            'booking_date' => $nonCanonicalDate,
+            'start_time'   => '10:00',
+        ])->assertStatus(422)->assertJsonValidationErrors(['booking_date']);
+    }
+
+    public function test_same_pet_cannot_be_double_booked_with_two_doctors_at_same_time(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $doctorA = User::factory()->doctor()->create();
+        $doctorB = User::factory()->doctor()->create();
+        $service = Service::factory()->create(['duration_minutes' => 60, 'is_active' => true]);
+        $pet = Pet::factory()->create();
+        $futureDate = now()->addDays(3)->format('Y-m-d');
+
+        $this->authAs($admin)->postJson('/api/v1/bookings', [
+            'pet_id'       => $pet->id,
+            'service_id'   => $service->id,
+            'doctor_id'    => $doctorA->id,
+            'booking_date' => $futureDate,
+            'start_time'   => '09:00',
+        ])->assertStatus(201);
+
+        $this->authAs($admin)->postJson('/api/v1/bookings', [
+            'pet_id'       => $pet->id,
+            'service_id'   => $service->id,
+            'doctor_id'    => $doctorB->id,
+            'booking_date' => $futureDate,
+            'start_time'   => '09:30',
+        ])->assertStatus(422)->assertJsonValidationErrors(['pet_id']);
+    }
+
+    public function test_reservation_availability_rejects_mixed_date_and_start_at_with_422_instead_of_500(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $this->authAs($admin)
+            ->getJson('/api/v1/reservations/availability?date=2026-12-20&start_at=2026-12-20%2010:00:00')
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['date']);
+    }
+
+    public function test_reservation_conflict_normalizes_utc_and_jakarta_timezones(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $room = Room::factory()->create(['is_active' => true]);
+
+        // 09:00-10:00 Asia/Jakarta (+07:00)
+        $this->authAs($admin)->postJson('/api/v1/reservations', [
+            'room_id'  => $room->id,
+            'start_at' => '2026-12-20T09:00:00+07:00',
+            'end_at'   => '2026-12-20T10:00:00+07:00',
+        ])->assertStatus(201);
+
+        // 02:30-03:30 UTC == 09:30-10:30 Asia/Jakarta -> must conflict!
+        $this->authAs($admin)->postJson('/api/v1/reservations', [
+            'room_id'  => $room->id,
+            'start_at' => '2026-12-20T02:30:00Z',
+            'end_at'   => '2026-12-20T03:30:00Z',
+        ])->assertStatus(422)->assertJsonValidationErrors(['start_at']);
+    }
+
+    public function test_doctor_cannot_modify_or_cancel_standalone_clinic_reservation(): void
+    {
+        $doctor = User::factory()->doctor()->create();
+        $room = Room::factory()->create();
+        $standalone = Reservation::factory()->create([
+            'room_id'    => $room->id,
+            'booking_id' => null,
+            'status'     => 'reserved',
+        ]);
+
+        $this->authAs($doctor)->patchJson("/api/v1/reservations/{$standalone->id}/status", [
+            'status' => 'cancelled',
+        ])->assertStatus(403);
+    }
+
+    public function test_emr_and_chat_attachments_require_auth_and_enforce_rbac(): void
+    {
+        Storage::fake('local');
+        Event::fake([MessageSent::class]);
+
+        $doctorA = User::factory()->doctor()->create();
+        $doctorB = User::factory()->doctor()->create();
+
+        // 1. EMR private attachment
+        $booking = Booking::factory()->create(['doctor_id' => $doctorA->id, 'status' => 'in_progress']);
+        $emrFile = UploadedFile::fake()->create('lab.pdf', 50, 'application/pdf');
+        $emrRes = $this->authAs($doctorA)->post('/api/v1/medical-records', [
+            'booking_id'       => $booking->id,
+            'diagnosis'        => 'Normal',
+            'treatment'        => 'Observasi',
+            'attachment_files' => [$emrFile],
+        ], ['Accept' => 'application/json'])->assertStatus(201);
+
+        $emrId = $emrRes->json('data.id');
+        // Unauthenticated -> 401 (reset cached sanctum guard & headers)
+        $this->app['auth']->forgetGuards();
+        $this->flushHeaders()->getJson("/api/v1/medical-records/{$emrId}/attachments/0")->assertStatus(401);
+        // Authenticated doctor -> 200
+        $this->authAs($doctorA)->get("/api/v1/medical-records/{$emrId}/attachments/0")->assertStatus(200);
+
+        // Arbitrary path injection on update -> 422
+        $this->authAs($doctorA)->putJson("/api/v1/medical-records/{$emrId}", [
+            'attachments' => ['https://evil.example/payload.pdf'],
+        ])->assertStatus(422)->assertJsonValidationErrors(['attachments']);
+
+        // 2. Chat private attachment + doctor isolation
+        $conversation = Conversation::factory()->create(['doctor_id' => $doctorA->id, 'status' => 'open']);
+        $chatFile = UploadedFile::fake()->image('ear.png');
+        $msgRes = $this->authAs($doctorA)->post("/api/v1/conversations/{$conversation->id}/messages", [
+            'body'       => 'Lampiran foto',
+            'attachment' => $chatFile,
+        ], ['Accept' => 'application/json'])->assertStatus(201);
+
+        $msgId = $msgRes->json('data.id');
+        // Unauthenticated -> 401
+        $this->app['auth']->forgetGuards();
+        $this->flushHeaders()->getJson("/api/v1/conversations/{$conversation->id}/messages/{$msgId}/attachment")->assertStatus(401);
+        // Other doctor -> 403
+        $this->app['auth']->forgetGuards();
+        $this->authAs($doctorB)->get("/api/v1/conversations/{$conversation->id}/messages/{$msgId}/attachment")->assertStatus(403);
+        // Assigned doctor -> 200
+        $this->app['auth']->forgetGuards();
+        $this->authAs($doctorA)->get("/api/v1/conversations/{$conversation->id}/messages/{$msgId}/attachment")->assertStatus(200);
+    }
+
+    public function test_historical_emr_with_past_follow_up_date_can_still_be_updated(): void
+    {
+        $doctor = User::factory()->doctor()->create();
+        $booking = Booking::factory()->create(['doctor_id' => $doctor->id, 'status' => 'done']);
+        $pastFollowUp = now()->subDays(10)->format('Y-m-d');
+
+        $record = MedicalRecord::factory()->create([
+            'booking_id'     => $booking->id,
+            'pet_id'         => $booking->pet_id,
+            'doctor_id'      => $doctor->id,
+            'follow_up_date' => $pastFollowUp,
+        ]);
+
+        // Re-submitting unchanged historical follow_up_date succeeds
+        $this->authAs($doctor)->putJson("/api/v1/medical-records/{$record->id}", [
+            'diagnosis'      => 'Diagnosis terkoreksi',
+            'treatment'      => 'Tindakan terkoreksi',
+            'follow_up_date' => $pastFollowUp,
+        ])->assertStatus(200)->assertJsonPath('data.diagnosis', 'Diagnosis terkoreksi');
+    }
+
+    public function test_chat_endpoint_forces_staff_sender_type_preventing_owner_spoofing(): void
+    {
+        Event::fake([MessageSent::class]);
+
+        $doctor = User::factory()->doctor()->create();
+        $conversation = Conversation::factory()->create(['doctor_id' => $doctor->id, 'status' => 'open']);
+
+        $res = $this->authAs($doctor)->postJson("/api/v1/conversations/{$conversation->id}/messages", [
+            'body'        => 'Coba spoof owner',
+            'sender_type' => 'owner',
+        ])->assertStatus(201);
+
+        $res->assertJsonPath('data.sender_type', 'staff')
+            ->assertJsonPath('data.sender_id', $doctor->id);
+    }
+
+    public function test_dashboard_summary_with_only_past_date_to_produces_valid_period_range(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $pastDateTo = now()->subMonthNoOverflow()->format('Y-m-15');
+        $expectedFrom = now()->subMonthNoOverflow()->format('Y-m-01');
+
+        $res = $this->authAs($admin)
+            ->getJson("/api/v1/dashboard/summary?date_to={$pastDateTo}")
+            ->assertStatus(200);
+
+        $this->assertSame($expectedFrom, $res->json('data.period.from'));
+        $this->assertSame($pastDateTo, $res->json('data.period.to'));
+    }
+
+    public function test_resetting_user_password_revokes_existing_sanctum_tokens(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $doctor = User::factory()->doctor()->create(['is_active' => true]);
+        $oldToken = $doctor->createToken('web')->plainTextToken;
+
+        $this->authAs($admin)->putJson("/api/v1/users/{$doctor->id}", [
+            'password' => 'new-secure-password',
+        ])->assertStatus(200);
+
+        $this->assertSame(0, $doctor->tokens()->count());
+        $this->app['auth']->forgetGuards();
+        $this->flushHeaders()
+            ->withHeader('Authorization', 'Bearer ' . $oldToken)
+            ->getJson('/api/v1/auth/me')
+            ->assertStatus(401);
+    }
+
+    public function test_deactivated_user_receives_structured_account_deactivated_code(): void
+    {
+        $doctor = User::factory()->doctor()->create(['is_active' => false]);
+
+        $this->authAs($doctor)
+            ->getJson('/api/v1/auth/me')
+            ->assertStatus(403)
+            ->assertJsonPath('code', 'ACCOUNT_DEACTIVATED');
+    }
+
+    public function test_booking_price_snapshot_preserves_historical_revenue_after_service_price_change(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $doctor = User::factory()->doctor()->create();
+        $service = Service::factory()->create(['price' => 150000, 'duration_minutes' => 30, 'is_active' => true]);
+        $pet = Pet::factory()->create();
+        $today = now()->format('Y-m-d');
+
+        $createRes = $this->authAs($admin)->postJson('/api/v1/bookings', [
+            'pet_id'       => $pet->id,
+            'service_id'   => $service->id,
+            'doctor_id'    => $doctor->id,
+            'booking_date' => $today,
+            'start_time'   => '09:00',
+        ])->assertStatus(201);
+
+        $booking = Booking::findOrFail($createRes->json('data.id'));
+        $booking->update(['status' => 'done']);
+
+        // Admin raises service price to 500,000 later
+        $service->update(['price' => 500000]);
+
+        $summaryRes = $this->authAs($admin)
+            ->getJson("/api/v1/dashboard/summary?date={$today}")
+            ->assertStatus(200);
+
+        $this->assertSame(150000, (int) $summaryRes->json('data.revenue.today_completed'));
+    }
+}

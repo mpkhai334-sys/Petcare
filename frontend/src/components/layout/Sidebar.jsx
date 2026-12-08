@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { LogOut, PawPrint, ShieldCheck, Stethoscope, X } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 import { Badge } from '@/components/ui/Badge'
@@ -9,11 +10,29 @@ import { getInitials } from '@/lib/format'
 export function Sidebar({ isOpen, onClose }) {
   const { user, hasRole, logout } = useAuth()
   const toast = useToast()
+  const [isLoggingOut, setIsLoggingOut] = useState(false)
+
+  useEffect(() => {
+    if (!isOpen) return undefined
+    function handleKeyDown(event) {
+      if (event.key === 'Escape') {
+        onClose?.()
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [isOpen, onClose])
 
   async function handleLogout() {
-    await logout()
-    toast.info('Berhasil keluar', 'Sesi Anda telah diakhiri dengan aman.')
-    onClose?.()
+    if (isLoggingOut) return
+    setIsLoggingOut(true)
+    try {
+      await logout()
+      toast.info('Berhasil keluar', 'Sesi Anda telah diakhiri dengan aman.')
+      onClose?.()
+    } finally {
+      setIsLoggingOut(false)
+    }
   }
 
   const sidebarContent = (
@@ -123,10 +142,11 @@ export function Sidebar({ isOpen, onClose }) {
           <button
             type="button"
             onClick={handleLogout}
-            className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
+            disabled={isLoggingOut}
+            className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 disabled:cursor-not-allowed disabled:opacity-60"
           >
             <LogOut className="h-3.5 w-3.5" />
-            <span>Keluar dari Akun</span>
+            <span>{isLoggingOut ? 'Keluar...' : 'Keluar dari Akun'}</span>
           </button>
         </div>
       </div>
@@ -142,7 +162,7 @@ export function Sidebar({ isOpen, onClose }) {
 
       {/* Mobile Drawer */}
       {isOpen ? (
-        <div className="fixed inset-0 z-40 flex lg:hidden">
+        <div role="dialog" aria-modal="true" aria-label="Menu navigasi" className="fixed inset-0 z-40 flex lg:hidden">
           <div
             className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs"
             onClick={onClose}

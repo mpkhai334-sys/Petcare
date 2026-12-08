@@ -17,11 +17,11 @@ class CheckAvailabilityRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'date'       => ['nullable', 'date_format:Y-m-d'],
-            'room_id'    => ['required_without:date', 'nullable', 'integer', 'exists:rooms,id'],
-            'start_at'   => ['required_without:date', 'nullable', 'date'],
+            'date'       => ['nullable', 'date_format:Y-m-d', 'prohibits:start_at,end_at'],
+            'room_id'    => ['required_without:date', 'required_with:start_at,end_at', 'nullable', 'integer', 'exists:rooms,id'],
+            'start_at'   => ['required_without:date', 'required_with:end_at', 'nullable', 'date'],
             'end_at'     => array_merge(
-                ['required_without:date', 'nullable', 'date'],
+                ['required_without:date', 'required_with:start_at', 'nullable', 'date'],
                 $this->filled('start_at') ? ['after:start_at'] : [],
             ),
             'exclude_id' => ['nullable', 'integer', 'exists:reservations,id'],
@@ -35,7 +35,9 @@ class CheckAvailabilityRequest extends FormRequest
     {
         return [
             'date.date_format'         => 'Format tanggal harus YYYY-MM-DD.',
+            'date.prohibits'           => 'Parameter date tidak dapat digabung dengan start_at atau end_at.',
             'room_id.required_without' => 'Ruangan wajib dipilih jika tanggal timeline tidak diisi.',
+            'room_id.required_with'    => 'Ruangan wajib dipilih saat mengecek ketersediaan rentang waktu.',
             'room_id.integer'          => 'ID ruangan tidak valid.',
             'room_id.exists'           => 'Data ruangan tidak ditemukan.',
             'start_at.required_without'=> 'Waktu mulai wajib diisi jika tanggal timeline tidak diisi.',

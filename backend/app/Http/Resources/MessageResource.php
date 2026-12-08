@@ -7,17 +7,20 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 class MessageResource extends JsonResource
 {
-    public static function resolveAttachmentUrl(?string $path): ?string
+    public static function resolveAttachmentUrl(?string $path, ?int $conversationId = null, ?int $messageId = null): ?string
     {
         if (! is_string($path) || trim($path) === '') {
             return null;
         }
 
-        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
-            return $path;
+        if ($conversationId !== null && $messageId !== null) {
+            return route('conversations.messages.attachment', [
+                'conversation' => $conversationId,
+                'message'      => $messageId,
+            ]);
         }
 
-        return asset('storage/' . ltrim($path, '/'));
+        return null;
     }
 
     /**
@@ -36,7 +39,7 @@ class MessageResource extends JsonResource
                 return $this->sender !== null ? new UserResource($this->sender) : null;
             }),
             'body'            => $this->body,
-            'attachment_url'  => self::resolveAttachmentUrl($this->attachment_path),
+            'attachment_url'  => self::resolveAttachmentUrl($this->attachment_path, $this->conversation_id, $this->id),
             'read_at'         => $this->read_at?->toISOString(),
             'created_at'      => $this->created_at?->toISOString(),
             'updated_at'      => $this->updated_at?->toISOString(),

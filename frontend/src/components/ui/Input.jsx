@@ -1,3 +1,5 @@
+import { useId } from 'react'
+
 export function Input({
   id,
   label,
@@ -9,7 +11,9 @@ export function Input({
   ref,
   ...props
 }) {
-  const inputId = id || props.name
+  const generatedId = useId()
+  const inputId = id || generatedId
+  const messageId = error || hint ? `${inputId}-message` : undefined
 
   return (
     <div className="space-y-1.5">
@@ -29,6 +33,8 @@ export function Input({
         <input
           id={inputId}
           ref={ref}
+          aria-invalid={error ? 'true' : undefined}
+          aria-describedby={messageId}
           className={`w-full rounded-xl border bg-white py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition focus:outline-none focus:ring-2 ${
             leftIcon ? 'pl-10' : 'pl-3.5'
           } ${rightElement ? 'pr-10' : 'pr-3.5'} ${
@@ -45,9 +51,9 @@ export function Input({
       </div>
 
       {error ? (
-        <p className="text-xs font-medium text-rose-600">{error}</p>
+        <p id={messageId} className="text-xs font-medium text-rose-600">{error}</p>
       ) : hint ? (
-        <p className="text-xs text-slate-500">{hint}</p>
+        <p id={messageId} className="text-xs text-slate-500">{hint}</p>
       ) : null}
     </div>
   )

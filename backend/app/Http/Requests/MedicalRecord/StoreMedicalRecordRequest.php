@@ -23,8 +23,6 @@ class StoreMedicalRecordRequest extends FormRequest
             'prescription'       => ['nullable', 'string', 'max:5000'],
             'weight_at_visit'    => ['nullable', 'numeric', 'min:0.01', 'max:9999.99'],
             'follow_up_date'     => ['nullable', 'date', 'after_or_equal:today'],
-            'attachments'        => ['nullable', 'array', 'max:10'],
-            'attachments.*'      => ['string', 'max:500', 'not_regex:/\.\./'],
             'attachment_files'   => ['nullable', 'array', 'max:5'],
             'attachment_files.*' => ['file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
             'complete_booking'   => ['sometimes', 'boolean'],

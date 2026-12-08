@@ -10,6 +10,7 @@ use App\Models\Pet;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\DB;
 
 class PetController extends Controller
 {
@@ -19,11 +20,12 @@ class PetController extends Controller
         $query = Pet::query()->with('owner');
 
         if (is_string($request->query('search')) && ($search = trim($request->query('search'))) !== '') {
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('breed', 'like', "%{$search}%")
-                    ->orWhereHas('owner', function ($ownerQuery) use ($search) {
-                        $ownerQuery->where('name', 'like', "%{$search}%");
+            $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search);
+            $query->where(function ($q) use ($escaped) {
+                $q->where('name', 'like', "%{$escaped}%")
+                    ->orWhere('breed', 'like', "%{$escaped}%")
+                    ->orWhereHas('owner', function ($ownerQuery) use ($escaped) {
+                        $ownerQuery->where('name', 'like', "%{$escaped}%");
                     });
             });
         }
@@ -64,7 +66,19 @@ class PetController extends Controller
 
     public function update(UpdatePetRequest $request, Pet $pet): JsonResponse
     {
-        $pet->update($request->validated());
+        $data = $request->validated();
+
+        if (
+            isset($data['owner_id'])
+            && (int) $data['owner_id'] !== (int) $pet->owner_id
+            && $pet->bookings()->whereIn('status', ['pending', 'confirmed', 'in_progress'])->exists()
+        ) {
+            return response()->json([
+                'message' => 'Pemilik hewan tidak dapat diubah karena hewan masih memiliki booking aktif.',
+            ], 409);
+        }
+
+        $pet->update($data);
 
         return response()->json([
             'message' => 'Data hewan berhasil diperbarui.',
@@ -74,13 +88,23 @@ class PetController extends Controller
 
     public function destroy(Pet $pet): JsonResponse
     {
-        if ($pet->bookings()->exists() || $pet->medicalRecords()->exists()) {
+        $deleted = DB::transaction(function () use ($pet) {
+            $lockedPet = Pet::whereKey($pet->id)->lockForUpdate()->firstOrFail();
+
+            if ($lockedPet->bookings()->exists() || $lockedPet->medicalRecords()->exists()) {
+                return false;
+            }
+
+            $lockedPet->delete();
+
+            return true;
+        });
+
+        if (! $deleted) {
             return response()->json([
                 'message' => 'Hewan tidak dapat dihapus karena masih memiliki riwayat booking atau rekam medis.',
             ], 409);
         }
-
-        $pet->delete();
 
         return response()->json([
             'message' => 'Data hewan berhasil dihapus.',

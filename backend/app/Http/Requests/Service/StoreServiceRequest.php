@@ -20,7 +20,7 @@ class StoreServiceRequest extends FormRequest
             'name'             => ['required', 'string', 'max:255'],
             'category'         => ['required', 'string', 'max:100'],
             'price'            => ['required', 'numeric', 'min:0', 'max:9999999999.99'],
-            'duration_minutes' => ['required', 'integer', 'min:5', 'max:1440'],
+            'duration_minutes' => ['required', 'integer', 'min:5', 'max:720'],
             'is_active'        => ['sometimes', 'boolean'],
         ];
     }
@@ -44,7 +44,7 @@ class StoreServiceRequest extends FormRequest
             'duration_minutes.required' => 'Durasi layanan wajib diisi.',
             'duration_minutes.integer'  => 'Durasi layanan harus berupa bilangan bulat.',
             'duration_minutes.min'      => 'Durasi layanan minimal 5 menit.',
-            'duration_minutes.max'      => 'Durasi layanan maksimal 1440 menit.',
+            'duration_minutes.max'      => 'Durasi layanan maksimal 720 menit (12 jam).',
             'is_active.boolean'         => 'Status aktif harus berupa boolean.',
         ];
     }
