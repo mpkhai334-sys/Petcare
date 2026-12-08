@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\MedicalRecordController;
 use App\Http\Controllers\Api\OwnerController;
 use App\Http\Controllers\Api\PetController;
+use App\Http\Controllers\Api\PortalController;
 use App\Http\Controllers\Api\ReservationController;
 use App\Http\Controllers\Api\RoomController;
 use App\Http\Controllers\Api\ServiceController;
@@ -17,8 +18,9 @@ use Illuminate\Support\Facades\Route;
 Route::get('/ping', fn () => response()->json(['message' => 'pong', 'app' => 'PetCare API']));
 
 Route::prefix('v1')->group(function () {
-    // Auth routes (Fase 3) - Rate limited per email+IP untuk proteksi brute force
+    // Auth routes (Fase 3 + Customer Sign Up) - Rate limited untuk proteksi brute force & spam
     Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:login');
+    Route::post('auth/register', [AuthController::class, 'register'])->middleware('throttle:register');
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('auth/logout', [AuthController::class, 'logout']);
@@ -93,6 +95,37 @@ Route::prefix('v1')->group(function () {
                 Route::apiResource('services', ServiceController::class)->only(['store', 'update', 'destroy']);
                 Route::apiResource('rooms', RoomController::class)->only(['store', 'update', 'destroy']);
                 Route::apiResource('users', UserController::class);
+            });
+
+            // Customer / Owner Portal routes (terisolasi ketat per owner_id)
+            Route::prefix('portal')->middleware('role:owner')->group(function () {
+                Route::get('profile', [PortalController::class, 'profile']);
+                Route::put('profile', [PortalController::class, 'updateProfile']);
+
+                Route::get('catalog/services', [PortalController::class, 'catalogServices']);
+                Route::get('catalog/doctors', [PortalController::class, 'catalogDoctors']);
+
+                Route::get('pets', [PortalController::class, 'pets']);
+                Route::post('pets', [PortalController::class, 'storePet']);
+                Route::put('pets/{pet}', [PortalController::class, 'updatePet']);
+                Route::delete('pets/{pet}', [PortalController::class, 'destroyPet']);
+
+                Route::get('bookings', [PortalController::class, 'bookings']);
+                Route::post('bookings', [PortalController::class, 'storeBooking']);
+                Route::delete('bookings/{booking}', [PortalController::class, 'cancelBooking']);
+
+                Route::get('medical-records', [PortalController::class, 'medicalRecords']);
+                Route::get('medical-records/{medicalRecord}', [PortalController::class, 'showMedicalRecord']);
+                Route::get('medical-records/{medicalRecord}/attachments/{index}', [PortalController::class, 'downloadMedicalRecordAttachment'])
+                    ->whereNumber('index')
+                    ->name('portal.medical-records.attachments.show');
+
+                Route::get('conversations', [PortalController::class, 'conversations']);
+                Route::post('conversations', [PortalController::class, 'storeConversation']);
+                Route::get('conversations/{conversation}', [PortalController::class, 'showConversation']);
+                Route::post('conversations/{conversation}/messages', [PortalController::class, 'sendMessage']);
+                Route::get('conversations/{conversation}/messages/{message}/attachment', [PortalController::class, 'downloadChatAttachment'])
+                    ->name('portal.conversations.messages.attachment');
             });
         });
     });

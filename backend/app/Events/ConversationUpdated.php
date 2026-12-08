@@ -44,6 +44,10 @@ class ConversationUpdated implements ShouldBroadcastNow
             $channels[] = new PrivateChannel('clinic.conversations.unassigned');
         }
 
+        if ($this->conversation->owner_id !== null) {
+            $channels[] = new PrivateChannel('owners.' . $this->conversation->owner_id . '.conversations');
+        }
+
         return $channels;
     }
 

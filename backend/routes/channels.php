@@ -22,3 +22,9 @@ Broadcast::channel('clinic.conversations.unassigned', function (User $user): boo
 Broadcast::channel('doctors.{doctorId}.conversations', function (User $user, int|string $doctorId): bool {
     return (bool) $user->is_active && $user->role === 'doctor' && (int) $user->id === (int) $doctorId;
 });
+
+Broadcast::channel('owners.{ownerId}.conversations', function (User $user, int|string $ownerId): bool {
+    $profileId = $user->ownerProfile?->id;
+
+    return (bool) $user->is_active && $user->role === 'owner' && $profileId !== null && (int) $profileId === (int) $ownerId;
+});

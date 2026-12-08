@@ -38,6 +38,11 @@ class MessageSent implements ShouldBroadcastNow
             $channels[] = new PrivateChannel('clinic.conversations.unassigned');
         }
 
+        $ownerId = $this->message->conversation?->owner_id;
+        if ($ownerId !== null) {
+            $channels[] = new PrivateChannel('owners.' . $ownerId . '.conversations');
+        }
+
         return $channels;
     }
 

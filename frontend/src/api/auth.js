@@ -6,6 +6,11 @@ export const authApi = {
     return data
   },
 
+  async register(payload) {
+    const { data } = await apiClient.post('/auth/register', payload)
+    return data
+  },
+
   async logout() {
     const { data } = await apiClient.post('/auth/logout')
     return data

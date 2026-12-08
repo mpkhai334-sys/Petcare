@@ -12,7 +12,7 @@ import {
   Stethoscope,
 } from 'lucide-react'
 import { useForm } from 'react-hook-form'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { z } from 'zod'
 import { extractApiError } from '@/api/client'
 import { Button } from '@/components/ui/Button'
@@ -72,8 +72,11 @@ export function LoginPage() {
 
     try {
       const user = await login(values)
-      toast.success(`Selamat datang, ${user.name}`, `Masuk sebagai ${user.role === 'admin' ? 'Admin Klinik' : 'Dokter Hewan'}`)
-      navigate(fromPath, { replace: true })
+      const roleLabel =
+        user.role === 'admin' ? 'Admin Klinik' : user.role === 'doctor' ? 'Dokter Hewan' : 'Pemilik Hewan'
+      toast.success(`Selamat datang, ${user.name}`, `Masuk sebagai ${roleLabel}`)
+      const target = user.role === 'owner' ? '/portal' : fromPath
+      navigate(target, { replace: true })
     } catch (error) {
       const parsed = extractApiError(error, 'Gagal masuk. Periksa kembali email dan kata sandi Anda.')
       setServerError(parsed.message)
@@ -221,6 +224,13 @@ export function LoginPage() {
                 Masuk ke Dashboard
               </Button>
             </form>
+
+            <p className="mt-5 text-center text-xs text-slate-600">
+              Pemilik hewan baru?{' '}
+              <Link to="/register" className="font-bold text-teal-700 hover:underline">
+                Daftar Akun Customer
+              </Link>
+            </p>
 
             {/* Dev Seeder Quick Fill */}
             {showDemoLogin ? (

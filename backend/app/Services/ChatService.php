@@ -31,6 +31,12 @@ class ChatService
                 || (int) $conversation->doctor_id === (int) $user->id;
         }
 
+        if ($user->role === 'owner') {
+            $ownerId = $user->ownerProfile?->id;
+
+            return $ownerId !== null && (int) $conversation->owner_id === (int) $ownerId;
+        }
+
         return false;
     }
 

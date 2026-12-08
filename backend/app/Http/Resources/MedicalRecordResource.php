@@ -14,11 +14,15 @@ class MedicalRecordResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        $routeName = $request->user()?->isOwner()
+            ? 'portal.medical-records.attachments.show'
+            : 'medical-records.attachments.show';
+
         $attachments = collect($this->attachments ?? [])
             ->filter(fn ($item) => is_string($item) && trim($item) !== '')
             ->values()
-            ->map(function (string $item, int $index): string {
-                return route('medical-records.attachments.show', [
+            ->map(function (string $item, int $index) use ($routeName): string {
+                return route($routeName, [
                     'medicalRecord' => $this->id,
                     'index'         => $index,
                 ]);

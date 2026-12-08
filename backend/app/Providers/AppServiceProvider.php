@@ -28,6 +28,10 @@ class AppServiceProvider extends ServiceProvider
             );
         });
 
+        RateLimiter::for('register', function (Request $request) {
+            return Limit::perMinute(5)->by('register:' . $request->ip());
+        });
+
         RateLimiter::for('login', function (Request $request) {
             $email = is_string($request->input('email'))
                 ? strtolower(trim($request->input('email')))

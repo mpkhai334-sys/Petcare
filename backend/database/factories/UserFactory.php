@@ -60,6 +60,17 @@ class UserFactory extends Factory
     }
 
     /**
+     * Indicate that the user is a customer owner.
+     */
+    public function owner(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role'           => 'owner',
+            'specialization' => null,
+        ]);
+    }
+
+    /**
      * Indicate that the user is inactive.
      */
     public function inactive(): static

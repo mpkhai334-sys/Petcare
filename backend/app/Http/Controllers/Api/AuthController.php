@@ -4,16 +4,56 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Http\Requests\Auth\RegisterRequest;
 use App\Http\Resources\UserResource;
+use App\Models\Owner;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\PersonalAccessToken;
 
 class AuthController extends Controller
 {
+    /**
+     * Register a new customer (owner) account and issue API token.
+     */
+    public function register(RegisterRequest $request): JsonResponse
+    {
+        $validated = $request->validated();
+
+        $user = DB::transaction(function () use ($validated): User {
+            $createdUser = User::create([
+                'name'           => $validated['name'],
+                'email'          => $validated['email'],
+                'password'       => $validated['password'],
+                'role'           => 'owner',
+                'specialization' => null,
+                'is_active'      => true,
+            ]);
+
+            Owner::create([
+                'user_id' => $createdUser->id,
+                'name'    => $validated['name'],
+                'phone'   => $validated['phone'],
+                'email'   => $validated['email'],
+                'address' => $validated['address'] ?? null,
+            ]);
+
+            return $createdUser->load('ownerProfile');
+        });
+
+        $token = $user->createToken('web')->plainTextToken;
+
+        return response()->json([
+            'message' => 'Pendaftaran akun berhasil. Selamat datang di PetCare!',
+            'token'   => $token,
+            'user'    => new UserResource($user),
+        ], 201);
+    }
+
     /**
      * Handle user login and issue API token.
      */
@@ -38,6 +78,10 @@ class AuthController extends Controller
             ], 403);
         }
 
+        if ($user->isOwner()) {
+            $user->load('ownerProfile');
+        }
+
         $token = $user->createToken('web')->plainTextToken;
 
         return response()->json([
@@ -52,8 +96,13 @@ class AuthController extends Controller
      */
     public function me(Request $request): JsonResponse
     {
+        $user = $request->user();
+        if ($user->isOwner()) {
+            $user->load('ownerProfile');
+        }
+
         return response()->json([
-            'user' => new UserResource($request->user()),
+            'user' => new UserResource($user),
         ]);
     }
 

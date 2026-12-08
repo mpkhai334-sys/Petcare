@@ -41,7 +41,7 @@ class UserController extends Controller
     public function index(Request $request): AnonymousResourceCollection
     {
         $perPage = min(max((int) $request->integer('per_page', 15), 1), 100);
-        $query = User::query();
+        $query = User::query()->whereIn('role', ['admin', 'doctor']);
 
         if (is_string($request->query('search')) && ($search = trim($request->query('search'))) !== '') {
             $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search);

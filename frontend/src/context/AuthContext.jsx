@@ -96,6 +96,18 @@ export function AuthProvider({ children }) {
     return data.user
   }, [])
 
+  const register = useCallback(async (payload) => {
+    const data = await authApi.register(payload)
+    if (!data?.token || !data?.user) {
+      throw new Error('Respons pendaftaran dari server tidak lengkap.')
+    }
+    setAuthToken(data.token)
+    setToken(data.token)
+    setUser(data.user)
+    queryClient.clear()
+    return data.user
+  }, [])
+
   const logout = useCallback(async () => {
     try {
       if (getAuthToken()) {
@@ -131,12 +143,14 @@ export function AuthProvider({ children }) {
       isBootstrapping,
       isAdmin: user?.role === 'admin',
       isDoctor: user?.role === 'doctor',
+      isOwner: user?.role === 'owner',
       hasRole,
       login,
+      register,
       logout,
       refreshUser,
     }),
-    [user, token, isBootstrapping, hasRole, login, logout, refreshUser],
+    [user, token, isBootstrapping, hasRole, login, register, logout, refreshUser],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

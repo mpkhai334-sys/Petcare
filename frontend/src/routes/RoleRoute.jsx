@@ -5,9 +5,10 @@ import { Card, CardContent } from '@/components/ui/Card'
 import { useAuth } from '@/hooks/useAuth'
 
 export function RoleRoute({ allowedRoles = [] }) {
-  const { hasRole } = useAuth()
+  const { hasRole, isOwner } = useAuth()
 
   if (!hasRole(allowedRoles)) {
+    const homeTarget = isOwner ? '/portal' : '/'
     return (
       <Card className="mx-auto mt-10 max-w-lg border-rose-200">
         <CardContent className="flex flex-col items-center py-10 text-center">
@@ -18,8 +19,8 @@ export function RoleRoute({ allowedRoles = [] }) {
           <p className="mt-1 text-sm text-slate-500">
             Halaman ini hanya tersedia untuk peran tertentu ({allowedRoles.join(', ')}).
           </p>
-          <Link to="/" className="mt-5">
-            <Button variant="primary">Kembali ke Dashboard</Button>
+          <Link to={homeTarget} className="mt-5">
+            <Button variant="primary">{isOwner ? 'Kembali ke Portal Customer' : 'Kembali ke Dashboard'}</Button>
           </Link>
         </CardContent>
       </Card>
