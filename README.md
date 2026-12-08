@@ -11,18 +11,18 @@
 > **Dashboard manajemen klinik hewan** berbasis web untuk dokter hewan dan admin klinik. Kelola konsultasi, booking, reservasi ruangan, dan rekam medis hewan dalam satu platform.
 
 > [!NOTE]
-> ### 🐾 STATUS PENGEMBANGAN: FASE 0–11 TUNTAS
-> Repository ini telah menyelesaikan Backend, Frontend, dan Pengujian Otomatis (`QA`):
+> ### 🐾 STATUS PENGEMBANGAN: FASE 0–9 TUNTAS | FASE 10–11 DALAM PERBAIKAN AUDIT
+> Repository ini telah menyelesaikan fondasi Backend & Frontend, sementara implementasi Fase 10–11 sedang dalam perbaikan temuan audit teknis:
 > - **Fase 0–2:** Setup Infrastruktur, Database Migration 13 tabel, Model Relasi, dan Seeder Dummy Data.
 > - **Fase 3:** Autentikasi API Sanctum (`login`, `logout`, `me`) & Proteksi Brute-Force + Inactive User.
 > - **Fase 4:** CRUD Master Data lengkap (`owners`, `pets`, `services`, `rooms`, `users`, `doctors`) & Role RBAC.
 > - **Fase 5:** Modul Transaksi Booking Janji Temu & Algoritma Pencegahan Bentrok Jadwal Dokter.
 > - **Fase 6 & 6B:** Modul Reservasi Ruangan (`/reservations`) serta Riwayat & Rekam Medis / EMR (`/medical-records`).
 > - **Fase 7:** Endpoint Dashboard Statistik, Top Layanan, Jadwal Staf/Ruangan, Tren Kunjungan, & Distribusi Spesies (`/dashboard/*`).
-> - **Fase 8:** Modul Chat Konsultasi Realtime (`/conversations/*`), upload lampiran, read receipt, serta WebSocket Event Broadcasting & Channel Authorization (`/api/v1/broadcasting/auth`) siap Laravel Reverb.
+> - **Fase 8:** Modul Chat Konsultasi Realtime (`/conversations/*`), upload lampiran, read receipt, serta WebSocket Event Broadcasting & Channel Authorization (`/api/v1/broadcasting/auth`) siap Laravel Reverb *(paket `laravel/reverb` belum terpasang)*.
 > - **Fase 9:** Fondasi Frontend React 19 + Vite 8 + Tailwind CSS v4 (React Router, TanStack Query, Axios Interceptor, Echo Client, React Hook Form + Zod, Auth/RBAC Route Guards, Layout Shell, & Login).
-> - **Fase 10:** Halaman-halaman operasional & CRUD interaktif lengkap (`DashboardPage` Recharts, `PatientsPage`, `CatalogPage`, `StaffPage`, `BookingsPage`, `ReservationsPage`, `MedicalRecordsPage`, `ChatPage`).
-> - **Fase 11:** Pengujian integrasi E2E lintas modul backend (`ClinicWorkflowTest.php`, total 110 Feature test), 7 suite Vitest + Testing Library frontend (`17` test lulus), & laporan QA.
+> - **Fase 10 *(Dalam Perbaikan)*:** Halaman operasional & CRUD Frontend (`DashboardPage`, `PatientsPage`, `CatalogPage`, `StaffPage`, `BookingsPage`, `ReservationsPage`, `MedicalRecordsPage`, `ChatPage`) — masih ada temuan bug yang perlu dibereskan.
+> - **Fase 11 *(Belum Selesai)*:** Integrasi test backend (`ClinicWorkflowTest.php`, 111 test lulus di SQLite), 7 suite Vitest (`17` test mock) — cakupan test & verifikasi real-DB masih perlu dilengkapi setelah perbaikan bug.
 > - **Tahap Akhir (Fase 12):** Deployment server produksi.
 
 ---
@@ -44,6 +44,7 @@
 - [Role & Akses](#-role--akses)
 - [Progress Pengerjaan](#-progress-pengerjaan)
 - [Lisensi](#-lisensi)
+- [Temuan Audit & Bug Aktif (11 Item)](#-temuan-audit--bug-aktif-11-item)
 
 ---
 
@@ -287,8 +288,8 @@ Base URL: `/api/v1`
 - [x] Fase 7 — Endpoint Dashboard
 - [x] Fase 8 — Chat Realtime (Reverb)
 - [x] Fase 9 — Setup Frontend React
-- [x] Fase 10 — Halaman-halaman Frontend
-- [x] Fase 11 — Testing
+- [ ] Fase 10 — Halaman-halaman Frontend *(dalam perbaikan temuan audit)*
+- [ ] Fase 11 — Testing *(perlu verifikasi ulang & lengkapi cakupan test)*
 - [ ] Fase 12 — Deployment
 
 ---
@@ -297,3 +298,21 @@ Base URL: `/api/v1`
 
 Project ini dibuat untuk keperluan pengembangan sistem manajemen klinik hewan.  
 Dibuat dengan ❤️ menggunakan Laravel & React.
+
+---
+
+## 🐛 Temuan Audit & Bug Aktif (11 Item)
+
+Ringkasan bug terverifikasi dari audit menyeluruh (Backend + Frontend Fase 10–11 + Kontrak API) yang **wajib dibereskan sebelum Fase 11 dinyatakan lulus dan lanjut ke Fase 12**:
+
+1. **Payload sampah di form Ruangan (`CatalogPage.jsx`):** `RoomFormModal` mengirim `price` dan `duration_minutes` (`NaN` → `null`) hasil copy-paste dari form Layanan saat `POST`/`PUT /api/v1/rooms`.
+2. **Dropdown `eligibleBookings` EMR bocor (`MedicalRecordsPage.jsx`):** Filter hanya mengecek halaman 1 EMR yang sedang tampil (`per_page: 10`), sedangkan `BookingController::index` tidak eager-load `medicalRecord`. Akibatnya booking yang sudah punya EMR di halaman 2+ tetap muncul dan gagal `422` saat disubmit.
+3. **Edit EMR + upload file gagal mengosongkan field opsional & tertahan tanggal lama (`MedicalRecordsPage.jsx`, `medicalRecords.js`, `UpdateMedicalRecordRequest.php`):** Saat `hasFiles = true`, `toMedicalRecordFormData()` men-skip nilai `null` sehingga `prescription`, `weight_at_visit`, atau `follow_up_date` lama tidak bisa dihapus; selain itu `UpdateMedicalRecordRequest` masih memaksa `follow_up_date >= today` sehingga edit EMR lama dengan jadwal kontrol lampau ditolak `422`.
+4. **Wiring Echo di `ChatPage.jsx` pincang & paket Reverb belum terpasang:** `ChatPage` membuat koneksi Echo baru tiap klik chat tanpa subscribe ke channel inbox (`clinic.conversations` / `doctors.{id}.conversations`), dan di backend paket `laravel/reverb` belum terinstall di `composer.json` serta service port `8080` belum ada di `docker-compose.yml` (`BROADCAST_CONNECTION=log`).
+5. **Aksi status & hapus di `ReservationsPage.jsx` tidak sinkron dengan backend:** Tidak ada tombol **Batalkan** (`PATCH /reservations/{id}/status` ke `cancelled`) untuk status `reserved`/`in_use`, sementara tombol hapus (`Trash2`) Admin tetap muncul di status `in_use`/`finished` yang pasti ditolak `409 Conflict`.
+6. **Mayoritas `useQuery` tidak menangani `isError`:** `BookingsPage`, `ReservationsPage`, `MedicalRecordsPage`, `PatientsPage`, `CatalogPage`, `StaffPage`, `ChatPage`, serta 4 query chart/jadwal di `DashboardPage` tidak menampilkan pesan error saat API gagal (tampil seolah data kosong / panel kanan blank).
+7. **Bug UX & mutasi di `ChatPage.jsx`:** `readMutation` dan `statusMutation` tidak punya handler `onError`, `<input type="file">` tidak di-reset setelah kirim pesan, invalidasi query memakai `selectedId` closure alih-alih ID mutasi, dan `ConfirmDialog` mengakses `activeConversation.id` tanpa optional chaining (`?.`).
+8. **Cache invalidation & profil sendiri belum sinkron (`PatientsPage.jsx`, `StaffPage.jsx`):** Edit Owner tidak menginvalidasi `['pets']`, hapus Pet tidak menginvalidasi `['owners']` (`pets_count` basi), dan Admin yang mengedit akunnya sendiri di `StaffPage` tidak memanggil `refreshUser()` serta masih bisa mengubah `role`/`is_active` sendiri (ditolak `422`).
+9. **Celah cakupan test & klaim verifikasi Fase 11 (`LAPORAN_PENGUJIAN_FASE_11.md`, Vitest):** Laporan Fase 11 mengklaim status terverifikasi padahal PHPUnit belum sempat dieksekusi di mesin pembuatnya; di sisi frontend seluruh test (`7` file, `17` test) 100% mock API dan `5` halaman utama (`DashboardPage`, `ReservationsPage`, `MedicalRecordsPage`, `CatalogPage`, `StaffPage`) masih `0` test.
+10. **Postman Collection & Dokumentasi CRUD tidak konsisten (`PetCare_API_CRUD.postman_collection.json`, `LAPORAN_DOKUMENTASI_CRUD_API.md`):** Postman hardcode `"booking_id": 1` pada Create EMR padahal instruksi koleksi menyuruh login Admin (`403`) dan 5 endpoint CRUD belum masuk; dokumen CRUD masih menyisakan placeholder `*[NPM Mahasiswa]*` dan jumlah test stale (`107` vs `110` Feature test methods).
+11. **Isu keamanan, integritas, & locking backend yang belum tersentuh:** Lampiran EMR & Chat masih disimpan di disk `public` (`/storage/...`) tanpa proteksi auth/RBAC; `StoreBookingRequest` masih menerima format `booking_date` non-`Y-m-d` yang bisa melewati deteksi bentrok `whereDate()`; `generateBookingCode()` berisiko deadlock/duplikat saat transaksi paralel; `StoreMessageRequest` masih mengizinkan staf mengirim `sender_type: 'owner'`; dan relasi `Booking::reservation()` memakai `hasOne` polos yang bisa mengembalikan reservasi `cancelled` lama.
