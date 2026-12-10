@@ -82,17 +82,45 @@ return [
                     'scheme' => env('REVERB_SCHEME', 'https'),
                     'useTLS' => env('REVERB_SCHEME', 'https') === 'https',
                 ],
-                'allowed_origins' => array_values(array_filter(array_map(
-                    'trim',
-                    explode(',', (string) env(
-                        'REVERB_ALLOWED_ORIGINS',
-                        implode(',', array_unique(array_filter([
-                            parse_url((string) env('FRONTEND_URL', 'http://localhost:5173'), PHP_URL_HOST),
-                            'localhost',
-                            '127.0.0.1',
-                        ]))),
-                    )),
-                ))),
+                'allowed_origins' => (static function (): array {
+                    $explicit = trim((string) env('REVERB_ALLOWED_ORIGINS', ''));
+                    if ($explicit !== '') {
+                        return array_values(array_filter(array_map(
+                            static function (string $origin): ?string {
+                                $trimmed = trim($origin);
+                                if ($trimmed === '' || $trimmed === '*') {
+                                    return $trimmed !== '' ? $trimmed : null;
+                                }
+
+                                $host = parse_url($trimmed, PHP_URL_HOST);
+
+                                return is_string($host) && $host !== '' ? $host : $trimmed;
+                            },
+                            explode(',', $explicit),
+                        )));
+                    }
+
+                    $frontendHosts = array_map(
+                        static function (string $url): ?string {
+                            $trimmed = trim($url);
+                            if ($trimmed === '') {
+                                return null;
+                            }
+
+                            $host = parse_url($trimmed, PHP_URL_HOST);
+
+                            return is_string($host) && $host !== '' ? $host : null;
+                        },
+                        explode(',', (string) env('FRONTEND_URL', 'http://localhost:5173,http://127.0.0.1:5173')),
+                    );
+
+                    if (env('APP_ENV', 'production') !== 'production') {
+                        $frontendHosts[] = 'localhost';
+                        $frontendHosts[] = '127.0.0.1';
+                    }
+
+                    return array_values(array_unique(array_filter($frontendHosts)));
+                })(),
                 'ping_interval' => env('REVERB_APP_PING_INTERVAL', 60),
                 'activity_timeout' => env('REVERB_APP_ACTIVITY_TIMEOUT', 30),
                 'max_connections' => env('REVERB_APP_MAX_CONNECTIONS'),
