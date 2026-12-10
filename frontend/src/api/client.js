@@ -47,9 +47,32 @@ apiClient.interceptors.request.use((config) => {
   return config
 })
 
+async function normalizeBlobErrorData(error) {
+  const data = error?.response?.data
+  if (typeof Blob === 'undefined' || !(data instanceof Blob)) {
+    return
+  }
+
+  const contentType = String(data.type || error?.response?.headers?.['content-type'] || '')
+  if (contentType && !contentType.includes('json') && !contentType.includes('text')) {
+    return
+  }
+
+  try {
+    const text = await data.text()
+    if (text) {
+      error.response.data = JSON.parse(text)
+    }
+  } catch {
+    // Keep original Blob when payload is not valid JSON
+  }
+}
+
 apiClient.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
+    await normalizeBlobErrorData(error)
+
     const status = error?.response?.status
     const errorCode = error?.response?.data?.code
     const requestUrl = String(error?.config?.url || '')
@@ -84,8 +107,14 @@ export async function openProtectedFile(url) {
 
   const response = await apiClient.get(url, { responseType: 'blob' })
   const blobUrl = window.URL.createObjectURL(response.data)
-  const popup = window.open(blobUrl, '_blank', 'noopener,noreferrer')
-  if (!popup && typeof document !== 'undefined') {
+  const popup = window.open(blobUrl, '_blank')
+  if (popup) {
+    try {
+      popup.opener = null
+    } catch {
+      // Ignore opener assignment restriction in hardened environments
+    }
+  } else if (typeof document !== 'undefined') {
     const link = document.createElement('a')
     link.href = blobUrl
     link.target = '_blank'
