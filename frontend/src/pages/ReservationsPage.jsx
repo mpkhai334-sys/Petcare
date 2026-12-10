@@ -199,6 +199,7 @@ export function ReservationsPage() {
     mutationFn: (id) => reservationsApi.remove(id),
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ['reservations'] })
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] })
       toast.success(res?.message || 'Reservasi dihapus.')
       setDeleteConfirm({ open: false, item: null })
     },

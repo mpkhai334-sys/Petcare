@@ -39,13 +39,21 @@ export function getEchoClient(token) {
     window.Pusher = Pusher
   }
 
-  const scheme = import.meta.env.VITE_REVERB_SCHEME || 'http'
+  const isDev = Boolean(import.meta.env.DEV)
+  const appKey = import.meta.env.VITE_REVERB_APP_KEY || (isDev ? 'petcare-reverb-key' : '')
+  const wsHost = import.meta.env.VITE_REVERB_HOST || (isDev ? 'localhost' : '')
+
+  if (!appKey || !wsHost) {
+    return null
+  }
+
+  const scheme = import.meta.env.VITE_REVERB_SCHEME || (isDev ? 'http' : 'https')
   const port = parsePort(import.meta.env.VITE_REVERB_PORT, scheme)
 
   echoInstance = new Echo({
     broadcaster: 'reverb',
-    key: import.meta.env.VITE_REVERB_APP_KEY || 'petcare-reverb-key',
-    wsHost: import.meta.env.VITE_REVERB_HOST || 'localhost',
+    key: appKey,
+    wsHost,
     wsPort: port,
     wssPort: port,
     forceTLS: scheme === 'https',

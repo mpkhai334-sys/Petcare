@@ -74,6 +74,7 @@ function OwnerFormModal({ isOpen, onClose, initialData }) {
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ['owners'] })
       queryClient.invalidateQueries({ queryKey: ['pets'] })
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] })
       toast.success(res?.message || (isEditing ? 'Data pemilik diperbarui.' : 'Pemilik ditambahkan.'))
       onClose()
     },
@@ -167,6 +168,7 @@ function PetFormModal({ isOpen, onClose, initialData, owners }) {
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ['pets'] })
       queryClient.invalidateQueries({ queryKey: ['owners'] })
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] })
       toast.success(res?.message || (isEditing ? 'Data hewan diperbarui.' : 'Hewan ditambahkan.'))
       onClose()
     },
@@ -295,6 +297,7 @@ export function PatientsPage() {
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ['owners'] })
       queryClient.invalidateQueries({ queryKey: ['pets'] })
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] })
       toast.success(res?.message || 'Data berhasil dihapus.')
       setDeleteConfirm({ open: false, type: null, item: null })
     },

@@ -345,7 +345,7 @@ export function BookingsPage() {
                       </td>
                       <td className="px-5 py-3.5">
                         <p className="font-medium text-slate-800">{bk.service?.name || '-'}</p>
-                        <p className="text-xs text-slate-500">{formatCurrency(bk.service?.price)}</p>
+                        <p className="text-xs text-slate-500">{formatCurrency(bk.price ?? bk.service?.price)}</p>
                       </td>
                       <td className="px-5 py-3.5 text-xs text-slate-700">{bk.doctor?.name || '-'}</td>
                       <td className="px-5 py-3.5">

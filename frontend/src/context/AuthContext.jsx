@@ -71,8 +71,29 @@ export function AuthProvider({ children }) {
     }
 
     function handleStorage(event) {
-      if (event.key === AUTH_TOKEN_KEY && !event.newValue) {
+      if (event.key !== AUTH_TOKEN_KEY) return
+
+      if (!event.newValue) {
         clearSession()
+        return
+      }
+
+      if (event.newValue !== token) {
+        disconnectEcho()
+        queryClient.clear()
+        setToken(event.newValue)
+        setIsBootstrapping(true)
+        authApi
+          .getMe()
+          .then((profile) => {
+            setUser(profile)
+          })
+          .catch(() => {
+            clearSession()
+          })
+          .finally(() => {
+            setIsBootstrapping(false)
+          })
       }
     }
 
@@ -82,13 +103,14 @@ export function AuthProvider({ children }) {
       window.removeEventListener('petcare:unauthorized', handleUnauthorized)
       window.removeEventListener('storage', handleStorage)
     }
-  }, [clearSession, toast])
+  }, [clearSession, toast, token])
 
   const login = useCallback(async (credentials) => {
     const data = await authApi.login(credentials)
     if (!data?.token || !data?.user) {
       throw new Error('Respons login dari server tidak lengkap.')
     }
+    disconnectEcho()
     setAuthToken(data.token)
     setToken(data.token)
     setUser(data.user)
@@ -101,6 +123,7 @@ export function AuthProvider({ children }) {
     if (!data?.token || !data?.user) {
       throw new Error('Respons pendaftaran dari server tidak lengkap.')
     }
+    disconnectEcho()
     setAuthToken(data.token)
     setToken(data.token)
     setUser(data.user)

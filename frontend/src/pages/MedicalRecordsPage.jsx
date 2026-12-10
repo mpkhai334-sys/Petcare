@@ -89,6 +89,7 @@ function EmrFormModal({ isOpen, onClose, initialData, eligibleBookings }) {
       queryClient.invalidateQueries({ queryKey: ['medical-records'] })
       queryClient.invalidateQueries({ queryKey: ['bookings'] })
       queryClient.invalidateQueries({ queryKey: ['pets'] })
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] })
       toast.success(res?.message || 'Rekam medis disimpan.')
       resetFileInput()
       onClose()

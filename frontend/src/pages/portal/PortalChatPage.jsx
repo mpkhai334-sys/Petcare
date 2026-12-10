@@ -84,9 +84,13 @@ export function PortalChatPage() {
         queryClient.invalidateQueries({ queryKey: ['portal-conversation-detail', selectedId] })
         queryClient.invalidateQueries({ queryKey: ['portal-conversations'] })
       })
-      ch?.listen('.conversation.updated', () => {
-        queryClient.invalidateQueries({ queryKey: ['portal-conversation-detail', selectedId] })
+      ch?.listen('.conversation.updated', (event) => {
         queryClient.invalidateQueries({ queryKey: ['portal-conversations'] })
+        if (event?.action === 'deleted') {
+          setSelectedId((prev) => (prev === selectedId ? null : prev))
+          return
+        }
+        queryClient.invalidateQueries({ queryKey: ['portal-conversation-detail', selectedId] })
       })
     } catch {
       // Fallback via REST
