@@ -855,4 +855,60 @@ class AuditRegressionTest extends TestCase
             ->get("/api/v1/medical-records/{$emr->id}/attachments/99999999999999999999")
             ->assertStatus(404);
     }
+
+    public function test_retroactive_medical_record_does_not_overwrite_latest_pet_weight_and_supports_url_attachment_retention(): void
+    {
+        Storage::fake('local');
+
+        $doctor = User::factory()->doctor()->create();
+        $pet = Pet::factory()->create(['weight' => 4.0]);
+
+        $olderBooking = Booking::factory()->create([
+            'pet_id' => $pet->id,
+            'doctor_id' => $doctor->id,
+            'booking_date' => '2026-12-01',
+            'start_time' => '09:00:00',
+            'status' => 'done',
+        ]);
+        $newerBooking = Booking::factory()->create([
+            'pet_id' => $pet->id,
+            'doctor_id' => $doctor->id,
+            'booking_date' => '2026-12-10',
+            'start_time' => '10:00:00',
+            'status' => 'done',
+        ]);
+
+        // Record newer visit first -> pet weight becomes 5.2 kg
+        $newerRes = $this->authAs($doctor)->post('/api/v1/medical-records', [
+            'booking_id' => $newerBooking->id,
+            'diagnosis' => 'Sehat kontrol',
+            'treatment' => 'Vaksin booster',
+            'weight_at_visit' => 5.2,
+            'attachment_files' => [
+                UploadedFile::fake()->image('file-a.png'),
+                UploadedFile::fake()->image('file-b.png'),
+            ],
+        ], ['Accept' => 'application/json'])->assertStatus(201);
+
+        $this->assertEquals(5.2, (float) $pet->fresh()->weight);
+
+        // Backfill older Dec 1 visit -> must NOT overwrite pet weight from 5.2 back to 3.4
+        $this->authAs($doctor)->postJson('/api/v1/medical-records', [
+            'booking_id' => $olderBooking->id,
+            'diagnosis' => 'Flu ringan lampau',
+            'treatment' => 'Obat flu',
+            'weight_at_visit' => 3.4,
+        ])->assertStatus(201);
+
+        $this->assertEquals(5.2, (float) $pet->fresh()->weight);
+
+        // Selective attachment retention using canonical URL returned by MedicalRecordResource
+        $recordId = $newerRes->json('data.id');
+        $firstUrl = $newerRes->json('data.attachments.0');
+        $updateRes = $this->authAs($doctor)->putJson("/api/v1/medical-records/{$recordId}", [
+            'attachments' => [$firstUrl],
+        ])->assertStatus(200);
+
+        $this->assertCount(1, $updateRes->json('data.attachments'));
+    }
 }

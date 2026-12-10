@@ -427,37 +427,44 @@ class DashboardService
 
         $startStr = $start->format('Y-m-d');
         $endStr = $end->format('Y-m-d');
+        $isSqlite = DB::getDriverName() === 'sqlite';
+        $dateExpr = $isSqlite ? 'DATE(bookings.booking_date)' : 'bookings.booking_date';
 
-        $rows = $this->applyDateRange(
-            Booking::query()
-                ->join('services', 'bookings.service_id', '=', 'services.id')
-                ->when($scopedDoctorId !== null, fn (Builder $q) => $q->where('bookings.doctor_id', $scopedDoctorId)),
-            'bookings.booking_date',
-            $startStr,
-            $endStr,
-        )
-            ->select([
-                'bookings.booking_date',
-                'bookings.status',
-                DB::raw('COALESCE(bookings.price, services.price) as effective_price'),
-            ])
+        $trendQuery = DB::table('bookings')
+            ->join('services', 'bookings.service_id', '=', 'services.id')
+            ->when($scopedDoctorId !== null, fn ($q) => $q->where('bookings.doctor_id', $scopedDoctorId));
+
+        if ($isSqlite) {
+            $trendQuery->whereDate('bookings.booking_date', '>=', $startStr)
+                ->whereDate('bookings.booking_date', '<=', $endStr);
+        } else {
+            $trendQuery->where('bookings.booking_date', '>=', $startStr)
+                ->where('bookings.booking_date', '<=', $endStr);
+        }
+
+        $rows = $trendQuery
+            ->selectRaw("
+                {$dateExpr} as bucket_date,
+                COUNT(*) as total_count,
+                SUM(CASE WHEN bookings.status = 'done' THEN 1 ELSE 0 END) as completed_count,
+                SUM(CASE WHEN bookings.status = 'cancelled' THEN 1 ELSE 0 END) as cancelled_count,
+                SUM(CASE WHEN bookings.status = 'done' THEN COALESCE(bookings.price, services.price) ELSE 0 END) as revenue_sum
+            ")
+            ->groupBy(DB::raw($dateExpr))
             ->get();
 
         $keyFormat = $period === 'daily' ? 'Y-m-d' : 'Y-m';
 
         foreach ($rows as $row) {
-            $bucketKey = Carbon::parse($row->booking_date)->format($keyFormat);
+            $bucketKey = Carbon::parse((string) $row->bucket_date)->format($keyFormat);
             if (! isset($buckets[$bucketKey])) {
                 continue;
             }
 
-            $buckets[$bucketKey]['total']++;
-            if ($row->status === 'done') {
-                $buckets[$bucketKey]['completed']++;
-                $buckets[$bucketKey]['revenue'] += (float) $row->effective_price;
-            } elseif ($row->status === 'cancelled') {
-                $buckets[$bucketKey]['cancelled']++;
-            }
+            $buckets[$bucketKey]['total'] += (int) $row->total_count;
+            $buckets[$bucketKey]['completed'] += (int) $row->completed_count;
+            $buckets[$bucketKey]['cancelled'] += (int) $row->cancelled_count;
+            $buckets[$bucketKey]['revenue'] += (float) $row->revenue_sum;
         }
 
         $items = array_map(function (array $bucket): array {
