@@ -13,15 +13,25 @@ class TopTreatmentsRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if (is_string($this->input('include_cancelled'))) {
+            $parsed = filter_var($this->input('include_cancelled'), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+            if ($parsed !== null) {
+                $this->merge(['include_cancelled' => $parsed]);
+            }
+        }
+    }
+
     /**
      * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
         return [
-            'date_from' => ['nullable', 'date_format:Y-m-d'],
+            'date_from' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:2000-01-01', 'before_or_equal:2037-12-31'],
             'date_to' => array_merge(
-                ['nullable', 'date_format:Y-m-d'],
+                ['nullable', 'date_format:Y-m-d', 'after_or_equal:2000-01-01', 'before_or_equal:2037-12-31'],
                 $this->filled('date_from') ? ['after_or_equal:date_from'] : [],
             ),
             'limit' => ['nullable', 'integer', 'min:1', 'max:20'],

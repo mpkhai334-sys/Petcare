@@ -28,6 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'active' => EnsureUserIsActive::class,
         ]);
 
+        $middleware->trustProxies(at: env('TRUSTED_PROXIES'));
         $middleware->appendToGroup('api', SecurityHeadersMiddleware::class);
         $middleware->throttleApi();
         $middleware->redirectGuestsTo(fn (Request $request) => null);

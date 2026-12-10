@@ -12,6 +12,16 @@ class StoreMedicalRecordRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if (is_string($this->input('complete_booking'))) {
+            $parsed = filter_var($this->input('complete_booking'), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+            if ($parsed !== null) {
+                $this->merge(['complete_booking' => $parsed]);
+            }
+        }
+    }
+
     /**
      * @return array<string, ValidationRule|array<mixed>|string>
      */
@@ -23,9 +33,9 @@ class StoreMedicalRecordRequest extends FormRequest
             'treatment' => ['required', 'string', 'max:5000'],
             'prescription' => ['nullable', 'string', 'max:5000'],
             'weight_at_visit' => ['nullable', 'numeric', 'min:0.01', 'max:9999.99'],
-            'follow_up_date' => ['nullable', 'date', 'after_or_equal:today'],
+            'follow_up_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:today', 'before_or_equal:2100-12-31'],
             'attachment_files' => ['nullable', 'array', 'max:5'],
-            'attachment_files.*' => ['file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+            'attachment_files.*' => ['file', 'mimes:jpg,jpeg,png,pdf', 'mimetypes:image/jpeg,image/png,application/pdf', 'max:5120'],
             'complete_booking' => ['sometimes', 'boolean'],
         ];
     }

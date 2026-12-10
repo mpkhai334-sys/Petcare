@@ -75,12 +75,24 @@ class ReservationController extends Controller
                 ->where('end_at', '>', $dayStart);
         }
 
-        if (($startFrom = $this->parseDateTimeParam($request->query('start_from'), false)) !== null) {
+        if (is_string($request->query('start_from')) && trim($request->query('start_from')) !== '') {
+            $startFrom = $this->parseDateTimeParam($request->query('start_from'), false);
+            if ($startFrom === null) {
+                throw ValidationException::withMessages([
+                    'start_from' => ['Format filter start_from tidak valid atau di luar rentang tahun 2000–2100.'],
+                ]);
+            }
             $hasChronologicalFilter = true;
             $query->where('start_at', '>=', $startFrom->format('Y-m-d H:i:s'));
         }
 
-        if (($endTo = $this->parseDateTimeParam($request->query('end_to'), true)) !== null) {
+        if (is_string($request->query('end_to')) && trim($request->query('end_to')) !== '') {
+            $endTo = $this->parseDateTimeParam($request->query('end_to'), true);
+            if ($endTo === null) {
+                throw ValidationException::withMessages([
+                    'end_to' => ['Format filter end_to tidak valid atau di luar rentang tahun 2000–2100.'],
+                ]);
+            }
             $query->where('end_at', '<=', $endTo->format('Y-m-d H:i:s'));
         }
 
@@ -279,7 +291,11 @@ class ReservationController extends Controller
         try {
             $parsed = Carbon::createFromFormat('Y-m-d', $trimmed);
 
-            return ($parsed !== false && $parsed->format('Y-m-d') === $trimmed) ? $parsed : null;
+            if ($parsed === false || $parsed->format('Y-m-d') !== $trimmed) {
+                return null;
+            }
+
+            return ($parsed->year >= 2000 && $parsed->year <= 2100) ? $parsed : null;
         } catch (Throwable) {
             return null;
         }
@@ -291,11 +307,23 @@ class ReservationController extends Controller
             return null;
         }
 
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/', $trimmed, $m) !== 1) {
+            return null;
+        }
+
+        if (! checkdate((int) $m[2], (int) $m[3], (int) $m[1])) {
+            return null;
+        }
+
         try {
             $appTimezone = (string) config('app.timezone', 'Asia/Jakarta');
-            $parsed = Carbon::parse($trimmed)->timezone($appTimezone);
+            $parsed = Carbon::parse($trimmed, $appTimezone)->timezone($appTimezone);
 
-            if ($endOfDayIfDateOnly && preg_match('/^\d{4}-\d{2}-\d{2}$/', $trimmed) === 1) {
+            if ($parsed->year < 2000 || $parsed->year > 2100) {
+                return null;
+            }
+
+            if ($endOfDayIfDateOnly && strlen($trimmed) === 10) {
                 return $parsed->endOfDay();
             }
 

@@ -17,7 +17,7 @@ class StorePortalBookingRequest extends FormRequest
      */
     public function rules(): array
     {
-        $maxDate = now()->addMonths(6)->format('Y-m-d');
+        $maxDate = now()->addMonthsNoOverflow(6)->format('Y-m-d');
 
         return [
             'pet_id' => ['required', 'integer', 'exists:pets,id'],

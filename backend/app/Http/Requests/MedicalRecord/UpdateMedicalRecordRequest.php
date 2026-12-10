@@ -15,7 +15,7 @@ class UpdateMedicalRecordRequest extends StoreMedicalRecordRequest
         $existingFollowUp = $record?->follow_up_date?->format('Y-m-d');
         $incomingFollowUp = $this->input('follow_up_date');
 
-        $followUpRules = ['sometimes', 'nullable', 'date'];
+        $followUpRules = ['sometimes', 'nullable', 'date_format:Y-m-d', 'after_or_equal:2000-01-01', 'before_or_equal:2100-12-31'];
         if (is_string($incomingFollowUp) && $incomingFollowUp !== '' && $incomingFollowUp !== $existingFollowUp) {
             $followUpRules[] = 'after_or_equal:today';
         }
@@ -29,7 +29,7 @@ class UpdateMedicalRecordRequest extends StoreMedicalRecordRequest
             'attachments' => ['sometimes', 'nullable', 'array', 'max:10'],
             'attachments.*' => ['string', 'max:500', 'not_regex:/\.\./'],
             'attachment_files' => ['sometimes', 'nullable', 'array', 'max:5'],
-            'attachment_files.*' => ['file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+            'attachment_files.*' => ['file', 'mimes:jpg,jpeg,png,pdf', 'mimetypes:image/jpeg,image/png,application/pdf', 'max:5120'],
         ];
     }
 }

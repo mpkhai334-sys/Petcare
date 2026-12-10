@@ -20,8 +20,8 @@ class StoreReservationRequest extends FormRequest
         return [
             'room_id' => ['required', 'integer', 'exists:rooms,id'],
             'booking_id' => ['nullable', 'integer', 'exists:bookings,id'],
-            'start_at' => ['required', 'date'],
-            'end_at' => ['required', 'date', 'after:start_at'],
+            'start_at' => ['required', 'date', 'after_or_equal:2000-01-01 00:00:00', 'before_or_equal:2100-12-31 23:59:59'],
+            'end_at' => ['required', 'date', 'after:start_at', 'before_or_equal:2100-12-31 23:59:59'],
             'notes' => ['nullable', 'string', 'max:2000'],
         ];
     }

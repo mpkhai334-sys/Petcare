@@ -136,12 +136,12 @@ class MedicalRecordService
 
                 $removedPaths = [];
 
-                if (array_key_exists('attachments', $data) || ! empty($uploadedFiles)) {
+                if ((array_key_exists('attachments', $data) && $data['attachments'] !== null) || ! empty($uploadedFiles)) {
                     $basePaths = $existingPaths;
 
-                    if (array_key_exists('attachments', $data)) {
+                    if (array_key_exists('attachments', $data) && $data['attachments'] !== null) {
                         $requestedItems = array_values(array_filter(
-                            $data['attachments'] ?? [],
+                            $data['attachments'],
                             fn ($item) => is_string($item) && trim($item) !== '',
                         ));
 

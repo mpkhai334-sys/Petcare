@@ -106,11 +106,11 @@ class DashboardService
 
         $totalOwners = $scopedDoctorId === null
             ? Owner::count()
-            : (int) Booking::where('doctor_id', $scopedDoctorId)->distinct()->count('owner_id');
+            : (int) Booking::where('doctor_id', $scopedDoctorId)->where('status', '!=', 'cancelled')->distinct()->count('owner_id');
 
         $totalPets = $scopedDoctorId === null
             ? Pet::count()
-            : (int) Booking::where('doctor_id', $scopedDoctorId)->distinct()->count('pet_id');
+            : (int) Booking::where('doctor_id', $scopedDoctorId)->where('status', '!=', 'cancelled')->distinct()->count('pet_id');
 
         $activeDoctors = User::where('role', 'doctor')
             ->where('is_active', true)
@@ -494,7 +494,10 @@ class DashboardService
         $counts = Pet::query()
             ->when(
                 $scopedDoctorId !== null,
-                fn (Builder $q) => $q->whereHas('bookings', fn (Builder $b) => $b->where('doctor_id', $scopedDoctorId)),
+                fn (Builder $q) => $q->whereHas(
+                    'bookings',
+                    fn (Builder $b) => $b->where('doctor_id', $scopedDoctorId)->where('status', '!=', 'cancelled'),
+                ),
             )
             ->select('species', DB::raw('COUNT(*) as total'))
             ->groupBy('species')

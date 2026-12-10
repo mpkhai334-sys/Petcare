@@ -18,11 +18,11 @@ class CheckAvailabilityRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'date' => ['nullable', 'date_format:Y-m-d', 'prohibits:start_at,end_at'],
+            'date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:2000-01-01', 'before_or_equal:2100-12-31', 'prohibits:start_at,end_at'],
             'room_id' => ['required_without:date', 'required_with:start_at,end_at', 'nullable', 'integer', 'exists:rooms,id'],
-            'start_at' => ['required_without:date', 'required_with:end_at', 'nullable', 'date'],
+            'start_at' => ['required_without:date', 'required_with:end_at', 'nullable', 'date', 'after_or_equal:2000-01-01 00:00:00', 'before_or_equal:2100-12-31 23:59:59'],
             'end_at' => array_merge(
-                ['required_without:date', 'required_with:start_at', 'nullable', 'date'],
+                ['required_without:date', 'required_with:start_at', 'nullable', 'date', 'after_or_equal:2000-01-01 00:00:00', 'before_or_equal:2100-12-31 23:59:59'],
                 $this->filled('start_at') ? ['after:start_at'] : [],
             ),
             'exclude_id' => ['nullable', 'integer', 'exists:reservations,id'],

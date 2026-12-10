@@ -64,21 +64,29 @@ class PortalController extends Controller
         $owner = $this->resolveOwner($request);
         $validated = $request->validated();
 
-        DB::transaction(function () use ($request, $owner, $validated): void {
-            $owner->update([
+        $updatedOwner = DB::transaction(function () use ($request, $owner, $validated): Owner {
+            $lockedOwner = Owner::whereKey($owner->id)->lockForUpdate()->firstOrFail();
+            $lockedUser = User::whereKey($request->user()->id)->lockForUpdate()->firstOrFail();
+
+            $ownerPayload = [
                 'name' => trim($validated['name']),
                 'phone' => trim($validated['phone']),
-                'address' => isset($validated['address']) && trim((string) $validated['address']) !== ''
-                    ? trim((string) $validated['address'])
-                    : null,
-            ]);
+            ];
+            if (array_key_exists('address', $validated)) {
+                $ownerPayload['address'] = is_string($validated['address']) && trim($validated['address']) !== ''
+                    ? trim($validated['address'])
+                    : null;
+            }
 
-            $request->user()->update(['name' => trim($validated['name'])]);
-        });
+            $lockedOwner->update($ownerPayload);
+            $lockedUser->update(['name' => trim($validated['name'])]);
+
+            return $lockedOwner->fresh();
+        }, 3);
 
         return response()->json([
             'message' => 'Profil berhasil diperbarui.',
-            'data' => new OwnerResource($owner->fresh()),
+            'data' => new OwnerResource($updatedOwner),
         ]);
     }
 

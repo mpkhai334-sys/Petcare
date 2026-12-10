@@ -9,10 +9,13 @@ use App\Http\Resources\UserResource;
 use App\Models\Booking;
 use App\Models\Message;
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class UserController extends Controller
 {
@@ -65,7 +68,13 @@ class UserController extends Controller
 
     public function store(StoreUserRequest $request): JsonResponse
     {
-        $user = User::create($request->validated())->refresh();
+        try {
+            $user = User::create($request->validated())->refresh();
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages([
+                'email' => ['Email tersebut sudah digunakan oleh akun lain.'],
+            ]);
+        }
 
         return response()->json([
             'message' => 'Data staf berhasil ditambahkan.',
@@ -109,41 +118,52 @@ class UserController extends Controller
 
         $currentActor = $request->user();
 
-        $updatedUser = DB::transaction(function () use ($user, $data, $passwordChanged, $currentActor): ?User {
-            $lockedUser = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+        try {
+            $updatedUser = DB::transaction(function () use ($user, $data, $passwordChanged, $currentActor): ?User {
+                $lockedUser = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
 
-            if (
-                isset($data['role'])
-                && $lockedUser->role === 'doctor'
-                && $data['role'] !== 'doctor'
-                && (
-                    $lockedUser->bookings()->whereIn('status', ['pending', 'confirmed', 'in_progress'])->exists()
-                    || $lockedUser->conversations()->where('status', 'open')->exists()
-                )
-            ) {
-                return null;
-            }
+                if (
+                    isset($data['role'])
+                    && $lockedUser->role === 'doctor'
+                    && $data['role'] !== 'doctor'
+                    && (
+                        $lockedUser->bookings()->whereIn('status', ['pending', 'confirmed', 'in_progress'])->exists()
+                        || $lockedUser->conversations()->where('status', 'open')->exists()
+                    )
+                ) {
+                    return null;
+                }
 
-            $lockedUser->update($data);
+                $emailChanged = isset($data['email'])
+                    && strtolower((string) $data['email']) !== strtolower((string) $lockedUser->email);
+                $roleChanged = isset($data['role']) && $data['role'] !== $lockedUser->role;
 
-            if (! $lockedUser->is_active) {
-                $lockedUser->tokens()->delete();
-            } elseif ($passwordChanged) {
-                $currentTokenId = $lockedUser->id === $currentActor->id
-                    ? $currentActor->currentAccessToken()?->id
-                    : null;
+                $lockedUser->update($data);
 
-                $lockedUser->tokens()
-                    ->when($currentTokenId, fn ($q) => $q->where('id', '!=', $currentTokenId))
-                    ->delete();
-            }
+                if (! $lockedUser->is_active || $roleChanged) {
+                    $lockedUser->tokens()->delete();
+                } elseif ($passwordChanged || $emailChanged) {
+                    $currentToken = $lockedUser->id === $currentActor->id
+                        ? $currentActor->currentAccessToken()
+                        : null;
+                    $currentTokenId = $currentToken instanceof PersonalAccessToken ? $currentToken->id : null;
 
-            return $lockedUser->fresh();
-        });
+                    $lockedUser->tokens()
+                        ->when($currentTokenId, fn ($q) => $q->where('id', '!=', $currentTokenId))
+                        ->delete();
+                }
+
+                return $lockedUser->fresh();
+            }, 3);
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages([
+                'email' => ['Email tersebut sudah digunakan oleh akun lain.'],
+            ]);
+        }
 
         if ($updatedUser === null) {
             return response()->json([
-                'message' => 'Peran dokter tidak dapat diubah karena masih memiliki booking aktif.',
+                'message' => 'Peran dokter tidak dapat diubah karena masih memiliki booking aktif atau percakapan terbuka.',
             ], 409);
         }
 

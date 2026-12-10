@@ -126,7 +126,7 @@ class ReservationService
                 ->firstOrFail();
 
             $currentBooking = $lockedReservation->booking_id !== null
-                ? Booking::whereKey($lockedReservation->booking_id)->sharedLock()->first()
+                ? Booking::whereKey($lockedReservation->booking_id)->lockForUpdate()->first()
                 : null;
 
             $this->ensureActorCanManageReservation($currentBooking, $actor);
@@ -197,7 +197,7 @@ class ReservationService
                 ->firstOrFail();
 
             $currentBooking = $lockedReservation->booking_id !== null
-                ? Booking::whereKey($lockedReservation->booking_id)->sharedLock()->first()
+                ? Booking::whereKey($lockedReservation->booking_id)->lockForUpdate()->first()
                 : null;
 
             $this->ensureActorCanManageReservation($currentBooking, $actor);

@@ -15,11 +15,14 @@ use App\Models\Room;
 use App\Models\Service;
 use App\Models\User;
 use App\Services\BookingService;
+use Illuminate\Broadcasting\Broadcasters\NullBroadcaster;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class AuditRegressionTest extends TestCase
@@ -28,6 +31,7 @@ class AuditRegressionTest extends TestCase
 
     private function authAs(User $user): static
     {
+        auth()->forgetGuards();
         $token = $user->createToken('test')->plainTextToken;
 
         return $this->withHeader('Authorization', 'Bearer '.$token);
@@ -305,7 +309,7 @@ class AuditRegressionTest extends TestCase
     public function test_staff_user_endpoints_reject_customer_owner_accounts(): void
     {
         $admin = User::factory()->admin()->create();
-        $ownerUser = User::factory()->owner()->create();
+        $ownerUser = User::factory()->customer()->create();
         $ownerProfile = Owner::factory()->create(['user_id' => $ownerUser->id]);
 
         $this->authAs($admin)
@@ -322,7 +326,7 @@ class AuditRegressionTest extends TestCase
 
         $this->assertDatabaseHas('users', [
             'id' => $ownerUser->id,
-            'role' => 'owner',
+            'role' => 'customer',
         ]);
         $this->assertDatabaseHas('owners', [
             'id' => $ownerProfile->id,
@@ -333,7 +337,7 @@ class AuditRegressionTest extends TestCase
     public function test_message_sent_broadcast_includes_portal_attachment_url_for_owner(): void
     {
         $doctor = User::factory()->doctor()->create();
-        $ownerUser = User::factory()->owner()->create();
+        $ownerUser = User::factory()->customer()->create();
         $owner = Owner::factory()->create(['user_id' => $ownerUser->id]);
         $conversation = Conversation::factory()->create([
             'owner_id' => $owner->id,
@@ -643,7 +647,7 @@ class AuditRegressionTest extends TestCase
     {
         $admin = User::factory()->admin()->create(['email' => 'secret-admin@petcare.id']);
         $doctor = User::factory()->doctor()->create(['email' => 'secret-doc@petcare.id']);
-        $ownerUser = User::factory()->owner()->create();
+        $ownerUser = User::factory()->customer()->create();
         $owner = Owner::factory()->create(['user_id' => $ownerUser->id]);
         $pet = Pet::factory()->create(['owner_id' => $owner->id]);
 
@@ -735,7 +739,7 @@ class AuditRegressionTest extends TestCase
         require base_path('routes/channels.php');
         $channels = Broadcast::getChannels();
 
-        $ownerUser = User::factory()->owner()->create();
+        $ownerUser = User::factory()->customer()->create();
         $owner = Owner::factory()->create(['user_id' => $ownerUser->id]);
         $doctor = User::factory()->doctor()->create();
         $conversation = Conversation::factory()->create([
@@ -769,7 +773,7 @@ class AuditRegressionTest extends TestCase
     {
         $doctor = User::factory()->doctor()->create(['is_active' => true]);
         $service = Service::factory()->create(['duration_minutes' => 30, 'is_active' => true]);
-        $ownerUser = User::factory()->owner()->create();
+        $ownerUser = User::factory()->customer()->create();
         $owner = Owner::factory()->create(['user_id' => $ownerUser->id]);
         $pet = Pet::factory()->create(['owner_id' => $owner->id]);
         $futureDate = now()->addDays(2)->format('Y-m-d');
@@ -819,7 +823,7 @@ class AuditRegressionTest extends TestCase
     public function test_deleting_portal_owner_cleans_up_linked_user_and_room_deactivation_is_guarded(): void
     {
         $admin = User::factory()->admin()->create();
-        $ownerUser = User::factory()->owner()->create(['email' => 'portal-cleanup@example.com']);
+        $ownerUser = User::factory()->customer()->create(['email' => 'portal-cleanup@example.com']);
         $owner = Owner::factory()->create([
             'user_id' => $ownerUser->id,
             'email' => 'portal-cleanup@example.com',
@@ -910,5 +914,245 @@ class AuditRegressionTest extends TestCase
         ])->assertStatus(200);
 
         $this->assertCount(1, $updateRes->json('data.attachments'));
+    }
+
+    public function test_customer_role_rename_is_enforced_on_registration_and_portal_access(): void
+    {
+        $registerRes = $this->postJson('/api/v1/auth/register', [
+            'name' => 'Pelanggan Baru',
+            'email' => 'customer-role-check@example.com',
+            'phone' => '081234567899',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+        ])->assertStatus(201);
+
+        $this->assertSame('customer', $registerRes->json('user.role'));
+        $this->assertNotNull($registerRes->json('user.owner_id'));
+
+        $token = $registerRes->json('token');
+        $this->withHeader('Authorization', 'Bearer '.$token)
+            ->getJson('/api/v1/portal/profile')
+            ->assertStatus(200)
+            ->assertJsonPath('data.name', 'Pelanggan Baru');
+
+        $this->withHeader('Authorization', 'Bearer '.$token)
+            ->getJson('/api/v1/bookings')
+            ->assertStatus(403);
+
+        $doctor = User::factory()->doctor()->create();
+        $this->authAs($doctor)
+            ->getJson('/api/v1/portal/profile')
+            ->assertStatus(403);
+    }
+
+    public function test_doctor_cannot_modify_portal_customer_email_via_owners_endpoint(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $doctor = User::factory()->doctor()->create();
+        $customerUser = User::factory()->customer()->create([
+            'name' => 'Budi Pelanggan',
+            'email' => 'budi-cust@example.com',
+        ]);
+        $customerToken = $customerUser->createToken('mobile')->plainTextToken;
+        $owner = Owner::factory()->create([
+            'user_id' => $customerUser->id,
+            'name' => 'Budi Pelanggan',
+            'email' => 'budi-cust@example.com',
+        ]);
+
+        // Doctor attempting to change portal customer's login email is blocked (403)
+        $this->authAs($doctor)
+            ->putJson("/api/v1/owners/{$owner->id}", [
+                'name' => 'Budi Pelanggan',
+                'phone' => $owner->phone,
+                'email' => 'hijacked@example.com',
+            ])
+            ->assertStatus(403);
+
+        $this->assertDatabaseHas('users', ['id' => $customerUser->id, 'email' => 'budi-cust@example.com']);
+        $this->assertSame(1, $customerUser->tokens()->count());
+
+        // Doctor updating name/phone without changing email still works and syncs name
+        $this->authAs($doctor)
+            ->putJson("/api/v1/owners/{$owner->id}", [
+                'name' => 'Budi Updated',
+                'phone' => $owner->phone,
+                'email' => 'budi-cust@example.com',
+            ])
+            ->assertStatus(200);
+        $this->assertDatabaseHas('users', ['id' => $customerUser->id, 'name' => 'Budi Updated']);
+
+        // Admin changing customer email succeeds, syncs user email, and revokes customer tokens
+        $this->authAs($admin)
+            ->putJson("/api/v1/owners/{$owner->id}", [
+                'name' => 'Budi Admin Sync',
+                'phone' => $owner->phone,
+                'email' => 'budi-new@example.com',
+            ])
+            ->assertStatus(200);
+
+        $this->assertDatabaseHas('users', ['id' => $customerUser->id, 'email' => 'budi-new@example.com']);
+        $this->assertSame(0, $customerUser->tokens()->count());
+        $this->assertNotEmpty($customerToken);
+    }
+
+    public function test_chat_mutation_survives_broadcast_failure_and_user_update_handles_transient_token(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $doctor = User::factory()->doctor()->create(['email' => 'doc-revoke@example.com']);
+        $doctor->createToken('doc-session');
+        $owner = Owner::factory()->create();
+
+        // 1. UserController::update self-password change under TransientToken (Sanctum::actingAs) must not 500
+        Sanctum::actingAs($admin);
+        $this->putJson("/api/v1/users/{$admin->id}", [
+            'password' => 'new-secure-password',
+        ])->assertStatus(200);
+
+        // 2. Changing staff email revokes their active tokens
+        $this->putJson("/api/v1/users/{$doctor->id}", [
+            'email' => 'doc-revoked-new@example.com',
+        ])->assertStatus(200);
+        $this->assertSame(0, $doctor->tokens()->count());
+
+        // 3. ChatService::safeBroadcast catches broadcaster failures so DB-committed chat mutations never return 500
+        Log::spy();
+        Broadcast::extend('failing-test', fn () => new class extends NullBroadcaster
+        {
+            public function broadcast(array $channels, $event, array $payload = []): void
+            {
+                throw new \RuntimeException('Reverb server unreachable');
+            }
+        });
+
+        $previousDriver = config('broadcasting.default');
+        config(['broadcasting.default' => 'failing-test']);
+        Broadcast::forgetDrivers();
+
+        try {
+            $convRes = $this->authAs($admin)->postJson('/api/v1/conversations', [
+                'owner_id' => $owner->id,
+                'subject' => 'Tes ketahanan broadcast',
+                'initial_message' => 'Halo, pesan ini harus tetap tersimpan.',
+            ])->assertStatus(201);
+
+            $convId = $convRes->json('data.id');
+            $this->assertDatabaseHas('conversations', ['id' => $convId]);
+            $this->assertDatabaseHas('messages', ['conversation_id' => $convId, 'body' => 'Halo, pesan ini harus tetap tersimpan.']);
+        } finally {
+            config(['broadcasting.default' => $previousDriver]);
+            Broadcast::forgetDrivers();
+        }
+    }
+
+    public function test_extreme_dates_rejected_422_and_emr_null_attachments_and_boolean_strings_handled(): void
+    {
+        Storage::fake('local');
+
+        $admin = User::factory()->admin()->create();
+        $doctor = User::factory()->doctor()->create();
+        $customerUser = User::factory()->customer()->create();
+        $owner = Owner::factory()->create(['user_id' => $customerUser->id, 'address' => 'Jl. Mawar 10']);
+        $room = Room::factory()->create(['is_active' => true]);
+
+        // Extreme birth_date rejected on both staff & portal pet endpoints
+        $this->authAs($admin)->postJson('/api/v1/pets', [
+            'owner_id' => $owner->id,
+            'name' => 'Ancient Cat',
+            'species' => 'cat',
+            'gender' => 'male',
+            'birth_date' => '0001-01-01',
+        ])->assertStatus(422)->assertJsonValidationErrors(['birth_date']);
+
+        $this->authAs($customerUser)->postJson('/api/v1/portal/pets', [
+            'name' => 'Ancient Dog',
+            'species' => 'dog',
+            'gender' => 'female',
+            'birth_date' => '0001-01-01',
+        ])->assertStatus(422)->assertJsonValidationErrors(['birth_date']);
+
+        // Extreme reservation dates & invalid query params return 422
+        $this->authAs($admin)->postJson('/api/v1/reservations', [
+            'room_id' => $room->id,
+            'start_at' => '+10000-01-01 09:00:00',
+            'end_at' => '+10000-01-01 10:00:00',
+        ])->assertStatus(422);
+
+        $this->authAs($admin)
+            ->getJson('/api/v1/medical-records?date_from=+10000-01-01')
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['date_from']);
+
+        $this->authAs($admin)
+            ->getJson('/api/v1/reservations?start_from=not-a-date')
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['start_from']);
+
+        // Boolean string query param works on top-treatments
+        $this->authAs($admin)
+            ->getJson('/api/v1/dashboard/top-treatments?include_cancelled=true')
+            ->assertStatus(200);
+
+        // Portal updateProfile omitting address preserves existing address
+        $this->authAs($customerUser)
+            ->putJson('/api/v1/portal/profile', [
+                'name' => 'Nama Baru Saja',
+                'phone' => '081234000999',
+            ])
+            ->assertStatus(200)
+            ->assertJsonPath('data.address', 'Jl. Mawar 10');
+
+        // EMR update with attachments: null preserves existing files on disk
+        $pet = Pet::factory()->create(['owner_id' => $owner->id]);
+        $booking = Booking::factory()->create([
+            'pet_id' => $pet->id,
+            'owner_id' => $owner->id,
+            'doctor_id' => $doctor->id,
+            'status' => 'done',
+        ]);
+
+        $createdEmr = $this->authAs($doctor)->post('/api/v1/medical-records', [
+            'booking_id' => $booking->id,
+            'diagnosis' => 'Cek lab awal',
+            'treatment' => 'Observasi',
+            'attachment_files' => [UploadedFile::fake()->image('lab.png')],
+        ], ['Accept' => 'application/json'])->assertStatus(201);
+
+        $emrId = $createdEmr->json('data.id');
+        $storedPathsBefore = MedicalRecord::findOrFail($emrId)->attachments;
+        $this->assertCount(1, $storedPathsBefore);
+        Storage::disk('local')->assertExists($storedPathsBefore[0]);
+
+        $this->authAs($doctor)->putJson("/api/v1/medical-records/{$emrId}", [
+            'diagnosis' => 'Cek lab lanjutan',
+            'attachments' => null,
+        ])->assertStatus(200)->assertJsonCount(1, 'data.attachments');
+
+        Storage::disk('local')->assertExists($storedPathsBefore[0]);
+    }
+
+    public function test_doctor_dashboard_excludes_cancelled_bookings_from_patient_and_species_counts(): void
+    {
+        $doctor = User::factory()->doctor()->create();
+        $owner = Owner::factory()->create();
+        $pet = Pet::factory()->create(['owner_id' => $owner->id, 'species' => 'cat']);
+
+        Booking::factory()->create([
+            'pet_id' => $pet->id,
+            'owner_id' => $owner->id,
+            'doctor_id' => $doctor->id,
+            'status' => 'cancelled',
+        ]);
+
+        $this->authAs($doctor)
+            ->getJson('/api/v1/dashboard/summary')
+            ->assertStatus(200)
+            ->assertJsonPath('data.totals.total_pets', 0)
+            ->assertJsonPath('data.totals.total_owners', 0);
+
+        $this->authAs($doctor)
+            ->getJson('/api/v1/dashboard/species-distribution')
+            ->assertStatus(200)
+            ->assertJsonPath('data.total_pets', 0);
     }
 }

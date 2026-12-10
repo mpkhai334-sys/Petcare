@@ -14,6 +14,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
@@ -47,11 +48,23 @@ class MedicalRecordController extends Controller
             $query->where('booking_id', $request->integer('booking_id'));
         }
 
-        if (($dateFrom = $this->parseDateTimeParam($request->query('date_from'), false)) !== null) {
+        if (is_string($request->query('date_from')) && trim($request->query('date_from')) !== '') {
+            $dateFrom = $this->parseDateTimeParam($request->query('date_from'), false);
+            if ($dateFrom === null) {
+                throw ValidationException::withMessages([
+                    'date_from' => ['Format filter date_from tidak valid atau di luar rentang tahun 2000–2037.'],
+                ]);
+            }
             $query->where('created_at', '>=', $dateFrom->format('Y-m-d H:i:s'));
         }
 
-        if (($dateTo = $this->parseDateTimeParam($request->query('date_to'), true)) !== null) {
+        if (is_string($request->query('date_to')) && trim($request->query('date_to')) !== '') {
+            $dateTo = $this->parseDateTimeParam($request->query('date_to'), true);
+            if ($dateTo === null) {
+                throw ValidationException::withMessages([
+                    'date_to' => ['Format filter date_to tidak valid atau di luar rentang tahun 2000–2037.'],
+                ]);
+            }
             $query->where('created_at', '<=', $dateTo->format('Y-m-d H:i:s'));
         }
 
@@ -163,11 +176,23 @@ class MedicalRecordController extends Controller
             return null;
         }
 
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/', $trimmed, $m) !== 1) {
+            return null;
+        }
+
+        if (! checkdate((int) $m[2], (int) $m[3], (int) $m[1])) {
+            return null;
+        }
+
         try {
             $appTimezone = (string) config('app.timezone', 'Asia/Jakarta');
-            $parsed = Carbon::parse($trimmed)->timezone($appTimezone);
+            $parsed = Carbon::parse($trimmed, $appTimezone)->timezone($appTimezone);
 
-            if ($endOfDayIfDateOnly && preg_match('/^\d{4}-\d{2}-\d{2}$/', $trimmed) === 1) {
+            if ($parsed->year < 2000 || $parsed->year > 2037) {
+                return null;
+            }
+
+            if ($endOfDayIfDateOnly && strlen($trimmed) === 10) {
                 return $parsed->endOfDay();
             }
 

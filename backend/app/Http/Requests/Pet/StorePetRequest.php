@@ -24,7 +24,7 @@ class StorePetRequest extends FormRequest
             'species' => ['required', 'string', Rule::in(['dog', 'cat', 'other'])],
             'breed' => ['nullable', 'string', 'max:255'],
             'gender' => ['required', 'string', Rule::in(['male', 'female'])],
-            'birth_date' => ['nullable', 'date', 'before_or_equal:today'],
+            'birth_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:1900-01-01', 'before_or_equal:today'],
             'weight' => ['nullable', 'numeric', 'min:0.01', 'max:9999.99'],
             'notes' => ['nullable', 'string', 'max:2000'],
         ];
