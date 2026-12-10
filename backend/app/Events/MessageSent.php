@@ -23,8 +23,8 @@ class MessageSent implements ShouldBroadcastNow
      */
     public function broadcastOn(): array
     {
+        // Broadcast strictly to actor-scoped channels to prevent post-reassignment eavesdropping
         $channels = [
-            new PrivateChannel('conversations.'.$this->message->conversation_id),
             new PrivateChannel('clinic.conversations'),
         ];
 

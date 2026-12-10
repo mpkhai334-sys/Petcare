@@ -26,8 +26,8 @@ class ConversationUpdated implements ShouldBroadcastNow
      */
     public function broadcastOn(): array
     {
+        // Broadcast strictly to actor-scoped channels to prevent post-reassignment leaks
         $channels = [
-            new PrivateChannel('conversations.'.$this->conversation->id),
             new PrivateChannel('clinic.conversations'),
         ];
 

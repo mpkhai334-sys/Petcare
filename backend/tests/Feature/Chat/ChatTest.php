@@ -237,7 +237,7 @@ class ChatTest extends TestCase
 
             return $event->message->id === $storedMessage->id
                 && $event->broadcastAs() === 'message.sent'
-                && in_array('private-conversations.'.$conversation->id, $channelNames, true)
+                && ! in_array('private-conversations.'.$conversation->id, $channelNames, true)
                 && in_array('private-clinic.conversations', $channelNames, true)
                 && in_array('private-doctors.'.$doctorA->id.'.conversations', $channelNames, true);
         });

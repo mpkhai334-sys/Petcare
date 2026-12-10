@@ -17,6 +17,7 @@ use App\Models\User;
 use App\Services\BookingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -636,5 +637,222 @@ class AuditRegressionTest extends TestCase
                 putenv($backupGetenv[$key] === false ? $key : $key.'='.$backupGetenv[$key]);
             }
         }
+    }
+
+    public function test_owner_portal_resources_hide_staff_emails_and_internal_booking_notes(): void
+    {
+        $admin = User::factory()->admin()->create(['email' => 'secret-admin@petcare.id']);
+        $doctor = User::factory()->doctor()->create(['email' => 'secret-doc@petcare.id']);
+        $ownerUser = User::factory()->owner()->create();
+        $owner = Owner::factory()->create(['user_id' => $ownerUser->id]);
+        $pet = Pet::factory()->create(['owner_id' => $owner->id]);
+
+        $booking = Booking::factory()->create([
+            'pet_id' => $pet->id,
+            'owner_id' => $owner->id,
+            'doctor_id' => $doctor->id,
+            'status' => 'done',
+            'notes' => 'INTERNAL CLINIC NOTE',
+        ]);
+        $emr = MedicalRecord::factory()->create([
+            'booking_id' => $booking->id,
+            'pet_id' => $pet->id,
+            'doctor_id' => $doctor->id,
+        ]);
+        $conv = Conversation::factory()->create([
+            'owner_id' => $owner->id,
+            'doctor_id' => $doctor->id,
+        ]);
+        Message::factory()->create([
+            'conversation_id' => $conv->id,
+            'sender_type' => 'staff',
+            'sender_id' => $admin->id,
+            'body' => 'Balasan admin',
+        ]);
+
+        $bookingRes = $this->authAs($ownerUser)->getJson('/api/v1/portal/bookings')->assertStatus(200);
+        $this->assertArrayNotHasKey('notes', $bookingRes->json('data.0'));
+        $this->assertArrayNotHasKey('email', $bookingRes->json('data.0.doctor'));
+
+        $emrRes = $this->authAs($ownerUser)->getJson("/api/v1/portal/medical-records/{$emr->id}")->assertStatus(200);
+        $this->assertArrayNotHasKey('email', $emrRes->json('data.doctor'));
+
+        $convRes = $this->authAs($ownerUser)->getJson("/api/v1/portal/conversations/{$conv->id}")->assertStatus(200);
+        $this->assertArrayNotHasKey('email', $convRes->json('data.doctor'));
+        $this->assertArrayNotHasKey('email', $convRes->json('data.messages.0.sender'));
+    }
+
+    public function test_doctor_reservation_endpoints_isolate_other_doctors_and_mask_availability_pii(): void
+    {
+        $doctorA = User::factory()->doctor()->create();
+        $doctorB = User::factory()->doctor()->create();
+        $room = Room::factory()->create(['is_active' => true]);
+        $ownerSecret = Owner::factory()->create([
+            'name' => 'Secret Owner',
+            'phone' => '081999888777',
+            'email' => 'secret@owner.test',
+        ]);
+        $pet = Pet::factory()->create(['owner_id' => $ownerSecret->id]);
+        $bookingB = Booking::factory()->create([
+            'pet_id' => $pet->id,
+            'owner_id' => $ownerSecret->id,
+            'doctor_id' => $doctorB->id,
+            'status' => 'confirmed',
+        ]);
+        $resB = Reservation::factory()->create([
+            'room_id' => $room->id,
+            'booking_id' => $bookingB->id,
+            'start_at' => '2026-12-28 09:00:00',
+            'end_at' => '2026-12-28 11:00:00',
+            'status' => 'reserved',
+            'notes' => 'Rahasia operasi dokter B',
+        ]);
+
+        // index() excludes other doctor's reservation
+        $this->authAs($doctorA)
+            ->getJson('/api/v1/reservations')
+            ->assertStatus(200)
+            ->assertJsonCount(0, 'data');
+
+        // show() returns 403 for other doctor's reservation
+        $this->authAs($doctorA)
+            ->getJson("/api/v1/reservations/{$resB->id}")
+            ->assertStatus(403);
+
+        // availability() shows busy window without leaking PII/notes
+        $avail = $this->authAs($doctorA)
+            ->getJson('/api/v1/reservations/availability?date=2026-12-28')
+            ->assertStatus(200);
+        $slot = $avail->json('data.0.slots.0');
+        $this->assertSame($resB->id, $slot['id']);
+        $this->assertNull($slot['booking']);
+        $this->assertNull($slot['notes']);
+        $this->assertFalse($slot['is_own_booking']);
+    }
+
+    public function test_broadcast_channels_reject_malformed_ids_and_omit_shared_conversation_channel(): void
+    {
+        require base_path('routes/channels.php');
+        $channels = Broadcast::getChannels();
+
+        $ownerUser = User::factory()->owner()->create();
+        $owner = Owner::factory()->create(['user_id' => $ownerUser->id]);
+        $doctor = User::factory()->doctor()->create();
+        $conversation = Conversation::factory()->create([
+            'owner_id' => $owner->id,
+            'doctor_id' => $doctor->id,
+        ]);
+
+        $ownerCb = $channels->get('owners.{ownerId}.conversations') ?? $channels->get('private-owners.{ownerId}.conversations');
+        $doctorCb = $channels->get('doctors.{doctorId}.conversations') ?? $channels->get('private-doctors.{doctorId}.conversations');
+        $convCb = $channels->get('conversations.{conversationId}') ?? $channels->get('private-conversations.{conversationId}');
+
+        $this->assertFalse($ownerCb($ownerUser, $owner->id.'evil'));
+        $this->assertFalse($doctorCb($doctor, $doctor->id.'foo'));
+        $this->assertFalse($convCb($doctor, $conversation->id.'bar'));
+
+        $message = Message::factory()->create([
+            'conversation_id' => $conversation->id,
+            'sender_type' => 'staff',
+            'sender_id' => $doctor->id,
+        ]);
+        $message->load('conversation');
+
+        $msgChannels = array_map(fn ($c) => $c->name, (new MessageSent($message))->broadcastOn());
+        $updChannels = array_map(fn ($c) => $c->name, (new ConversationUpdated($conversation, 'status_changed'))->broadcastOn());
+
+        $this->assertNotContains("private-conversations.{$conversation->id}", $msgChannels);
+        $this->assertNotContains("private-conversations.{$conversation->id}", $updChannels);
+    }
+
+    public function test_owner_cannot_cancel_booking_with_in_use_room_or_inject_notes_or_book_past_time(): void
+    {
+        $doctor = User::factory()->doctor()->create(['is_active' => true]);
+        $service = Service::factory()->create(['duration_minutes' => 30, 'is_active' => true]);
+        $ownerUser = User::factory()->owner()->create();
+        $owner = Owner::factory()->create(['user_id' => $ownerUser->id]);
+        $pet = Pet::factory()->create(['owner_id' => $owner->id]);
+        $futureDate = now()->addDays(2)->format('Y-m-d');
+
+        // Owner notes injection is stripped
+        $created = $this->authAs($ownerUser)->postJson('/api/v1/portal/bookings', [
+            'pet_id' => $pet->id,
+            'service_id' => $service->id,
+            'doctor_id' => $doctor->id,
+            'booking_date' => $futureDate,
+            'start_time' => '10:00',
+            'complaint' => 'Batuk ringan',
+            'notes' => 'FORGED INTERNAL NOTE',
+        ])->assertStatus(201);
+
+        $booking = Booking::findOrFail($created->json('data.id'));
+        $this->assertNull($booking->notes);
+
+        // Past time on today rejected for owner
+        $today = now(config('app.timezone', 'Asia/Jakarta'))->format('Y-m-d');
+        $pastTime = now(config('app.timezone', 'Asia/Jakarta'))->subMinutes(30);
+        if ($pastTime->format('Y-m-d') === $today) {
+            $this->authAs($ownerUser)->postJson('/api/v1/portal/bookings', [
+                'pet_id' => $pet->id,
+                'service_id' => $service->id,
+                'doctor_id' => $doctor->id,
+                'booking_date' => $today,
+                'start_time' => $pastTime->format('H:i'),
+            ])->assertStatus(422)->assertJsonValidationErrors(['start_time']);
+        }
+
+        // Cannot cancel when room reservation is actively in_use
+        $booking->update(['status' => 'confirmed']);
+        $room = Room::factory()->create(['is_active' => true]);
+        Reservation::factory()->create([
+            'room_id' => $room->id,
+            'booking_id' => $booking->id,
+            'status' => 'in_use',
+        ]);
+
+        $this->authAs($ownerUser)
+            ->deleteJson("/api/v1/portal/bookings/{$booking->id}")
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['status']);
+    }
+
+    public function test_deleting_portal_owner_cleans_up_linked_user_and_room_deactivation_is_guarded(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $ownerUser = User::factory()->owner()->create(['email' => 'portal-cleanup@example.com']);
+        $owner = Owner::factory()->create([
+            'user_id' => $ownerUser->id,
+            'email' => 'portal-cleanup@example.com',
+        ]);
+
+        // Updating owner name syncs to linked user
+        $this->authAs($admin)
+            ->putJson("/api/v1/owners/{$owner->id}", [
+                'name' => 'Nama Sinkron',
+                'phone' => $owner->phone,
+                'email' => 'portal-cleanup@example.com',
+            ])
+            ->assertStatus(200);
+        $this->assertDatabaseHas('users', ['id' => $ownerUser->id, 'name' => 'Nama Sinkron']);
+
+        // Deleting owner cleans up linked owner user account atomically
+        $this->authAs($admin)
+            ->deleteJson("/api/v1/owners/{$owner->id}")
+            ->assertStatus(200);
+        $this->assertDatabaseMissing('owners', ['id' => $owner->id]);
+        $this->assertDatabaseMissing('users', ['id' => $ownerUser->id]);
+
+        // Room with active reservation cannot be deactivated -> 409
+        $room = Room::factory()->create(['is_active' => true]);
+        Reservation::factory()->create(['room_id' => $room->id, 'status' => 'reserved']);
+        $this->authAs($admin)
+            ->putJson("/api/v1/rooms/{$room->id}", ['is_active' => false])
+            ->assertStatus(409);
+
+        // Attachment index overflow returns 404 (not 500 TypeError)
+        $emr = MedicalRecord::factory()->create();
+        $this->authAs($admin)
+            ->get("/api/v1/medical-records/{$emr->id}/attachments/99999999999999999999")
+            ->assertStatus(404);
     }
 }
