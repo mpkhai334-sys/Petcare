@@ -12,11 +12,16 @@ RUN apk add --no-cache \
     mysql-client \
     && docker-php-ext-install pdo_mysql mbstring exif pcntl bcmath gd
 
-COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
+COPY --from=composer:2.8 /usr/bin/composer /usr/bin/composer
+
+RUN addgroup -g 1000 -S petcare \
+    && adduser -u 1000 -S petcare -G petcare
 
 WORKDIR /var/www
 
-COPY . .
+COPY --chown=petcare:petcare . .
+
+USER petcare
 
 EXPOSE 8000
 

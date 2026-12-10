@@ -44,7 +44,7 @@
 - [Role & Akses](#-role--akses)
 - [Progress Pengerjaan](#-progress-pengerjaan)
 - [Lisensi](#-lisensi)
-- [Temuan Audit & Bug Aktif (11 Item)](#-temuan-audit--bug-aktif-11-item)
+- [Status Temuan Audit (Fase 0–11)](#-status-temuan-audit-fase-011)
 
 ---
 
