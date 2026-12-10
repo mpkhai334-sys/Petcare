@@ -8,6 +8,7 @@ use App\Http\Requests\Auth\RegisterRequest;
 use App\Http\Resources\UserResource;
 use App\Models\Owner;
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -24,26 +25,32 @@ class AuthController extends Controller
     {
         $validated = $request->validated();
 
-        $user = DB::transaction(function () use ($validated): User {
-            $createdUser = User::create([
-                'name' => $validated['name'],
-                'email' => $validated['email'],
-                'password' => $validated['password'],
-                'role' => 'owner',
-                'specialization' => null,
-                'is_active' => true,
-            ]);
+        try {
+            $user = DB::transaction(function () use ($validated): User {
+                $createdUser = User::create([
+                    'name' => $validated['name'],
+                    'email' => $validated['email'],
+                    'password' => $validated['password'],
+                    'role' => 'owner',
+                    'specialization' => null,
+                    'is_active' => true,
+                ]);
 
-            Owner::create([
-                'user_id' => $createdUser->id,
-                'name' => $validated['name'],
-                'phone' => $validated['phone'],
-                'email' => $validated['email'],
-                'address' => $validated['address'] ?? null,
-            ]);
+                Owner::create([
+                    'user_id' => $createdUser->id,
+                    'name' => $validated['name'],
+                    'phone' => $validated['phone'],
+                    'email' => $validated['email'],
+                    'address' => $validated['address'] ?? null,
+                ]);
 
-            return $createdUser->load('ownerProfile');
-        });
+                return $createdUser->load('ownerProfile');
+            });
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages([
+                'email' => ['Email ini sudah terdaftar. Silakan masuk menggunakan akun Anda.'],
+            ]);
+        }
 
         $token = $user->createToken('web')->plainTextToken;
 

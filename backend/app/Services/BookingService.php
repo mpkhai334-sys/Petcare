@@ -145,6 +145,14 @@ class BookingService
             try {
                 return DB::transaction(function () use ($data, $normalizedDate, $user, $attempt): Booking {
                     $pet = Pet::whereKey($data['pet_id'])->lockForUpdate()->firstOrFail();
+
+                    if ($user->isOwner()) {
+                        $ownerProfile = $user->ownerProfile;
+                        if ($ownerProfile === null || (int) $pet->owner_id !== (int) $ownerProfile->id) {
+                            throw new AuthorizationException('Anda hanya dapat membuat janji temu untuk hewan peliharaan milik Anda sendiri.');
+                        }
+                    }
+
                     $service = Service::whereKey($data['service_id'])->sharedLock()->firstOrFail();
 
                     if (! $service->is_active) {
@@ -164,6 +172,16 @@ class BookingService
 
                     $formattedStartTime = $startCarbon->format('H:i:s');
                     $endTime = $endCarbon->format('H:i:s');
+
+                    if ($user->isOwner()) {
+                        $appTimezone = (string) config('app.timezone', 'Asia/Jakarta');
+                        $scheduledAt = Carbon::createFromFormat('Y-m-d H:i:s', $normalizedDate.' '.$formattedStartTime, $appTimezone);
+                        if ($scheduledAt->lessThanOrEqualTo(now($appTimezone))) {
+                            throw ValidationException::withMessages([
+                                'start_time' => ['Jam booking tidak boleh di waktu yang sudah lewat.'],
+                            ]);
+                        }
+                    }
 
                     $doctor = User::whereKey($data['doctor_id'])
                         ->where('role', 'doctor')
@@ -203,7 +221,7 @@ class BookingService
                         'price' => $service->price,
                         'status' => 'pending',
                         'complaint' => $data['complaint'] ?? null,
-                        'notes' => $data['notes'] ?? null,
+                        'notes' => $user->isOwner() ? null : ($data['notes'] ?? null),
                         'created_by' => $user->id,
                     ]);
                 });
@@ -237,6 +255,24 @@ class BookingService
                 throw ValidationException::withMessages([
                     'status' => ["Transisi status dari '{$current}' ke '{$newStatus}' tidak diperbolehkan."],
                 ]);
+            }
+
+            // RBAC: Owners may only cancel their own bookings and never while a room is actively in_use
+            if ($user->isOwner()) {
+                $ownerProfile = $user->ownerProfile;
+                if ($ownerProfile === null || (int) $lockedBooking->owner_id !== (int) $ownerProfile->id) {
+                    throw new AuthorizationException('Anda tidak memiliki akses untuk mengubah janji temu ini.');
+                }
+
+                if ($newStatus !== 'cancelled') {
+                    throw new AuthorizationException('Pemilik hewan hanya dapat membatalkan janji temu.');
+                }
+
+                if ($lockedBooking->reservations()->where('status', 'in_use')->lockForUpdate()->exists()) {
+                    throw ValidationException::withMessages([
+                        'status' => ['Janji temu tidak dapat dibatalkan karena ruangan pemeriksaan sedang digunakan. Hubungi staf klinik.'],
+                    ]);
+                }
             }
 
             // RBAC: Doctors can only touch their own bookings

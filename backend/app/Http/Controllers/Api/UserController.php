@@ -116,7 +116,10 @@ class UserController extends Controller
                 isset($data['role'])
                 && $lockedUser->role === 'doctor'
                 && $data['role'] !== 'doctor'
-                && $lockedUser->bookings()->whereIn('status', ['pending', 'confirmed', 'in_progress'])->exists()
+                && (
+                    $lockedUser->bookings()->whereIn('status', ['pending', 'confirmed', 'in_progress'])->exists()
+                    || $lockedUser->conversations()->where('status', 'open')->exists()
+                )
             ) {
                 return null;
             }

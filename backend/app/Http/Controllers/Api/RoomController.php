@@ -57,11 +57,33 @@ class RoomController extends Controller
 
     public function update(UpdateRoomRequest $request, Room $room): JsonResponse
     {
-        $room->update($request->validated());
+        $data = $request->validated();
+
+        $updatedRoom = DB::transaction(function () use ($room, $data): ?Room {
+            $lockedRoom = Room::whereKey($room->id)->lockForUpdate()->firstOrFail();
+
+            if (
+                array_key_exists('is_active', $data)
+                && ! $data['is_active']
+                && $lockedRoom->reservations()->whereIn('status', ['reserved', 'in_use'])->exists()
+            ) {
+                return null;
+            }
+
+            $lockedRoom->update($data);
+
+            return $lockedRoom->fresh();
+        }, 3);
+
+        if ($updatedRoom === null) {
+            return response()->json([
+                'message' => 'Ruangan tidak dapat dinonaktifkan karena masih memiliki reservasi aktif atau sedang digunakan.',
+            ], 409);
+        }
 
         return response()->json([
             'message' => 'Data ruangan berhasil diperbarui.',
-            'data' => new RoomResource($room->fresh()),
+            'data' => new RoomResource($updatedRoom),
         ]);
     }
 

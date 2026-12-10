@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Booking\StoreBookingRequest;
 use App\Http\Requests\Chat\StoreMessageRequest;
+use App\Http\Requests\Portal\StorePortalBookingRequest;
 use App\Http\Requests\Portal\StorePortalConversationRequest;
 use App\Http\Requests\Portal\StorePortalPetRequest;
 use App\Http\Requests\Portal\UpdatePortalPetRequest;
@@ -15,6 +15,7 @@ use App\Http\Resources\MedicalRecordResource;
 use App\Http\Resources\MessageResource;
 use App\Http\Resources\OwnerResource;
 use App\Http\Resources\PetResource;
+use App\Http\Resources\PublicStaffResource;
 use App\Http\Resources\ServiceResource;
 use App\Models\Booking;
 use App\Models\Conversation;
@@ -91,22 +92,15 @@ class PortalController extends Controller
         return ServiceResource::collection($services);
     }
 
-    public function catalogDoctors(): JsonResponse
+    public function catalogDoctors(): AnonymousResourceCollection
     {
         $doctors = User::query()
             ->where('role', 'doctor')
             ->where('is_active', true)
             ->orderBy('name')
-            ->get(['id', 'name', 'specialization', 'avatar']);
+            ->get(['id', 'name', 'role', 'specialization', 'avatar']);
 
-        return response()->json([
-            'data' => $doctors->map(fn (User $doctor): array => [
-                'id' => $doctor->id,
-                'name' => $doctor->name,
-                'specialization' => $doctor->specialization,
-                'avatar' => $doctor->avatar,
-            ])->values(),
-        ]);
+        return PublicStaffResource::collection($doctors);
     }
 
     public function pets(Request $request): AnonymousResourceCollection
@@ -137,40 +131,55 @@ class PortalController extends Controller
     public function updatePet(UpdatePortalPetRequest $request, Pet $pet): JsonResponse
     {
         $owner = $this->resolveOwner($request);
-        if ((int) $pet->owner_id !== (int) $owner->id) {
+        $validated = $request->validated();
+
+        $updatedPet = DB::transaction(function () use ($pet, $owner, $validated): ?Pet {
+            $lockedPet = Pet::whereKey($pet->id)->lockForUpdate()->firstOrFail();
+
+            if ((int) $lockedPet->owner_id !== (int) $owner->id) {
+                return null;
+            }
+
+            $lockedPet->update($validated);
+
+            return $lockedPet->fresh();
+        }, 3);
+
+        if ($updatedPet === null) {
             return response()->json(['message' => 'Anda tidak memiliki akses ke data hewan ini.'], 403);
         }
 
-        $validated = $request->validated();
-
-        $pet->update($validated);
-
         return response()->json([
             'message' => 'Data hewan berhasil diperbarui.',
-            'data' => new PetResource($pet->fresh()),
+            'data' => new PetResource($updatedPet),
         ]);
     }
 
     public function destroyPet(Request $request, Pet $pet): JsonResponse
     {
         $owner = $this->resolveOwner($request);
-        if ((int) $pet->owner_id !== (int) $owner->id) {
-            return response()->json(['message' => 'Anda tidak memiliki akses ke data hewan ini.'], 403);
-        }
 
-        $deleted = DB::transaction(function () use ($pet): bool {
+        $outcome = DB::transaction(function () use ($pet, $owner): string {
             $lockedPet = Pet::whereKey($pet->id)->lockForUpdate()->firstOrFail();
 
+            if ((int) $lockedPet->owner_id !== (int) $owner->id) {
+                return 'forbidden';
+            }
+
             if ($lockedPet->bookings()->exists() || $lockedPet->medicalRecords()->exists()) {
-                return false;
+                return 'conflict';
             }
 
             $lockedPet->delete();
 
-            return true;
-        });
+            return 'deleted';
+        }, 3);
 
-        if (! $deleted) {
+        if ($outcome === 'forbidden') {
+            return response()->json(['message' => 'Anda tidak memiliki akses ke data hewan ini.'], 403);
+        }
+
+        if ($outcome === 'conflict') {
             return response()->json([
                 'message' => 'Hewan tidak dapat dihapus karena sudah memiliki riwayat booking atau rekam medis.',
             ], 409);
@@ -202,17 +211,10 @@ class PortalController extends Controller
         return BookingResource::collection($bookings);
     }
 
-    public function storeBooking(StoreBookingRequest $request): JsonResponse
+    public function storeBooking(StorePortalBookingRequest $request): JsonResponse
     {
-        $owner = $this->resolveOwner($request);
+        $this->resolveOwner($request);
         $validated = $request->validated();
-
-        $pet = Pet::findOrFail($validated['pet_id']);
-        if ((int) $pet->owner_id !== (int) $owner->id) {
-            return response()->json([
-                'message' => 'Anda hanya dapat membuat janji temu untuk hewan peliharaan milik Anda sendiri.',
-            ], 403);
-        }
 
         $booking = $this->bookingService->createBooking($validated, $request->user());
         $booking->load(['pet', 'service', 'doctor']);
@@ -293,6 +295,8 @@ class PortalController extends Controller
         return Storage::disk('local')->response($attachments[$index], null, [
             'X-Content-Type-Options' => 'nosniff',
             'Content-Security-Policy' => "default-src 'none'; sandbox",
+            'Cache-Control' => 'private, no-store, no-cache, must-revalidate, max-age=0',
+            'Pragma' => 'no-cache',
         ]);
     }
 
@@ -349,12 +353,10 @@ class PortalController extends Controller
     public function sendMessage(StoreMessageRequest $request, Conversation $conversation): JsonResponse
     {
         $owner = $this->resolveOwner($request);
-        if ((int) $conversation->owner_id !== (int) $owner->id) {
-            return response()->json(['message' => 'Anda tidak memiliki akses ke percakapan ini.'], 403);
-        }
 
         $message = $this->chatService->sendOwnerMessage(
             $conversation,
+            $owner,
             $request->validated(),
             $request->file('attachment'),
         );
@@ -387,6 +389,8 @@ class PortalController extends Controller
         return Storage::disk('local')->response($path, null, [
             'X-Content-Type-Options' => 'nosniff',
             'Content-Security-Policy' => "default-src 'none'; sandbox",
+            'Cache-Control' => 'private, no-store, no-cache, must-revalidate, max-age=0',
+            'Pragma' => 'no-cache',
         ]);
     }
 }

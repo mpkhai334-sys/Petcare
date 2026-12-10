@@ -53,7 +53,7 @@ Route::prefix('v1')->group(function () {
                 Route::get('medical-records', [MedicalRecordController::class, 'index']);
                 Route::get('medical-records/{medicalRecord}', [MedicalRecordController::class, 'show']);
                 Route::get('medical-records/{medicalRecord}/attachments/{index}', [MedicalRecordController::class, 'downloadAttachment'])
-                    ->whereNumber('index')
+                    ->where('index', '[0-9]{1,4}')
                     ->name('medical-records.attachments.show');
                 Route::get('pets/{pet}/medical-records', [MedicalRecordController::class, 'byPet']);
 
@@ -111,19 +111,19 @@ Route::prefix('v1')->group(function () {
                 Route::delete('pets/{pet}', [PortalController::class, 'destroyPet']);
 
                 Route::get('bookings', [PortalController::class, 'bookings']);
-                Route::post('bookings', [PortalController::class, 'storeBooking']);
+                Route::post('bookings', [PortalController::class, 'storeBooking'])->middleware('throttle:portal-booking');
                 Route::delete('bookings/{booking}', [PortalController::class, 'cancelBooking']);
 
                 Route::get('medical-records', [PortalController::class, 'medicalRecords']);
                 Route::get('medical-records/{medicalRecord}', [PortalController::class, 'showMedicalRecord']);
                 Route::get('medical-records/{medicalRecord}/attachments/{index}', [PortalController::class, 'downloadMedicalRecordAttachment'])
-                    ->whereNumber('index')
+                    ->where('index', '[0-9]{1,4}')
                     ->name('portal.medical-records.attachments.show');
 
                 Route::get('conversations', [PortalController::class, 'conversations']);
-                Route::post('conversations', [PortalController::class, 'storeConversation']);
+                Route::post('conversations', [PortalController::class, 'storeConversation'])->middleware('throttle:portal-chat');
                 Route::get('conversations/{conversation}', [PortalController::class, 'showConversation']);
-                Route::post('conversations/{conversation}/messages', [PortalController::class, 'sendMessage']);
+                Route::post('conversations/{conversation}/messages', [PortalController::class, 'sendMessage'])->middleware('throttle:portal-chat');
                 Route::get('conversations/{conversation}/messages/{message}/attachment', [PortalController::class, 'downloadChatAttachment'])
                     ->name('portal.conversations.messages.attachment');
             });

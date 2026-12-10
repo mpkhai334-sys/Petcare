@@ -7,11 +7,14 @@ use App\Http\Requests\Owner\StoreOwnerRequest;
 use App\Http\Requests\Owner\UpdateOwnerRequest;
 use App\Http\Resources\OwnerResource;
 use App\Http\Resources\PetResource;
+use App\Models\Booking;
 use App\Models\Owner;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class OwnerController extends Controller
 {
@@ -60,27 +63,96 @@ class OwnerController extends Controller
 
     public function update(UpdateOwnerRequest $request, Owner $owner): JsonResponse
     {
-        $owner->update($request->validated());
+        $data = $request->validated();
+
+        $updatedOwner = DB::transaction(function () use ($owner, $data): Owner {
+            $lockedOwner = Owner::whereKey($owner->id)->lockForUpdate()->firstOrFail();
+
+            if ($lockedOwner->user_id !== null) {
+                $linkedUser = User::whereKey($lockedOwner->user_id)->lockForUpdate()->first();
+
+                if ($linkedUser !== null) {
+                    $userUpdates = [];
+
+                    if (array_key_exists('name', $data)) {
+                        $userUpdates['name'] = trim((string) $data['name']);
+                    }
+
+                    if (array_key_exists('email', $data)) {
+                        $normalizedEmail = is_string($data['email']) ? strtolower(trim($data['email'])) : '';
+                        if ($normalizedEmail === '') {
+                            throw ValidationException::withMessages([
+                                'email' => ['Email tidak boleh dikosongkan untuk pemilik yang memiliki akun portal.'],
+                            ]);
+                        }
+
+                        if ($normalizedEmail !== strtolower((string) $linkedUser->email)) {
+                            $emailTaken = User::whereRaw('LOWER(email) = ?', [$normalizedEmail])
+                                ->where('id', '!=', $linkedUser->id)
+                                ->exists();
+
+                            if ($emailTaken) {
+                                throw ValidationException::withMessages([
+                                    'email' => ['Email tersebut sudah digunakan oleh akun lain.'],
+                                ]);
+                            }
+
+                            $userUpdates['email'] = $normalizedEmail;
+                            $data['email'] = $normalizedEmail;
+                        }
+                    }
+
+                    $lockedOwner->update($data);
+
+                    if (! empty($userUpdates)) {
+                        $emailChanged = array_key_exists('email', $userUpdates);
+                        $linkedUser->update($userUpdates);
+                        if ($emailChanged) {
+                            $linkedUser->tokens()->delete();
+                        }
+                    }
+
+                    return $lockedOwner->fresh();
+                }
+            }
+
+            $lockedOwner->update($data);
+
+            return $lockedOwner->fresh();
+        }, 3);
 
         return response()->json([
             'message' => 'Data pemilik berhasil diperbarui.',
-            'data' => new OwnerResource($owner->fresh()),
+            'data' => new OwnerResource($updatedOwner),
         ]);
     }
 
     public function destroy(Owner $owner): JsonResponse
     {
-        $deleted = DB::transaction(function () use ($owner) {
+        $deleted = DB::transaction(function () use ($owner): bool {
             $lockedOwner = Owner::whereKey($owner->id)->lockForUpdate()->firstOrFail();
 
             if ($lockedOwner->pets()->exists() || $lockedOwner->bookings()->exists() || $lockedOwner->conversations()->exists()) {
                 return false;
             }
 
+            $linkedUser = $lockedOwner->user_id !== null
+                ? User::whereKey($lockedOwner->user_id)->lockForUpdate()->first()
+                : null;
+
+            if ($linkedUser !== null && Booking::where('created_by', $linkedUser->id)->exists()) {
+                return false;
+            }
+
             $lockedOwner->delete();
 
+            if ($linkedUser !== null && $linkedUser->role === 'owner') {
+                $linkedUser->tokens()->delete();
+                $linkedUser->delete();
+            }
+
             return true;
-        });
+        }, 3);
 
         if (! $deleted) {
             return response()->json([

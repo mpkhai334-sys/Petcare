@@ -37,10 +37,29 @@ class AppServiceProvider extends ServiceProvider
                 ? strtolower(trim($request->input('email')))
                 : '';
 
-            return [
+            $limits = [
                 Limit::perMinute(10)->by($email.'|'.$request->ip()),
                 Limit::perMinute(60)->by($request->ip()),
             ];
+
+            if ($email !== '') {
+                $limits[] = Limit::perMinute(30)->by('login-email:'.$email);
+            }
+
+            return $limits;
+        });
+
+        RateLimiter::for('portal-booking', function (Request $request) {
+            $key = $request->user()?->id ? 'portal-booking:'.$request->user()->id : 'portal-booking:ip:'.$request->ip();
+
+            return Limit::perMinute(10)->by($key);
+        });
+
+        RateLimiter::for('portal-chat', function (Request $request) {
+            $key = $request->user()?->id ? 'portal-chat:'.$request->user()->id : 'portal-chat:ip:'.$request->ip();
+            $maxPerMinute = $request->hasFile('attachment') ? 10 : 20;
+
+            return Limit::perMinute($maxPerMinute)->by($key);
         });
     }
 }
