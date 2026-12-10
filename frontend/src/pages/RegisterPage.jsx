@@ -111,7 +111,7 @@ export function RegisterPage() {
               className="mb-5 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-sm text-rose-800"
             >
               <AlertCircle className="mt-0.5 h-4.5 w-4.5 shrink-0 text-rose-600" />
-              <span>{serverError}</span>
+              <span className="min-w-0 break-words">{serverError}</span>
             </div>
           ) : null}
 
