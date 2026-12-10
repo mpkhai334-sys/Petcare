@@ -57,11 +57,18 @@ class ServiceController extends Controller
 
     public function update(UpdateServiceRequest $request, Service $service): JsonResponse
     {
-        $service->update($request->validated());
+        $data = $request->validated();
+
+        $updatedService = DB::transaction(function () use ($service, $data): Service {
+            $lockedService = Service::whereKey($service->id)->lockForUpdate()->firstOrFail();
+            $lockedService->update($data);
+
+            return $lockedService->fresh();
+        }, 3);
 
         return response()->json([
             'message' => 'Data layanan berhasil diperbarui.',
-            'data' => new ServiceResource($service->fresh()),
+            'data' => new ServiceResource($updatedService),
         ]);
     }
 

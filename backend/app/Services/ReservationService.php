@@ -34,19 +34,25 @@ class ReservationService
         CarbonInterface $startAt,
         CarbonInterface $endAt,
         ?int $ignoreReservationId = null,
+        bool $forUpdate = false,
     ): Collection {
         $appTimezone = (string) config('app.timezone', 'Asia/Jakarta');
         $startStr = $startAt->copy()->timezone($appTimezone)->format('Y-m-d H:i:s');
         $endStr = $endAt->copy()->timezone($appTimezone)->format('Y-m-d H:i:s');
 
-        return Reservation::query()
+        $query = Reservation::query()
             ->where('room_id', $roomId)
             ->whereIn('status', self::ACTIVE_STATUSES)
             ->where('start_at', '<', $endStr)
             ->where('end_at', '>', $startStr)
             ->when($ignoreReservationId !== null, fn ($q) => $q->where('id', '!=', $ignoreReservationId))
-            ->orderBy('start_at')
-            ->get();
+            ->orderBy('start_at');
+
+        if ($forUpdate) {
+            $query->lockForUpdate();
+        }
+
+        return $query->get();
     }
 
     public function hasConflict(
@@ -54,8 +60,9 @@ class ReservationService
         CarbonInterface $startAt,
         CarbonInterface $endAt,
         ?int $ignoreReservationId = null,
+        bool $forUpdate = false,
     ): bool {
-        return $this->findConflicts($roomId, $startAt, $endAt, $ignoreReservationId)->isNotEmpty();
+        return $this->findConflicts($roomId, $startAt, $endAt, $ignoreReservationId, $forUpdate)->isNotEmpty();
     }
 
     public function create(array $data, User $actor): Reservation
@@ -86,7 +93,13 @@ class ReservationService
             $startAt = Carbon::parse($data['start_at'])->timezone($appTimezone);
             $endAt = Carbon::parse($data['end_at'])->timezone($appTimezone);
 
-            if ($this->hasConflict($room->id, $startAt, $endAt)) {
+            if (! $endAt->greaterThan($startAt)) {
+                throw ValidationException::withMessages([
+                    'end_at' => ['Waktu selesai harus lebih besar dari waktu mulai.'],
+                ]);
+            }
+
+            if ($this->hasConflict($room->id, $startAt, $endAt, null, true)) {
                 throw ValidationException::withMessages([
                     'start_at' => ['Ruangan sudah direservasi pada rentang waktu tersebut.'],
                 ]);
@@ -109,11 +122,14 @@ class ReservationService
     {
         return DB::transaction(function () use ($reservation, $data, $actor): Reservation {
             $lockedReservation = Reservation::whereKey($reservation->id)
-                ->with('booking')
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $this->ensureActorCanManageReservation($lockedReservation, $actor);
+            $currentBooking = $lockedReservation->booking_id !== null
+                ? Booking::whereKey($lockedReservation->booking_id)->sharedLock()->first()
+                : null;
+
+            $this->ensureActorCanManageReservation($currentBooking, $actor);
 
             if (! in_array($lockedReservation->status, self::ACTIVE_STATUSES, true)) {
                 throw ValidationException::withMessages([
@@ -155,7 +171,7 @@ class ReservationService
                 ]);
             }
 
-            if ($this->hasConflict($roomId, $startAt, $endAt, $lockedReservation->id)) {
+            if ($this->hasConflict($roomId, $startAt, $endAt, $lockedReservation->id, true)) {
                 throw ValidationException::withMessages([
                     'start_at' => ['Ruangan sudah direservasi pada rentang waktu tersebut.'],
                 ]);
@@ -177,11 +193,14 @@ class ReservationService
     {
         return DB::transaction(function () use ($reservation, $newStatus, $actor): Reservation {
             $lockedReservation = Reservation::whereKey($reservation->id)
-                ->with('booking')
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $this->ensureActorCanManageReservation($lockedReservation, $actor);
+            $currentBooking = $lockedReservation->booking_id !== null
+                ? Booking::whereKey($lockedReservation->booking_id)->sharedLock()->first()
+                : null;
+
+            $this->ensureActorCanManageReservation($currentBooking, $actor);
 
             $allowed = self::ALLOWED_TRANSITIONS[$lockedReservation->status] ?? [];
             if (! in_array($newStatus, $allowed, true)) {
@@ -190,20 +209,35 @@ class ReservationService
                 ]);
             }
 
+            if ($newStatus === 'in_use') {
+                $room = Room::whereKey($lockedReservation->room_id)->sharedLock()->firstOrFail();
+                if (! $room->is_active) {
+                    throw ValidationException::withMessages([
+                        'room_id' => ['Ruangan sedang tidak aktif dan tidak dapat digunakan.'],
+                    ]);
+                }
+
+                if ($currentBooking !== null && in_array($currentBooking->status, ['cancelled', 'done'], true)) {
+                    throw ValidationException::withMessages([
+                        'booking_id' => ['Tidak dapat memulai penggunaan ruangan untuk booking yang sudah selesai atau dibatalkan.'],
+                    ]);
+                }
+            }
+
             $lockedReservation->update(['status' => $newStatus]);
 
             return $lockedReservation->fresh();
         }, 3);
     }
 
-    private function ensureActorCanManageReservation(Reservation $reservation, User $actor): void
+    private function ensureActorCanManageReservation(?Booking $booking, User $actor): void
     {
         if ($actor->role === 'doctor') {
-            if ($reservation->booking === null) {
+            if ($booking === null) {
                 throw new AuthorizationException('Dokter tidak dapat mengubah reservasi ruangan standalone milik klinik.');
             }
 
-            if ((int) $reservation->booking->doctor_id !== (int) $actor->id) {
+            if ((int) $booking->doctor_id !== (int) $actor->id) {
                 throw new AuthorizationException('Dokter hanya dapat mengubah reservasi ruangan untuk booking miliknya sendiri.');
             }
         }
@@ -235,6 +269,7 @@ class ReservationService
             ->where('booking_id', $bookingId)
             ->whereIn('status', ['reserved', 'in_use', 'finished'])
             ->when($ignoreReservationId !== null, fn ($q) => $q->where('id', '!=', $ignoreReservationId))
+            ->lockForUpdate()
             ->exists();
 
         if ($hasExistingReservation) {

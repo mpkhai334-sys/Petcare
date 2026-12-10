@@ -134,11 +134,11 @@ class DashboardService
             ->where('created_at', '<=', $periodToEnd)
             ->count();
 
-        $upcomingFollowUps = MedicalRecord::query()
+        $upcomingFollowUpsQuery = MedicalRecord::query()
             ->when($scopedDoctorId !== null, fn (Builder $q) => $q->where('doctor_id', $scopedDoctorId))
-            ->whereNotNull('follow_up_date')
-            ->whereDate('follow_up_date', '>=', $todayStr)
-            ->count();
+            ->whereNotNull('follow_up_date');
+        $this->applyDateRange($upcomingFollowUpsQuery, 'follow_up_date', $todayStr, null);
+        $upcomingFollowUps = $upcomingFollowUpsQuery->count();
 
         return [
             'scope' => $scope,
@@ -267,15 +267,16 @@ class DashboardService
 
         $doctorIds = $doctors->pluck('id')->all();
 
-        $bookingsByDoctor = empty($doctorIds)
-            ? collect()
-            : Booking::query()
+        if (empty($doctorIds)) {
+            $bookingsByDoctor = collect();
+        } else {
+            $bookingsQuery = Booking::query()
                 ->whereIn('doctor_id', $doctorIds)
-                ->whereDate('booking_date', $dateStr)
                 ->with(['pet', 'owner', 'service', 'reservation.room'])
-                ->orderBy('start_time')
-                ->get()
-                ->groupBy('doctor_id');
+                ->orderBy('start_time');
+            $this->applyDateEquals($bookingsQuery, 'booking_date', $dateStr);
+            $bookingsByDoctor = $bookingsQuery->get()->groupBy('doctor_id');
+        }
 
         $staffSchedules = $doctors->map(function (User $doctor) use ($bookingsByDoctor): array {
             $doctorBookings = $bookingsByDoctor->get($doctor->id, collect());
@@ -322,12 +323,12 @@ class DashboardService
         })->values()->all();
 
         $dayStart = $targetDate->copy()->startOfDay()->format('Y-m-d H:i:s');
-        $dayEnd = $targetDate->copy()->endOfDay()->format('Y-m-d H:i:s');
+        $nextDayStart = $targetDate->copy()->addDay()->startOfDay()->format('Y-m-d H:i:s');
 
         $roomReservations = Reservation::query()
             ->whereIn('status', ['reserved', 'in_use'])
-            ->where('start_at', '<=', $dayEnd)
-            ->where('end_at', '>=', $dayStart)
+            ->where('start_at', '<', $nextDayStart)
+            ->where('end_at', '>', $dayStart)
             ->when(
                 $scopedDoctorId !== null,
                 fn (Builder $q) => $q->whereHas('booking', fn (Builder $b) => $b->where('doctor_id', $scopedDoctorId)),

@@ -68,6 +68,9 @@ class Booking extends Model
 
     public function reservation(): HasOne
     {
-        return $this->hasOne(Reservation::class)->latestOfMany('id');
+        return $this->hasOne(Reservation::class)->ofMany(
+            ['id' => 'max'],
+            fn ($query) => $query->where('status', '!=', 'cancelled'),
+        );
     }
 }

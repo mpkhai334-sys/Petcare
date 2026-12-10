@@ -17,6 +17,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 class ReservationController extends Controller
@@ -52,10 +53,20 @@ class ReservationController extends Controller
 
         $hasChronologicalFilter = false;
 
-        if (($date = $this->parseDateParam($request->query('date'))) !== null) {
+        if (is_string($request->query('date')) && trim($request->query('date')) !== '') {
+            $date = $this->parseDateParam($request->query('date'));
+            if ($date === null) {
+                throw ValidationException::withMessages([
+                    'date' => ['Format filter tanggal harus YYYY-MM-DD yang valid.'],
+                ]);
+            }
+
             $hasChronologicalFilter = true;
-            $query->where('start_at', '<=', $date->copy()->endOfDay()->format('Y-m-d H:i:s'))
-                ->where('end_at', '>=', $date->copy()->startOfDay()->format('Y-m-d H:i:s'));
+            $dayStart = $date->copy()->startOfDay()->format('Y-m-d H:i:s');
+            $nextDayStart = $date->copy()->addDay()->startOfDay()->format('Y-m-d H:i:s');
+
+            $query->where('start_at', '<', $nextDayStart)
+                ->where('end_at', '>', $dayStart);
         }
 
         if (($startFrom = $this->parseDateTimeParam($request->query('start_from'), false)) !== null) {
@@ -91,7 +102,7 @@ class ReservationController extends Controller
         if (! empty($validated['date']) && empty($validated['start_at']) && empty($validated['end_at'])) {
             $day = Carbon::createFromFormat('Y-m-d', $validated['date']);
             $dayStart = $day->copy()->startOfDay()->format('Y-m-d H:i:s');
-            $dayEnd = $day->copy()->endOfDay()->format('Y-m-d H:i:s');
+            $nextDayStart = $day->copy()->addDay()->startOfDay()->format('Y-m-d H:i:s');
 
             $rooms = Room::query()
                 ->where('is_active', true)
@@ -99,8 +110,8 @@ class ReservationController extends Controller
                 ->with([
                     'reservations' => fn ($q) => $q
                         ->whereIn('status', ['reserved', 'in_use'])
-                        ->where('start_at', '<=', $dayEnd)
-                        ->where('end_at', '>=', $dayStart)
+                        ->where('start_at', '<', $nextDayStart)
+                        ->where('end_at', '>', $dayStart)
                         ->with(['booking.pet', 'booking.owner', 'booking.doctor', 'booking.service'])
                         ->orderBy('start_at'),
                 ])
@@ -218,14 +229,14 @@ class ReservationController extends Controller
 
     private function parseDateParam(mixed $value): ?Carbon
     {
-        if (! is_string($value) || trim($value) === '') {
+        if (! is_string($value) || ($trimmed = trim($value)) === '') {
             return null;
         }
 
         try {
-            $parsed = Carbon::createFromFormat('Y-m-d', trim($value));
+            $parsed = Carbon::createFromFormat('Y-m-d', $trimmed);
 
-            return $parsed !== false ? $parsed : null;
+            return ($parsed !== false && $parsed->format('Y-m-d') === $trimmed) ? $parsed : null;
         } catch (Throwable) {
             return null;
         }

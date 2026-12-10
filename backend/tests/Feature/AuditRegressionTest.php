@@ -14,6 +14,7 @@ use App\Models\Reservation;
 use App\Models\Room;
 use App\Models\Service;
 use App\Models\User;
+use App\Services\BookingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Event;
@@ -442,5 +443,198 @@ class AuditRegressionTest extends TestCase
             'id' => $pet->id,
             'owner_id' => $ownerA->id,
         ]);
+    }
+
+    public function test_booking_index_date_filter_and_conflict_time_format_normalization(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $doctor = User::factory()->doctor()->create();
+        $service = Service::factory()->create(['duration_minutes' => 60, 'is_active' => true]);
+        $pet = Pet::factory()->create();
+        $targetDate = now()->addDays(5)->format('Y-m-d');
+        $otherDate = now()->addDays(6)->format('Y-m-d');
+
+        $this->authAs($admin)->postJson('/api/v1/bookings', [
+            'pet_id' => $pet->id,
+            'service_id' => $service->id,
+            'doctor_id' => $doctor->id,
+            'booking_date' => $targetDate,
+            'start_time' => '09:00',
+        ])->assertStatus(201);
+
+        $this->authAs($admin)->postJson('/api/v1/bookings', [
+            'pet_id' => $pet->id,
+            'service_id' => $service->id,
+            'doctor_id' => $doctor->id,
+            'booking_date' => $otherDate,
+            'start_time' => '09:00',
+        ])->assertStatus(201);
+
+        $res = $this->authAs($admin)
+            ->getJson("/api/v1/bookings?date={$targetDate}")
+            ->assertStatus(200);
+
+        $this->assertCount(1, $res->json('data'));
+        $this->assertSame($targetDate, $res->json('data.0.booking_date'));
+
+        $bookingService = app(BookingService::class);
+        // Back-to-back windows passed in H:i format must NOT false-conflict on SQLite
+        $this->assertFalse($bookingService->hasDoctorConflict($doctor->id, $targetDate, '10:00', '11:00'));
+        $this->assertFalse($bookingService->hasPetConflict($pet->id, $targetDate, '08:00', '09:00'));
+        // Overlapping window passed in H:i format MUST conflict
+        $this->assertTrue($bookingService->hasDoctorConflict($doctor->id, $targetDate, '09:30', '10:30'));
+        $this->assertTrue($bookingService->hasPetConflict($pet->id, $targetDate, '09:30', '10:30'));
+    }
+
+    public function test_booking_code_generation_uses_true_max_sequence_past_999(): void
+    {
+        $date = '2026-12-25';
+        Booking::factory()->create(['code' => 'BK-20261225-999', 'booking_date' => $date]);
+        Booking::factory()->create(['code' => 'BK-20261225-002', 'booking_date' => $date]);
+
+        $bookingService = app(BookingService::class);
+        $this->assertSame('BK-20261225-1000', $bookingService->generateBookingCode($date));
+        $this->assertSame('BK-20261225-1001', $bookingService->generateBookingCode($date, 1));
+    }
+
+    public function test_reservation_midnight_boundary_and_invalid_calendar_date_rejection(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $room = Room::factory()->create(['is_active' => true]);
+
+        // Ends at exact midnight Dec 10 00:00:00 — must NOT appear on Dec 10 timeline/list
+        Reservation::factory()->create([
+            'room_id' => $room->id,
+            'start_at' => '2026-12-09 22:00:00',
+            'end_at' => '2026-12-10 00:00:00',
+            'status' => 'reserved',
+        ]);
+
+        $listRes = $this->authAs($admin)
+            ->getJson('/api/v1/reservations?date=2026-12-10')
+            ->assertStatus(200);
+        $this->assertCount(0, $listRes->json('data'));
+
+        $availRes = $this->authAs($admin)
+            ->getJson('/api/v1/reservations/availability?date=2026-12-10')
+            ->assertStatus(200);
+        $this->assertCount(0, $availRes->json('data.0.slots'));
+
+        // Impossible calendar date must return 422 instead of rolling over to March 3
+        $this->authAs($admin)
+            ->getJson('/api/v1/reservations?date=2026-02-31')
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['date']);
+    }
+
+    public function test_reservation_cannot_transition_to_in_use_for_inactive_room_or_cancelled_booking(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $room = Room::factory()->create(['is_active' => true]);
+        $reservation = Reservation::factory()->create([
+            'room_id' => $room->id,
+            'booking_id' => null,
+            'status' => 'reserved',
+        ]);
+
+        $room->update(['is_active' => false]);
+
+        $this->authAs($admin)
+            ->patchJson("/api/v1/reservations/{$reservation->id}/status", ['status' => 'in_use'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['room_id']);
+
+        $activeRoom = Room::factory()->create(['is_active' => true]);
+        $doneBooking = Booking::factory()->create(['status' => 'done']);
+        $linkedReservation = Reservation::factory()->create([
+            'room_id' => $activeRoom->id,
+            'booking_id' => $doneBooking->id,
+            'status' => 'reserved',
+        ]);
+
+        $this->authAs($admin)
+            ->patchJson("/api/v1/reservations/{$linkedReservation->id}/status", ['status' => 'in_use'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['booking_id']);
+    }
+
+    public function test_dashboard_schedule_excludes_cancelled_room_reservations(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $doctor = User::factory()->doctor()->create(['is_active' => true]);
+        $room = Room::factory()->create(['is_active' => true]);
+        $date = now()->addDays(4)->format('Y-m-d');
+        $booking = Booking::factory()->create([
+            'doctor_id' => $doctor->id,
+            'booking_date' => $date,
+            'status' => 'confirmed',
+        ]);
+
+        Reservation::factory()->create([
+            'room_id' => $room->id,
+            'booking_id' => $booking->id,
+            'start_at' => $date.' 09:00:00',
+            'end_at' => $date.' 10:00:00',
+            'status' => 'cancelled',
+        ]);
+
+        $scheduleRes = $this->authAs($admin)
+            ->getJson("/api/v1/dashboard/schedule?date={$date}")
+            ->assertStatus(200);
+
+        $doctorEntry = collect($scheduleRes->json('data.staff_schedules'))
+            ->firstWhere('doctor.id', $doctor->id);
+
+        $this->assertNotNull($doctorEntry);
+        $this->assertNull($doctorEntry['bookings'][0]['room']);
+    }
+
+    public function test_reverb_config_parses_multi_origin_frontend_urls_without_bogus_hosts(): void
+    {
+        $keys = ['FRONTEND_URL', 'REVERB_ALLOWED_ORIGINS', 'APP_ENV'];
+        $backupEnv = [];
+        $backupServer = [];
+        $backupGetenv = [];
+
+        foreach ($keys as $key) {
+            $backupEnv[$key] = array_key_exists($key, $_ENV) ? $_ENV[$key] : null;
+            $backupServer[$key] = array_key_exists($key, $_SERVER) ? $_SERVER[$key] : null;
+            $backupGetenv[$key] = getenv($key);
+        }
+
+        $setVar = static function (string $key, string $value): void {
+            $_ENV[$key] = $value;
+            $_SERVER[$key] = $value;
+            putenv($key.'='.$value);
+        };
+
+        try {
+            $setVar('REVERB_ALLOWED_ORIGINS', '');
+            $setVar('APP_ENV', 'production');
+            $setVar('FRONTEND_URL', 'https://app.petcare.id:8443,https://portal.petcare.id/');
+
+            $config = require config_path('reverb.php');
+            $origins = $config['apps']['apps'][0]['allowed_origins'];
+
+            $this->assertSame(['app.petcare.id', 'portal.petcare.id'], $origins);
+            $this->assertNotContains('localhost', $origins);
+            $this->assertNotContains('https', $origins);
+        } finally {
+            foreach ($keys as $key) {
+                if ($backupEnv[$key] === null) {
+                    unset($_ENV[$key]);
+                } else {
+                    $_ENV[$key] = $backupEnv[$key];
+                }
+
+                if ($backupServer[$key] === null) {
+                    unset($_SERVER[$key]);
+                } else {
+                    $_SERVER[$key] = $backupServer[$key];
+                }
+
+                putenv($backupGetenv[$key] === false ? $key : $key.'='.$backupGetenv[$key]);
+            }
+        }
     }
 }

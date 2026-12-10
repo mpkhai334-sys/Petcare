@@ -13,6 +13,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
@@ -55,7 +56,11 @@ class BookingController extends Controller
                 ]);
             }
 
-            $query->where('booking_date', $parsedDate);
+            if (DB::getDriverName() === 'sqlite') {
+                $query->whereDate('booking_date', $parsedDate);
+            } else {
+                $query->where('booking_date', $parsedDate);
+            }
         }
 
         if (is_string($request->query('status')) && $request->query('status') !== '') {

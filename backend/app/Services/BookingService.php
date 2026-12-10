@@ -8,6 +8,7 @@ use App\Models\Service;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -34,19 +35,28 @@ class BookingService
         string $date,
         string $startTime,
         string $endTime,
-        ?int $excludeBookingId = null
+        ?int $excludeBookingId = null,
+        bool $forUpdate = false,
     ): bool {
         $normalizedDate = Carbon::parse($date)->format('Y-m-d');
+        $normalizedStart = Carbon::createFromTimeString($startTime)->format('H:i:s');
+        $normalizedEnd = Carbon::createFromTimeString($endTime)->format('H:i:s');
 
-        return Booking::where('doctor_id', $doctorId)
-            ->whereDate('booking_date', $normalizedDate)
+        $query = Booking::where('doctor_id', $doctorId)
             ->where('status', '!=', 'cancelled')
             ->when($excludeBookingId, fn ($q) => $q->where('id', '!=', $excludeBookingId))
-            ->where(function ($query) use ($startTime, $endTime) {
-                $query->where('start_time', '<', $endTime)
-                    ->where('end_time', '>', $startTime);
-            })
-            ->exists();
+            ->where(function ($q) use ($normalizedStart, $normalizedEnd) {
+                $q->where('start_time', '<', $normalizedEnd)
+                    ->where('end_time', '>', $normalizedStart);
+            });
+
+        $this->applyDateEquals($query, 'booking_date', $normalizedDate);
+
+        if ($forUpdate) {
+            $query->lockForUpdate();
+        }
+
+        return $query->exists();
     }
 
     /**
@@ -57,19 +67,28 @@ class BookingService
         string $date,
         string $startTime,
         string $endTime,
-        ?int $excludeBookingId = null
+        ?int $excludeBookingId = null,
+        bool $forUpdate = false,
     ): bool {
         $normalizedDate = Carbon::parse($date)->format('Y-m-d');
+        $normalizedStart = Carbon::createFromTimeString($startTime)->format('H:i:s');
+        $normalizedEnd = Carbon::createFromTimeString($endTime)->format('H:i:s');
 
-        return Booking::where('pet_id', $petId)
-            ->whereDate('booking_date', $normalizedDate)
+        $query = Booking::where('pet_id', $petId)
             ->where('status', '!=', 'cancelled')
             ->when($excludeBookingId, fn ($q) => $q->where('id', '!=', $excludeBookingId))
-            ->where(function ($query) use ($startTime, $endTime) {
-                $query->where('start_time', '<', $endTime)
-                    ->where('end_time', '>', $startTime);
-            })
-            ->exists();
+            ->where(function ($q) use ($normalizedStart, $normalizedEnd) {
+                $q->where('start_time', '<', $normalizedEnd)
+                    ->where('end_time', '>', $normalizedStart);
+            });
+
+        $this->applyDateEquals($query, 'booking_date', $normalizedDate);
+
+        if ($forUpdate) {
+            $query->lockForUpdate();
+        }
+
+        return $query->exists();
     }
 
     /**
@@ -90,17 +109,18 @@ class BookingService
         $dateKey = Carbon::parse($date)->format('Ymd');
         $prefix = 'BK-'.$dateKey.'-';
 
-        $lastBooking = Booking::where('code', 'like', $prefix.'%')
-            ->orderByDesc('id')
+        $codes = Booking::where('code', 'like', $prefix.'%')
             ->lockForUpdate()
-            ->first();
+            ->pluck('code');
 
-        $sequence = 1;
-        if ($lastBooking && preg_match('/BK-\d+-(\d+)/', $lastBooking->code, $matches)) {
-            $sequence = ((int) $matches[1]) + 1;
+        $maxSequence = 0;
+        foreach ($codes as $existingCode) {
+            if (preg_match('/^BK-\d{8}-(\d+)$/', (string) $existingCode, $matches) === 1) {
+                $maxSequence = max($maxSequence, (int) $matches[1]);
+            }
         }
 
-        return sprintf('%s%03d', $prefix, $sequence + $offset);
+        return sprintf('%s%03d', $prefix, $maxSequence + 1 + $offset);
     }
 
     /**
@@ -125,7 +145,7 @@ class BookingService
             try {
                 return DB::transaction(function () use ($data, $normalizedDate, $user, $attempt): Booking {
                     $pet = Pet::whereKey($data['pet_id'])->lockForUpdate()->firstOrFail();
-                    $service = Service::whereKey($data['service_id'])->firstOrFail();
+                    $service = Service::whereKey($data['service_id'])->sharedLock()->firstOrFail();
 
                     if (! $service->is_active) {
                         throw ValidationException::withMessages([
@@ -157,13 +177,13 @@ class BookingService
                         ]);
                     }
 
-                    if ($this->hasDoctorConflict($doctor->id, $normalizedDate, $formattedStartTime, $endTime)) {
+                    if ($this->hasDoctorConflict($doctor->id, $normalizedDate, $formattedStartTime, $endTime, null, true)) {
                         throw ValidationException::withMessages([
                             'start_time' => ['Dokter sudah memiliki jadwal pemeriksaan di jam tersebut. Silakan pilih jam lain.'],
                         ]);
                     }
 
-                    if ($this->hasPetConflict($pet->id, $normalizedDate, $formattedStartTime, $endTime)) {
+                    if ($this->hasPetConflict($pet->id, $normalizedDate, $formattedStartTime, $endTime, null, true)) {
                         throw ValidationException::withMessages([
                             'pet_id' => ['Hewan tersebut sudah memiliki jadwal pemeriksaan lain di jam yang sama.'],
                         ]);
@@ -188,7 +208,7 @@ class BookingService
                     ]);
                 });
             } catch (UniqueConstraintViolationException|QueryException $e) {
-                if ($e instanceof QueryException && ! $this->isDeadlockException($e)) {
+                if (! ($e instanceof UniqueConstraintViolationException) && ! $this->isDeadlockException($e)) {
                     throw $e;
                 }
 
@@ -256,5 +276,16 @@ class BookingService
         $driverCode = (int) ($e->errorInfo[1] ?? 0);
 
         return $sqlState === '40001' || in_array($driverCode, [1213, 1205], true);
+    }
+
+    private function applyDateEquals(Builder $query, string $column, string $date): void
+    {
+        if (DB::getDriverName() === 'sqlite') {
+            $query->whereDate($column, $date);
+
+            return;
+        }
+
+        $query->where($column, $date);
     }
 }
