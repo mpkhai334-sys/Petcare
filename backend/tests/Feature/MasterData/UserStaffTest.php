@@ -127,7 +127,7 @@ class UserStaffTest extends TestCase
             'name' => '',
             'email' => 'EXISTING@petcare.id',
             'password' => '123',
-            'role' => 'owner',
+            'role' => 'customer',
         ])
             ->assertStatus(422)
             ->assertJsonValidationErrors(['name', 'email', 'password', 'role']);

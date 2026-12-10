@@ -60,12 +60,12 @@ class UserFactory extends Factory
     }
 
     /**
-     * Indicate that the user is a customer owner.
+     * Indicate that the user is a customer (pet owner).
      */
-    public function owner(): static
+    public function customer(): static
     {
         return $this->state(fn (array $attributes) => [
-            'role' => 'owner',
+            'role' => 'customer',
             'specialization' => null,
         ]);
     }

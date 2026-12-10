@@ -19,7 +19,7 @@ use Laravel\Sanctum\PersonalAccessToken;
 class AuthController extends Controller
 {
     /**
-     * Register a new customer (owner) account and issue API token.
+     * Register a new customer account and issue API token.
      */
     public function register(RegisterRequest $request): JsonResponse
     {
@@ -31,7 +31,7 @@ class AuthController extends Controller
                     'name' => $validated['name'],
                     'email' => $validated['email'],
                     'password' => $validated['password'],
-                    'role' => 'owner',
+                    'role' => 'customer',
                     'specialization' => null,
                     'is_active' => true,
                 ]);
@@ -86,7 +86,7 @@ class AuthController extends Controller
             ], 403);
         }
 
-        if ($user->isOwner()) {
+        if ($user->isCustomer()) {
             $user->load('ownerProfile');
         }
 
@@ -105,7 +105,7 @@ class AuthController extends Controller
     public function me(Request $request): JsonResponse
     {
         $user = $request->user();
-        if ($user->isOwner()) {
+        if ($user->isCustomer()) {
             $user->load('ownerProfile');
         }
 

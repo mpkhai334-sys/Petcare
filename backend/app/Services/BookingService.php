@@ -146,7 +146,7 @@ class BookingService
                 return DB::transaction(function () use ($data, $normalizedDate, $user, $attempt): Booking {
                     $pet = Pet::whereKey($data['pet_id'])->lockForUpdate()->firstOrFail();
 
-                    if ($user->isOwner()) {
+                    if ($user->isCustomer()) {
                         $ownerProfile = $user->ownerProfile;
                         if ($ownerProfile === null || (int) $pet->owner_id !== (int) $ownerProfile->id) {
                             throw new AuthorizationException('Anda hanya dapat membuat janji temu untuk hewan peliharaan milik Anda sendiri.');
@@ -173,7 +173,7 @@ class BookingService
                     $formattedStartTime = $startCarbon->format('H:i:s');
                     $endTime = $endCarbon->format('H:i:s');
 
-                    if ($user->isOwner()) {
+                    if ($user->isCustomer()) {
                         $appTimezone = (string) config('app.timezone', 'Asia/Jakarta');
                         $scheduledAt = Carbon::createFromFormat('Y-m-d H:i:s', $normalizedDate.' '.$formattedStartTime, $appTimezone);
                         if ($scheduledAt->lessThanOrEqualTo(now($appTimezone))) {
@@ -221,7 +221,7 @@ class BookingService
                         'price' => $service->price,
                         'status' => 'pending',
                         'complaint' => $data['complaint'] ?? null,
-                        'notes' => $user->isOwner() ? null : ($data['notes'] ?? null),
+                        'notes' => $user->isCustomer() ? null : ($data['notes'] ?? null),
                         'created_by' => $user->id,
                     ]);
                 });
@@ -258,7 +258,7 @@ class BookingService
             }
 
             // RBAC: Owners may only cancel their own bookings and never while a room is actively in_use
-            if ($user->isOwner()) {
+            if ($user->isCustomer()) {
                 $ownerProfile = $user->ownerProfile;
                 if ($ownerProfile === null || (int) $lockedBooking->owner_id !== (int) $ownerProfile->id) {
                     throw new AuthorizationException('Anda tidak memiliki akses untuk mengubah janji temu ini.');

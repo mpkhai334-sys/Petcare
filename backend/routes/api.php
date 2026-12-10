@@ -71,16 +71,17 @@ Route::prefix('v1')->group(function () {
                 Route::get('conversations/{conversation}/messages', [ConversationController::class, 'messages']);
                 Route::get('conversations/{conversation}/messages/{message}/attachment', [ConversationController::class, 'downloadAttachment'])
                     ->name('conversations.messages.attachment');
-                Route::post('conversations/{conversation}/messages', [ConversationController::class, 'sendMessage']);
+                Route::post('conversations/{conversation}/messages', [ConversationController::class, 'sendMessage'])
+                    ->middleware('throttle:staff-upload');
                 Route::patch('conversations/{conversation}/read', [ConversationController::class, 'markAsRead']);
                 Route::patch('conversations/{conversation}/status', [ConversationController::class, 'updateStatus']);
             });
 
             // Doctor-only Medical Records write access (Fase 6B)
             Route::middleware('role:doctor')->group(function () {
-                Route::post('medical-records', [MedicalRecordController::class, 'store']);
-                Route::put('medical-records/{medicalRecord}', [MedicalRecordController::class, 'update']);
-                Route::patch('medical-records/{medicalRecord}', [MedicalRecordController::class, 'update']);
+                Route::post('medical-records', [MedicalRecordController::class, 'store'])->middleware('throttle:staff-upload');
+                Route::put('medical-records/{medicalRecord}', [MedicalRecordController::class, 'update'])->middleware('throttle:staff-upload');
+                Route::patch('medical-records/{medicalRecord}', [MedicalRecordController::class, 'update'])->middleware('throttle:staff-upload');
             });
 
             // Admin-only Master Data, Reservations & Chat management access
@@ -97,8 +98,8 @@ Route::prefix('v1')->group(function () {
                 Route::apiResource('users', UserController::class);
             });
 
-            // Customer / Owner Portal routes (terisolasi ketat per owner_id)
-            Route::prefix('portal')->middleware('role:owner')->group(function () {
+            // Customer Portal routes (terisolasi ketat per owner_id)
+            Route::prefix('portal')->middleware('role:customer')->group(function () {
                 Route::get('profile', [PortalController::class, 'profile']);
                 Route::put('profile', [PortalController::class, 'updateProfile']);
 

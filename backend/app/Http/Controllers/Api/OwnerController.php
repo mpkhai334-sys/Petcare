@@ -10,6 +10,8 @@ use App\Http\Resources\PetResource;
 use App\Models\Booking;
 use App\Models\Owner;
 use App\Models\User;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -64,62 +66,75 @@ class OwnerController extends Controller
     public function update(UpdateOwnerRequest $request, Owner $owner): JsonResponse
     {
         $data = $request->validated();
+        $actor = $request->user();
 
-        $updatedOwner = DB::transaction(function () use ($owner, $data): Owner {
-            $lockedOwner = Owner::whereKey($owner->id)->lockForUpdate()->firstOrFail();
+        try {
+            $updatedOwner = DB::transaction(function () use ($owner, $data, $actor): Owner {
+                $lockedOwner = Owner::whereKey($owner->id)->lockForUpdate()->firstOrFail();
 
-            if ($lockedOwner->user_id !== null) {
-                $linkedUser = User::whereKey($lockedOwner->user_id)->lockForUpdate()->first();
+                if ($lockedOwner->user_id !== null) {
+                    $linkedUser = User::whereKey($lockedOwner->user_id)->lockForUpdate()->first();
 
-                if ($linkedUser !== null) {
-                    $userUpdates = [];
+                    if ($linkedUser !== null && $linkedUser->role === 'customer') {
+                        $userUpdates = [];
 
-                    if (array_key_exists('name', $data)) {
-                        $userUpdates['name'] = trim((string) $data['name']);
-                    }
-
-                    if (array_key_exists('email', $data)) {
-                        $normalizedEmail = is_string($data['email']) ? strtolower(trim($data['email'])) : '';
-                        if ($normalizedEmail === '') {
-                            throw ValidationException::withMessages([
-                                'email' => ['Email tidak boleh dikosongkan untuk pemilik yang memiliki akun portal.'],
-                            ]);
+                        if (array_key_exists('name', $data)) {
+                            $userUpdates['name'] = trim((string) $data['name']);
                         }
 
-                        if ($normalizedEmail !== strtolower((string) $linkedUser->email)) {
-                            $emailTaken = User::whereRaw('LOWER(email) = ?', [$normalizedEmail])
-                                ->where('id', '!=', $linkedUser->id)
-                                ->exists();
-
-                            if ($emailTaken) {
+                        if (array_key_exists('email', $data)) {
+                            $normalizedEmail = is_string($data['email']) ? strtolower(trim($data['email'])) : '';
+                            if ($normalizedEmail === '') {
                                 throw ValidationException::withMessages([
-                                    'email' => ['Email tersebut sudah digunakan oleh akun lain.'],
+                                    'email' => ['Email tidak boleh dikosongkan untuk pemilik yang memiliki akun portal.'],
                                 ]);
                             }
 
-                            $userUpdates['email'] = $normalizedEmail;
-                            $data['email'] = $normalizedEmail;
+                            if ($normalizedEmail !== strtolower((string) $linkedUser->email)) {
+                                if (! $actor->isAdmin()) {
+                                    throw new AuthorizationException('Hanya admin yang dapat mengubah email login akun portal pelanggan.');
+                                }
+
+                                $emailTaken = User::where('email', $normalizedEmail)
+                                    ->where('id', '!=', $linkedUser->id)
+                                    ->exists();
+
+                                if ($emailTaken) {
+                                    throw ValidationException::withMessages([
+                                        'email' => ['Email tersebut sudah digunakan oleh akun lain.'],
+                                    ]);
+                                }
+
+                                $userUpdates['email'] = $normalizedEmail;
+                                $data['email'] = $normalizedEmail;
+                            }
                         }
-                    }
 
-                    $lockedOwner->update($data);
+                        $lockedOwner->update($data);
 
-                    if (! empty($userUpdates)) {
-                        $emailChanged = array_key_exists('email', $userUpdates);
-                        $linkedUser->update($userUpdates);
-                        if ($emailChanged) {
-                            $linkedUser->tokens()->delete();
+                        if (! empty($userUpdates)) {
+                            $emailChanged = array_key_exists('email', $userUpdates);
+                            $linkedUser->update($userUpdates);
+                            if ($emailChanged) {
+                                $linkedUser->tokens()->delete();
+                            }
                         }
-                    }
 
-                    return $lockedOwner->fresh();
+                        return $lockedOwner->fresh();
+                    }
                 }
-            }
 
-            $lockedOwner->update($data);
+                $lockedOwner->update($data);
 
-            return $lockedOwner->fresh();
-        }, 3);
+                return $lockedOwner->fresh();
+            }, 3);
+        } catch (AuthorizationException $e) {
+            return response()->json(['message' => $e->getMessage()], 403);
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages([
+                'email' => ['Email tersebut sudah digunakan oleh akun lain.'],
+            ]);
+        }
 
         return response()->json([
             'message' => 'Data pemilik berhasil diperbarui.',
@@ -146,7 +161,7 @@ class OwnerController extends Controller
 
             $lockedOwner->delete();
 
-            if ($linkedUser !== null && $linkedUser->role === 'owner') {
+            if ($linkedUser !== null && $linkedUser->role === 'customer') {
                 $linkedUser->tokens()->delete();
                 $linkedUser->delete();
             }

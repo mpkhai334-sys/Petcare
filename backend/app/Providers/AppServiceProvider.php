@@ -61,5 +61,12 @@ class AppServiceProvider extends ServiceProvider
 
             return Limit::perMinute($maxPerMinute)->by($key);
         });
+
+        RateLimiter::for('staff-upload', function (Request $request) {
+            $key = $request->user()?->id ? 'staff-upload:'.$request->user()->id : 'staff-upload:ip:'.$request->ip();
+            $hasFiles = $request->hasFile('attachment') || $request->hasFile('attachment_files');
+
+            return Limit::perMinute($hasFiles ? 20 : 60)->by($key);
+        });
     }
 }

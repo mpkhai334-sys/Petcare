@@ -14,7 +14,7 @@ class MedicalRecordResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        $routeName = $request->user()?->isOwner()
+        $routeName = $request->user()?->isCustomer()
             ? 'portal.medical-records.attachments.show'
             : 'medical-records.attachments.show';
 
@@ -46,7 +46,7 @@ class MedicalRecordResource extends JsonResource
                     return null;
                 }
 
-                return $request->user()?->isOwner()
+                return $request->user()?->isCustomer()
                     ? new PublicStaffResource($this->doctor)
                     : new UserResource($this->doctor);
             }),

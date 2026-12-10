@@ -44,7 +44,7 @@ class MessageResource extends JsonResource
                     return null;
                 }
 
-                return $request->user()?->isOwner()
+                return $request->user()?->isCustomer()
                     ? new PublicStaffResource($this->sender)
                     : new UserResource($this->sender);
             }),
@@ -53,7 +53,7 @@ class MessageResource extends JsonResource
                 $this->attachment_path,
                 $this->conversation_id,
                 $this->id,
-                (bool) $request->user()?->isOwner(),
+                (bool) $request->user()?->isCustomer(),
             ),
             'read_at' => $this->read_at?->toISOString(),
             'created_at' => $this->created_at?->toISOString(),

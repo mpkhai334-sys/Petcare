@@ -32,11 +32,15 @@ Broadcast::channel('doctors.{doctorId}.conversations', function (User $user, int
 });
 
 Broadcast::channel('owners.{ownerId}.conversations', function (User $user, int|string $ownerId): bool {
+    if (! $user->is_active || $user->role !== 'customer') {
+        return false;
+    }
+
     if (preg_match('/^[1-9]\d*$/', (string) $ownerId) !== 1) {
         return false;
     }
 
     $profileId = $user->ownerProfile?->id;
 
-    return (bool) $user->is_active && $user->role === 'owner' && $profileId !== null && (int) $profileId === (int) $ownerId;
+    return $profileId !== null && (int) $profileId === (int) $ownerId;
 });

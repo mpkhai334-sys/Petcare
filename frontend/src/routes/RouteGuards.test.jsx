@@ -88,17 +88,18 @@ describe('Route Guards (Auth & RBAC)', () => {
   })
 
   it('resolves role-safe post-auth redirect targets without 403 or open redirect', () => {
-    expect(resolvePostAuthTarget({ pathname: '/portal/chat', search: '?id=5' }, 'owner')).toBe(
+    expect(resolvePostAuthTarget({ pathname: '/portal/chat', search: '?id=5' }, 'customer')).toBe(
       '/portal/chat?id=5',
     )
     expect(resolvePostAuthTarget({ pathname: '/portal/chat' }, 'admin')).toBe('/')
     expect(resolvePostAuthTarget({ pathname: '/portal/chat' }, 'doctor')).toBe('/')
+    expect(resolvePostAuthTarget({ pathname: '/staff' }, 'doctor')).toBe('/')
     expect(resolvePostAuthTarget({ pathname: '/bookings', search: '?status=pending' }, 'doctor')).toBe(
       '/bookings?status=pending',
     )
-    expect(resolvePostAuthTarget({ pathname: '/bookings' }, 'owner')).toBe('/portal')
-    expect(resolvePostAuthTarget({ pathname: '/portal-evil' }, 'owner')).toBe('/portal')
+    expect(resolvePostAuthTarget({ pathname: '/bookings' }, 'customer')).toBe('/portal')
+    expect(resolvePostAuthTarget({ pathname: '/portal-evil' }, 'customer')).toBe('/portal')
     expect(resolvePostAuthTarget({ pathname: '//evil.com' }, 'admin')).toBe('/')
-    expect(resolvePostAuthTarget({ pathname: '/register' }, 'owner')).toBe('/portal')
+    expect(resolvePostAuthTarget({ pathname: '/register' }, 'customer')).toBe('/portal')
   })
 })

@@ -98,6 +98,7 @@ export function AuthProvider({ children }) {
         const reqVersion = ++sessionVersionRef.current
         disconnectEcho()
         queryClient.clear()
+        setUser(null)
         setToken(nextToken)
         setIsBootstrapping(true)
         authApi
@@ -201,7 +202,8 @@ export function AuthProvider({ children }) {
       isBootstrapping,
       isAdmin: user?.role === 'admin',
       isDoctor: user?.role === 'doctor',
-      isOwner: user?.role === 'owner',
+      isCustomer: user?.role === 'customer',
+      isOwner: user?.role === 'customer',
       hasRole,
       login,
       register,

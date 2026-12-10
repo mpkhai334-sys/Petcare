@@ -12,7 +12,7 @@ describe('Customer Sign Up & Owner Route Guards', () => {
     const registerMock = vi.fn().mockResolvedValue({
       id: 99,
       name: 'Budi Customer',
-      role: 'owner',
+      role: 'customer',
       owner_id: 10,
     })
 
@@ -53,7 +53,7 @@ describe('Customer Sign Up & Owner Route Guards', () => {
       <TestProviders
         authOverrides={{
           isAuthenticated: true,
-          user: { id: 99, name: 'Budi', role: 'owner', owner_id: 10 },
+          user: { id: 99, name: 'Budi', role: 'customer', owner_id: 10 },
           token: 'owner-tok',
         }}
         initialEntries={['/login']}

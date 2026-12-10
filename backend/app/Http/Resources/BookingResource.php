@@ -14,7 +14,7 @@ class BookingResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        $isOwner = (bool) $request->user()?->isOwner();
+        $isCustomer = (bool) $request->user()?->isCustomer();
 
         return [
             'id' => $this->id,
@@ -25,7 +25,7 @@ class BookingResource extends JsonResource
             'price' => $this->price !== null ? (float) $this->price : null,
             'status' => $this->status,
             'complaint' => $this->complaint,
-            'notes' => $this->when(! $isOwner, $this->notes),
+            'notes' => $this->when(! $isCustomer, $this->notes),
             'pet' => $this->whenLoaded('pet', fn () => [
                 'id' => $this->pet->id,
                 'name' => $this->pet->name,
@@ -48,7 +48,7 @@ class BookingResource extends JsonResource
                 'price' => (float) $this->service->price,
                 'duration_minutes' => (int) $this->service->duration_minutes,
             ]),
-            'doctor' => $this->whenLoaded('doctor', fn () => $isOwner
+            'doctor' => $this->whenLoaded('doctor', fn () => $isCustomer
                 ? [
                     'id' => $this->doctor->id,
                     'name' => $this->doctor->name,

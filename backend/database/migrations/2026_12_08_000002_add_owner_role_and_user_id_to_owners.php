@@ -32,14 +32,22 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('owners', function (Blueprint $table) {
+            $table->dropForeign(['user_id']);
             $table->dropUnique(['user_id']);
-            $table->dropConstrainedForeignId('user_id');
+            $table->dropColumn('user_id');
         });
 
         $driver = DB::getDriverName();
         if (in_array($driver, ['mysql', 'mariadb'], true)) {
-            DB::statement("DELETE FROM users WHERE role = 'owner'");
-            DB::statement("ALTER TABLE users MODIFY COLUMN role ENUM('admin', 'doctor') NOT NULL DEFAULT 'doctor'");
+            $hasOwnerCreatedBookings = DB::table('bookings')
+                ->join('users', 'bookings.created_by', '=', 'users.id')
+                ->whereIn('users.role', ['owner', 'customer'])
+                ->exists();
+
+            if (! $hasOwnerCreatedBookings) {
+                DB::table('users')->whereIn('role', ['owner', 'customer'])->delete();
+                DB::statement("ALTER TABLE users MODIFY COLUMN role ENUM('admin', 'doctor') NOT NULL DEFAULT 'doctor'");
+            }
         }
     }
 };

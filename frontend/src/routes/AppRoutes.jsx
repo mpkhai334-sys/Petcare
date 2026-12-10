@@ -67,8 +67,8 @@ export function AppRoutes() {
               </Route>
             </Route>
 
-            {/* Customer Portal (Owner) */}
-            <Route element={<RoleRoute allowedRoles={['owner']} />}>
+            {/* Customer Portal */}
+            <Route element={<RoleRoute allowedRoles={['customer']} />}>
               <Route path="/portal" element={<PortalLayout />}>
                 <Route index element={<PortalHomePage />} />
                 <Route path="pets" element={<PortalPetsPage />} />

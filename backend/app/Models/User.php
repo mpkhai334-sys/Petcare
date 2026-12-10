@@ -38,9 +38,9 @@ class User extends Authenticatable
         return $this->role === 'doctor';
     }
 
-    public function isOwner(): bool
+    public function isCustomer(): bool
     {
-        return $this->role === 'owner';
+        return $this->role === 'customer';
     }
 
     public function ownerProfile(): HasOne

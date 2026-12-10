@@ -19,7 +19,7 @@ class UserResource extends JsonResource
             'name' => $this->name,
             'email' => $this->email,
             'role' => $this->role,
-            'owner_id' => $this->when($this->role === 'owner', fn () => $this->ownerProfile?->id),
+            'owner_id' => $this->when($this->role === 'customer', fn () => $this->ownerProfile?->id),
             'specialization' => $this->specialization,
             'avatar' => $this->avatar
                 ? ((str_starts_with($this->avatar, 'http://') || str_starts_with($this->avatar, 'https://'))

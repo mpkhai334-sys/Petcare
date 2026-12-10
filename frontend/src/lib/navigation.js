@@ -3,8 +3,8 @@ export function isPortalPath(pathname) {
 }
 
 export function resolvePostAuthTarget(from, role) {
-  const isOwner = role === 'owner'
-  const defaultTarget = isOwner ? '/portal' : '/'
+  const isCustomer = role === 'customer'
+  const defaultTarget = isCustomer ? '/portal' : '/'
   const pathname = typeof from?.pathname === 'string' ? from.pathname : ''
 
   if (!pathname || !pathname.startsWith('/') || pathname.startsWith('//')) {
@@ -15,7 +15,11 @@ export function resolvePostAuthTarget(from, role) {
     return defaultTarget
   }
 
-  const matchesRole = isOwner ? isPortalPath(pathname) : !isPortalPath(pathname)
+  if (role === 'doctor' && (pathname === '/staff' || pathname.startsWith('/staff/'))) {
+    return defaultTarget
+  }
+
+  const matchesRole = isCustomer ? isPortalPath(pathname) : !isPortalPath(pathname)
   if (!matchesRole) {
     return defaultTarget
   }

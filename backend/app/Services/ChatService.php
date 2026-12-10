@@ -11,6 +11,7 @@ use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Throwable;
@@ -32,7 +33,7 @@ class ChatService
                 || (int) $conversation->doctor_id === (int) $user->id;
         }
 
-        if ($user->role === 'owner') {
+        if ($user->role === 'customer') {
             $ownerId = $user->ownerProfile?->id;
 
             return $ownerId !== null && (int) $conversation->owner_id === (int) $ownerId;
@@ -106,11 +107,11 @@ class ChatService
             ];
         }, 3);
 
-        ConversationUpdated::dispatch($result['conversation'], 'created');
+        $this->safeBroadcast(fn () => ConversationUpdated::dispatch($result['conversation'], 'created'), 'conversation.created');
 
         if ($result['message'] !== null) {
             $result['message']->load(['sender', 'conversation']);
-            MessageSent::dispatch($result['message']);
+            $this->safeBroadcast(fn () => MessageSent::dispatch($result['message']), 'message.sent');
         }
 
         return $result['conversation'];
@@ -149,9 +150,9 @@ class ChatService
             ];
         }, 3);
 
-        ConversationUpdated::dispatch($result['conversation'], 'created');
+        $this->safeBroadcast(fn () => ConversationUpdated::dispatch($result['conversation'], 'created'), 'portal.conversation.created');
         $result['message']->load(['sender', 'conversation']);
-        MessageSent::dispatch($result['message']);
+        $this->safeBroadcast(fn () => MessageSent::dispatch($result['message']), 'portal.message.sent');
 
         return $result['conversation'];
     }
@@ -221,7 +222,7 @@ class ChatService
         }
 
         $message->load(['sender', 'conversation']);
-        MessageSent::dispatch($message);
+        $this->safeBroadcast(fn () => MessageSent::dispatch($message), 'portal.message.sent');
 
         return $message;
     }
@@ -297,7 +298,7 @@ class ChatService
         }
 
         $message->load(['sender', 'conversation']);
-        MessageSent::dispatch($message);
+        $this->safeBroadcast(fn () => MessageSent::dispatch($message), 'staff.message.sent');
 
         return $message;
     }
@@ -325,7 +326,7 @@ class ChatService
         }, 3);
 
         if ($result['count'] > 0) {
-            ConversationUpdated::dispatch($result['conversation'], 'messages_read');
+            $this->safeBroadcast(fn () => ConversationUpdated::dispatch($result['conversation'], 'messages_read'), 'conversation.messages_read');
         }
 
         return $result['count'];
@@ -350,7 +351,7 @@ class ChatService
         }, 3);
 
         if ($updated['changed']) {
-            ConversationUpdated::dispatch($updated['conversation'], 'status_changed');
+            $this->safeBroadcast(fn () => ConversationUpdated::dispatch($updated['conversation'], 'status_changed'), 'conversation.status_changed');
         }
 
         return $updated['conversation'];
@@ -380,7 +381,10 @@ class ChatService
         }, 3);
 
         if ($result['changed']) {
-            ConversationUpdated::dispatch($result['conversation'], 'doctor_assigned', $result['previousDoctorId']);
+            $this->safeBroadcast(
+                fn () => ConversationUpdated::dispatch($result['conversation'], 'doctor_assigned', $result['previousDoctorId']),
+                'conversation.doctor_assigned',
+            );
         }
 
         return $result['conversation'];
@@ -419,7 +423,16 @@ class ChatService
             return $copy;
         }, 3);
 
-        ConversationUpdated::dispatch($snapshot, 'deleted');
+        $this->safeBroadcast(fn () => ConversationUpdated::dispatch($snapshot, 'deleted'), 'conversation.deleted');
+    }
+
+    private function safeBroadcast(callable $dispatch, string $context): void
+    {
+        try {
+            $dispatch();
+        } catch (Throwable $exception) {
+            Log::warning("Realtime broadcast failed ({$context}): {$exception->getMessage()}");
+        }
     }
 
     private function assertActiveDoctor(int $doctorId, bool $forUpdate = false): void

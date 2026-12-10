@@ -31,7 +31,7 @@ class ConversationResource extends JsonResource
                     return null;
                 }
 
-                return $request->user()?->isOwner()
+                return $request->user()?->isCustomer()
                     ? new PublicStaffResource($this->doctor)
                     : new UserResource($this->doctor);
             }),

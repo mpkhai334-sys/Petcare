@@ -42,7 +42,7 @@ class CustomerPortalTest extends TestCase
         ]);
 
         $res->assertStatus(201)
-            ->assertJsonPath('user.role', 'owner')
+            ->assertJsonPath('user.role', 'customer')
             ->assertJsonPath('user.email', 'budi.customer@example.com');
 
         $this->assertNotEmpty($res->json('token'));
@@ -50,7 +50,7 @@ class CustomerPortalTest extends TestCase
 
         $this->assertDatabaseHas('users', [
             'email' => 'budi.customer@example.com',
-            'role' => 'owner',
+            'role' => 'customer',
         ]);
         $this->assertDatabaseHas('owners', [
             'email' => 'budi.customer@example.com',
@@ -66,18 +66,18 @@ class CustomerPortalTest extends TestCase
             'password_confirmation' => 'secret1234',
         ])->assertStatus(422)->assertJsonValidationErrors(['email']);
 
-        // Admin staff list must exclude role=owner
+        // Admin staff list must exclude role=customer
         $staffRes = $this->authAs($admin)->getJson('/api/v1/users')->assertStatus(200);
         $roles = collect($staffRes->json('data'))->pluck('role')->all();
-        $this->assertNotContains('owner', $roles);
+        $this->assertNotContains('customer', $roles);
     }
 
     public function test_owner_is_blocked_from_staff_endpoints_and_other_owners_data(): void
     {
-        $ownerUserA = User::factory()->owner()->create();
+        $ownerUserA = User::factory()->customer()->create();
         $ownerA = Owner::factory()->create(['user_id' => $ownerUserA->id]);
 
-        $ownerUserB = User::factory()->owner()->create();
+        $ownerUserB = User::factory()->customer()->create();
         $ownerB = Owner::factory()->create(['user_id' => $ownerUserB->id]);
         $petB = Pet::factory()->create(['owner_id' => $ownerB->id]);
         $doctor = User::factory()->doctor()->create();

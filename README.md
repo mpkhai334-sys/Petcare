@@ -247,8 +247,8 @@ Base URL: `/api/v1`
 
 | Method | Endpoint | Akses | Keterangan |
 |---|---|---|---|
-| POST | `/auth/register` | Public | Pendaftaran akun customer (`owner`) + return bearer token (rate limited) |
-| POST | `/auth/login` | Public | Login (`admin`, `doctor`, `owner`), return bearer token (rate limited) |
+| POST | `/auth/register` | Public | Pendaftaran akun customer (`customer`) + return bearer token (rate limited) |
+| POST | `/auth/login` | Public | Login (`admin`, `doctor`, `customer`), return bearer token (rate limited) |
 | POST | `/auth/logout` | Auth | Logout & cabut token aktif |
 | GET | `/auth/me` | Auth (Active) | Profil user login |
 | GET, POST, PUT/PATCH | `/owners`, `/owners/{id}` | Admin & Doctor | Lihat, cari, tambah, dan ubah data pemilik |
@@ -283,12 +283,12 @@ Base URL: `/api/v1`
 | POST | `/conversations/{id}/messages` | Admin & Doctor | Kirim pesan staf teks/lampiran private (`jpg/jpeg/png/pdf`) & broadcast event `message.sent` |
 | PATCH | `/conversations/{id}/read`, `/conversations/{id}/status` | Admin & Doctor | Tandai pesan klien terbaca & ubah status percakapan (`open`/`closed`) |
 | PATCH, DELETE | `/conversations/{id}/assign`, `/conversations/{id}` | Admin | Tetapkan/pindahkan dokter penanggung jawab & hapus percakapan beserta lampiran |
-| POST | `/broadcasting/auth` | Auth (Active) | Otorisasi private channel WebSocket (`conversations.{id}`, `clinic.conversations`, `clinic.conversations.unassigned`, `doctors.{id}.conversations`, `owners.{id}.conversations`) |
-| GET, PUT | `/portal/profile` | Owner | Lihat & ubah profil customer sendiri |
-| CRUD | `/portal/pets`, `/portal/pets/{id}` | Owner | Kelola hewan peliharaan milik sendiri |
-| GET, POST, DELETE | `/portal/bookings`, `/portal/bookings/{id}` | Owner | Booking janji temu mandiri & batalkan booking aktif sendiri |
-| GET | `/portal/medical-records`, `/portal/medical-records/{id}/attachments/{index}` | Owner | Baca riwayat rekam medis & unduh lampiran private hewan sendiri |
-| GET, POST | `/portal/conversations`, `/portal/conversations/{id}/messages` | Owner | Chat konsultasi realtime 2 arah dengan klinik (`sender_type = 'owner'`) |
+| POST | `/broadcasting/auth` | Auth (Active) | Otorisasi private channel WebSocket (`clinic.conversations`, `clinic.conversations.unassigned`, `doctors.{id}.conversations`, `owners.{id}.conversations`) |
+| GET, PUT | `/portal/profile` | Customer | Lihat & ubah profil customer sendiri |
+| CRUD | `/portal/pets`, `/portal/pets/{id}` | Customer | Kelola hewan peliharaan milik sendiri |
+| GET, POST, DELETE | `/portal/bookings`, `/portal/bookings/{id}` | Customer | Booking janji temu mandiri & batalkan booking aktif sendiri |
+| GET | `/portal/medical-records`, `/portal/medical-records/{id}/attachments/{index}` | Customer | Baca riwayat rekam medis & unduh lampiran private hewan sendiri |
+| GET, POST | `/portal/conversations`, `/portal/conversations/{id}/messages` | Customer | Chat konsultasi realtime 2 arah dengan klinik (`sender_type = 'owner'`) |
 
 ---
 
@@ -298,7 +298,7 @@ Base URL: `/api/v1`
 |---|---|
 | `admin` | Kelola penuh master data (`owners`, `pets`, `services`, `rooms`, `users`), semua booking (`create`, `read`, `confirm`, `cancel`), reservasi ruangan, baca EMR, dashboard klinik penuh (termasuk filter per dokter), serta kelola penuh chat konsultasi (assign dokter, balas, tutup, hapus) |
 | `doctor` | Lihat/tambah/ubah `owners` & `pets`, baca katalog `services`, `rooms`, & `doctors`, kelola booking & reservasi miliknya sendiri (termasuk menyelesaikan pemeriksaan `done`), tulis/ubah rekam medis (EMR), dashboard khusus pasien/jadwal sendiri, serta chat klinis pada percakapan miliknya atau belum ter-assign |
-| `owner` | Daftar mandiri (`/register`), kelola hewan peliharaan sendiri (`/portal/pets`), booking janji temu mandiri (`/portal/bookings`), baca riwayat rekam medis & unduh lampiran private hewan sendiri (`/portal/medical-records`), serta chat konsultasi realtime dengan klinik (`/portal/chat`) |
+| `customer` | Akun pelanggan / pemilik hewan: daftar mandiri (`/register`), kelola hewan peliharaan sendiri (`/portal/pets`), booking janji temu mandiri (`/portal/bookings`), baca riwayat rekam medis & unduh lampiran private hewan sendiri (`/portal/medical-records`), serta chat konsultasi realtime dengan klinik (`/portal/chat`) |
 
 ---
 

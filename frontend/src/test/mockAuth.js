@@ -16,7 +16,8 @@ export function createMockAuthValue(overrides = {}) {
     isBootstrapping: overrides.isBootstrapping ?? false,
     isAdmin: role === 'admin',
     isDoctor: role === 'doctor',
-    isOwner: role === 'owner',
+    isCustomer: role === 'customer',
+    isOwner: role === 'customer',
     hasRole:
       overrides.hasRole ||
       ((allowedRoles) => {
