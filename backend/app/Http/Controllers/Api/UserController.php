@@ -75,6 +75,8 @@ class UserController extends Controller
 
     public function show(User $user): JsonResponse
     {
+        $this->ensureStaffUser($user);
+
         return response()->json([
             'data' => new UserResource($user),
         ]);
@@ -82,6 +84,8 @@ class UserController extends Controller
 
     public function update(UpdateUserRequest $request, User $user): JsonResponse
     {
+        $this->ensureStaffUser($user);
+
         $data = $request->validated();
 
         if ($user->id === $request->user()->id) {
@@ -136,6 +140,8 @@ class UserController extends Controller
 
     public function destroy(Request $request, User $user): JsonResponse
     {
+        $this->ensureStaffUser($user);
+
         if ($user->id === $request->user()->id) {
             return response()->json([
                 'message' => 'Anda tidak dapat menghapus akun Anda sendiri.',
@@ -170,5 +176,10 @@ class UserController extends Controller
         return response()->json([
             'message' => 'Data staf berhasil dihapus.',
         ]);
+    }
+
+    private function ensureStaffUser(User $user): void
+    {
+        abort_unless(in_array($user->role, ['admin', 'doctor'], true), 404, 'Data staf tidak ditemukan.');
     }
 }

@@ -70,6 +70,11 @@ class ReservationService
             }
 
             $bookingId = isset($data['booking_id']) ? (int) $data['booking_id'] : null;
+
+            if ($actor->role === 'doctor' && $bookingId === null) {
+                throw new AuthorizationException('Dokter wajib menautkan reservasi ruangan ke booking miliknya sendiri.');
+            }
+
             $this->validateBookingLink(
                 $bookingId,
                 $actor,

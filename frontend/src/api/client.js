@@ -13,9 +13,35 @@ export const apiClient = axios.create({
   timeout: 15_000,
 })
 
+function getApiOrigin() {
+  const fallbackOrigin =
+    typeof window !== 'undefined' && window.location?.origin
+      ? window.location.origin
+      : 'http://localhost'
+  return new URL(API_BASE_URL, fallbackOrigin).origin
+}
+
+export function isSameApiOrigin(url) {
+  if (!url) return true
+  if (typeof url !== 'string') return false
+  const trimmed = url.trim()
+  if (!trimmed) return true
+
+  try {
+    const apiOrigin = getApiOrigin()
+    const resolved = new URL(trimmed, `${apiOrigin}/`)
+    return (
+      (resolved.protocol === 'http:' || resolved.protocol === 'https:') &&
+      resolved.origin === apiOrigin
+    )
+  } catch {
+    return false
+  }
+}
+
 apiClient.interceptors.request.use((config) => {
   const token = getAuthToken()
-  if (token) {
+  if (token && isSameApiOrigin(config.url)) {
     config.headers.Authorization = `Bearer ${token}`
   }
   return config
@@ -52,9 +78,23 @@ apiClient.interceptors.response.use(
 )
 
 export async function openProtectedFile(url) {
+  if (typeof url !== 'string' || !url.trim() || !isSameApiOrigin(url)) {
+    throw new Error('URL lampiran tidak valid atau berasal dari origin yang tidak diizinkan.')
+  }
+
   const response = await apiClient.get(url, { responseType: 'blob' })
   const blobUrl = window.URL.createObjectURL(response.data)
-  window.open(blobUrl, '_blank', 'noopener,noreferrer')
+  const popup = window.open(blobUrl, '_blank', 'noopener,noreferrer')
+  if (!popup && typeof document !== 'undefined') {
+    const link = document.createElement('a')
+    link.href = blobUrl
+    link.target = '_blank'
+    link.rel = 'noopener noreferrer'
+    link.download = ''
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+  }
   window.setTimeout(() => window.URL.revokeObjectURL(blobUrl), 60_000)
 }
 

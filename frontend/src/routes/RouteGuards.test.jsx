@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { Route, Routes } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
+import { resolvePostAuthTarget } from '@/lib/navigation'
 import { GuestRoute } from '@/routes/GuestRoute'
 import { ProtectedRoute } from '@/routes/ProtectedRoute'
 import { RoleRoute } from '@/routes/RoleRoute'
@@ -84,5 +85,20 @@ describe('Route Guards (Auth & RBAC)', () => {
     )
 
     expect(screen.getByText('Staff Management')).toBeInTheDocument()
+  })
+
+  it('resolves role-safe post-auth redirect targets without 403 or open redirect', () => {
+    expect(resolvePostAuthTarget({ pathname: '/portal/chat', search: '?id=5' }, 'owner')).toBe(
+      '/portal/chat?id=5',
+    )
+    expect(resolvePostAuthTarget({ pathname: '/portal/chat' }, 'admin')).toBe('/')
+    expect(resolvePostAuthTarget({ pathname: '/portal/chat' }, 'doctor')).toBe('/')
+    expect(resolvePostAuthTarget({ pathname: '/bookings', search: '?status=pending' }, 'doctor')).toBe(
+      '/bookings?status=pending',
+    )
+    expect(resolvePostAuthTarget({ pathname: '/bookings' }, 'owner')).toBe('/portal')
+    expect(resolvePostAuthTarget({ pathname: '/portal-evil' }, 'owner')).toBe('/portal')
+    expect(resolvePostAuthTarget({ pathname: '//evil.com' }, 'admin')).toBe('/')
+    expect(resolvePostAuthTarget({ pathname: '/register' }, 'owner')).toBe('/portal')
   })
 })

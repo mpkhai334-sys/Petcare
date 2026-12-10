@@ -135,12 +135,13 @@ class ReservationTest extends TestCase
 
     public function test_can_create_standalone_and_booking_linked_reservation_and_reject_conflicts(): void
     {
+        $admin = User::factory()->admin()->create();
         $doctor = User::factory()->doctor()->create();
         $room = Room::factory()->create(['is_active' => true]);
         $booking = Booking::factory()->create(['doctor_id' => $doctor->id, 'status' => 'confirmed']);
 
-        // Standalone reservation
-        $this->authAs($doctor)->postJson('/api/v1/reservations', [
+        // Standalone clinic reservation (admin only)
+        $this->authAs($admin)->postJson('/api/v1/reservations', [
             'room_id'  => $room->id,
             'start_at' => '2026-12-12 09:00:00',
             'end_at'   => '2026-12-12 10:30:00',
@@ -155,7 +156,7 @@ class ReservationTest extends TestCase
                 ],
             ]);
 
-        // Exact back-to-back booking-linked reservation succeeds
+        // Exact back-to-back booking-linked reservation succeeds for doctor
         $this->authAs($doctor)->postJson('/api/v1/reservations', [
             'room_id'    => $room->id,
             'booking_id' => $booking->id,
@@ -171,7 +172,7 @@ class ReservationTest extends TestCase
             ]);
 
         // Overlapping time fails with 422
-        $this->authAs($doctor)->postJson('/api/v1/reservations', [
+        $this->authAs($admin)->postJson('/api/v1/reservations', [
             'room_id'  => $room->id,
             'start_at' => '2026-12-12 10:00:00',
             'end_at'   => '2026-12-12 11:00:00',

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Events\ConversationUpdated;
 use App\Events\MessageSent;
 use App\Models\Booking;
 use App\Models\Conversation;
@@ -284,5 +285,105 @@ class AuditRegressionTest extends TestCase
             ->assertStatus(200);
 
         $this->assertSame(150000, (int) $summaryRes->json('data.revenue.today_completed'));
+    }
+
+    public function test_doctor_cannot_create_standalone_clinic_reservation(): void
+    {
+        $doctor = User::factory()->doctor()->create();
+        $room = Room::factory()->create(['is_active' => true]);
+
+        $this->authAs($doctor)->postJson('/api/v1/reservations', [
+            'room_id'  => $room->id,
+            'start_at' => '2026-12-22T09:00:00+07:00',
+            'end_at'   => '2026-12-22T10:00:00+07:00',
+            'notes'    => 'Standalone clinic block',
+        ])->assertStatus(403);
+    }
+
+    public function test_staff_user_endpoints_reject_customer_owner_accounts(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $ownerUser = User::factory()->owner()->create();
+        $ownerProfile = Owner::factory()->create(['user_id' => $ownerUser->id]);
+
+        $this->authAs($admin)
+            ->getJson("/api/v1/users/{$ownerUser->id}")
+            ->assertStatus(404);
+
+        $this->authAs($admin)
+            ->putJson("/api/v1/users/{$ownerUser->id}", ['role' => 'admin'])
+            ->assertStatus(404);
+
+        $this->authAs($admin)
+            ->deleteJson("/api/v1/users/{$ownerUser->id}")
+            ->assertStatus(404);
+
+        $this->assertDatabaseHas('users', [
+            'id'   => $ownerUser->id,
+            'role' => 'owner',
+        ]);
+        $this->assertDatabaseHas('owners', [
+            'id'      => $ownerProfile->id,
+            'user_id' => $ownerUser->id,
+        ]);
+    }
+
+    public function test_message_sent_broadcast_includes_portal_attachment_url_for_owner(): void
+    {
+        $doctor = User::factory()->doctor()->create();
+        $ownerUser = User::factory()->owner()->create();
+        $owner = Owner::factory()->create(['user_id' => $ownerUser->id]);
+        $conversation = Conversation::factory()->create([
+            'owner_id'  => $owner->id,
+            'doctor_id' => $doctor->id,
+            'status'    => 'open',
+        ]);
+        $message = Message::factory()->create([
+            'conversation_id' => $conversation->id,
+            'sender_type'     => 'staff',
+            'sender_id'       => $doctor->id,
+            'attachment_path' => 'chat-attachments/sample.png',
+        ]);
+        $message->load(['conversation', 'sender']);
+
+        $payload = (new MessageSent($message))->broadcastWith();
+
+        $this->assertStringContainsString(
+            "/api/v1/conversations/{$conversation->id}/messages/{$message->id}/attachment",
+            (string) $payload['message']['attachment_url'],
+        );
+        $this->assertStringContainsString(
+            "/api/v1/portal/conversations/{$conversation->id}/messages/{$message->id}/attachment",
+            (string) $payload['message']['portal_attachment_url'],
+        );
+    }
+
+    public function test_conversation_updated_does_not_leak_assigned_conversation_to_unassigned_channel(): void
+    {
+        $doctor = User::factory()->doctor()->create();
+        $owner = Owner::factory()->create();
+        $conversation = Conversation::factory()->create([
+            'owner_id'  => $owner->id,
+            'doctor_id' => $doctor->id,
+            'status'    => 'open',
+        ]);
+
+        foreach (['created', 'messages_read', 'status_changed', 'deleted'] as $action) {
+            $channelNames = array_map(
+                fn ($ch) => $ch->name,
+                (new ConversationUpdated($conversation, $action))->broadcastOn(),
+            );
+
+            $this->assertNotContains('private-clinic.conversations.unassigned', $channelNames);
+            $this->assertContains("private-doctors.{$doctor->id}.conversations", $channelNames);
+        }
+
+        // Only when newly assigned from unassigned (action=doctor_assigned, previousDoctorId=null)
+        // should clinic.conversations.unassigned be notified to drop it from unassigned queue.
+        $assignChannels = array_map(
+            fn ($ch) => $ch->name,
+            (new ConversationUpdated($conversation, 'doctor_assigned', null))->broadcastOn(),
+        );
+        $this->assertContains('private-clinic.conversations.unassigned', $assignChannels);
     }
 }

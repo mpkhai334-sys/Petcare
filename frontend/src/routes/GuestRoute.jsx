@@ -1,9 +1,10 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { FullPageLoader } from '@/components/ui/Spinner'
 import { useAuth } from '@/hooks/useAuth'
+import { resolvePostAuthTarget } from '@/lib/navigation'
 
 export function GuestRoute() {
-  const { isAuthenticated, isBootstrapping, isOwner } = useAuth()
+  const { isAuthenticated, isBootstrapping, user } = useAuth()
   const location = useLocation()
 
   if (isBootstrapping) {
@@ -11,19 +12,7 @@ export function GuestRoute() {
   }
 
   if (isAuthenticated) {
-    const defaultTarget = isOwner ? '/portal' : '/'
-    const from = location.state?.from
-    const fromIsGuest = from?.pathname === '/login' || from?.pathname === '/register'
-    const fromMatchesRole = from?.pathname
-      ? isOwner
-        ? from.pathname.startsWith('/portal')
-        : !from.pathname.startsWith('/portal')
-      : false
-
-    const target =
-      from?.pathname && !fromIsGuest && fromMatchesRole
-        ? `${from.pathname}${from.search || ''}${from.hash || ''}`
-        : defaultTarget
+    const target = resolvePostAuthTarget(location.state?.from, user?.role)
     return <Navigate to={target} replace />
   }
 

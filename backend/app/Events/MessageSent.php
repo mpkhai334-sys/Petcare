@@ -77,10 +77,16 @@ class MessageSent implements ShouldBroadcastNow
                 'sender_id'       => $this->message->sender_id,
                 'sender'          => $sender,
                 'body'            => $this->message->body,
-                'attachment_url'  => MessageResource::resolveAttachmentUrl(
+                'attachment_url'        => MessageResource::resolveAttachmentUrl(
                     $this->message->attachment_path,
                     $this->message->conversation_id,
                     $this->message->id,
+                ),
+                'portal_attachment_url' => MessageResource::resolveAttachmentUrl(
+                    $this->message->attachment_path,
+                    $this->message->conversation_id,
+                    $this->message->id,
+                    true,
                 ),
                 'read_at'         => $this->message->read_at?->toISOString(),
                 'created_at'      => $this->message->created_at?->toISOString(),

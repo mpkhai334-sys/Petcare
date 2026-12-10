@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/useToast'
+import { resolvePostAuthTarget } from '@/lib/navigation'
 
 const CURRENT_YEAR = new Date().getFullYear()
 
@@ -41,10 +42,6 @@ export function LoginPage() {
   const [serverError, setServerError] = useState('')
 
   const from = location.state?.from
-  const fromPath =
-    from?.pathname && from.pathname !== '/login'
-      ? `${from.pathname}${from.search || ''}${from.hash || ''}`
-      : '/'
   const showDemoLogin = import.meta.env.DEV || import.meta.env.VITE_ENABLE_DEMO_LOGIN === 'true'
 
   const {
@@ -75,7 +72,7 @@ export function LoginPage() {
       const roleLabel =
         user.role === 'admin' ? 'Admin Klinik' : user.role === 'doctor' ? 'Dokter Hewan' : 'Pemilik Hewan'
       toast.success(`Selamat datang, ${user.name}`, `Masuk sebagai ${roleLabel}`)
-      const target = user.role === 'owner' ? '/portal' : fromPath
+      const target = resolvePostAuthTarget(from, user.role)
       navigate(target, { replace: true })
     } catch (error) {
       const parsed = extractApiError(error, 'Gagal masuk. Periksa kembali email dan kata sandi Anda.')

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { extractApiError } from '@/api/client'
+import { extractApiError, isSameApiOrigin, openProtectedFile } from '@/api/client'
 import { clearAuthToken, getAuthToken, setAuthToken } from '@/lib/storage'
 
 describe('storage and API error helpers', () => {
@@ -42,5 +42,17 @@ describe('storage and API error helpers', () => {
   it('handles 429 rate-limit and offline network errors', () => {
     expect(extractApiError({ response: { status: 429, data: {} } }).message).toContain('Terlalu banyak percobaan')
     expect(extractApiError(new Error('Network Error')).message).toContain('Tidak dapat terhubung ke server')
+  })
+
+  it('validates API origin and rejects cross-origin protected file URLs', async () => {
+    expect(isSameApiOrigin('/bookings')).toBe(true)
+    expect(isSameApiOrigin('http://localhost:8000/api/v1/conversations/1/messages/2/attachment')).toBe(true)
+    expect(isSameApiOrigin('https://evil.example.com/steal')).toBe(false)
+    expect(isSameApiOrigin('//evil.example.com/steal')).toBe(false)
+    expect(isSameApiOrigin('javascript:alert(1)')).toBe(false)
+
+    await expect(openProtectedFile('https://evil.example.com/file.pdf')).rejects.toThrow(
+      /origin yang tidak diizinkan/i,
+    )
   })
 })
