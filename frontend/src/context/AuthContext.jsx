@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { authApi } from '@/api/auth'
 import { AuthContext } from '@/context/auth-context'
 import { useToast } from '@/hooks/useToast'
@@ -12,32 +12,44 @@ export function AuthProvider({ children }) {
   const [isBootstrapping, setIsBootstrapping] = useState(() => Boolean(getAuthToken()))
   const toast = useToast()
 
+  const isMountedRef = useRef(true)
+  const sessionVersionRef = useRef(0)
+
+  useEffect(() => {
+    isMountedRef.current = true
+    return () => {
+      isMountedRef.current = false
+    }
+  }, [])
+
   const clearSession = useCallback(() => {
+    sessionVersionRef.current += 1
     disconnectEcho()
     clearAuthToken()
     setToken(null)
     setUser(null)
+    setIsBootstrapping(false)
     queryClient.clear()
   }, [])
 
   useEffect(() => {
-    let isMounted = true
-
     async function bootstrapSession() {
       const existingToken = getAuthToken()
       if (!existingToken) {
-        if (isMounted) setIsBootstrapping(false)
+        if (isMountedRef.current) setIsBootstrapping(false)
         return
       }
 
+      const reqVersion = ++sessionVersionRef.current
+
       try {
         const profile = await authApi.getMe()
-        if (isMounted) {
+        if (isMountedRef.current && sessionVersionRef.current === reqVersion && getAuthToken() === existingToken) {
           setUser(profile)
           setToken(existingToken)
         }
       } catch (error) {
-        if (isMounted) {
+        if (isMountedRef.current && sessionVersionRef.current === reqVersion) {
           const status = error?.response?.status
           if (status === 401 || status === 403) {
             clearSession()
@@ -46,17 +58,13 @@ export function AuthProvider({ children }) {
           }
         }
       } finally {
-        if (isMounted) {
+        if (isMountedRef.current && sessionVersionRef.current === reqVersion) {
           setIsBootstrapping(false)
         }
       }
     }
 
     bootstrapSession()
-
-    return () => {
-      isMounted = false
-    }
   }, [clearSession, toast])
 
   useEffect(() => {
@@ -71,6 +79,13 @@ export function AuthProvider({ children }) {
     }
 
     function handleStorage(event) {
+      if (event.key === null) {
+        if (!getAuthToken()) {
+          clearSession()
+        }
+        return
+      }
+
       if (event.key !== AUTH_TOKEN_KEY) return
 
       if (!event.newValue) {
@@ -79,20 +94,33 @@ export function AuthProvider({ children }) {
       }
 
       if (event.newValue !== token) {
+        const nextToken = event.newValue
+        const reqVersion = ++sessionVersionRef.current
         disconnectEcho()
         queryClient.clear()
-        setToken(event.newValue)
+        setToken(nextToken)
         setIsBootstrapping(true)
         authApi
           .getMe()
           .then((profile) => {
-            setUser(profile)
+            if (isMountedRef.current && sessionVersionRef.current === reqVersion && getAuthToken() === nextToken) {
+              setUser(profile)
+            }
           })
-          .catch(() => {
-            clearSession()
+          .catch((error) => {
+            if (isMountedRef.current && sessionVersionRef.current === reqVersion) {
+              const status = error?.response?.status
+              if (status === 401 || status === 403) {
+                clearSession()
+              } else {
+                toast.error('Koneksi bermasalah', 'Gagal menyinkronkan akun baru. Silakan muat ulang halaman.')
+              }
+            }
           })
           .finally(() => {
-            setIsBootstrapping(false)
+            if (isMountedRef.current && sessionVersionRef.current === reqVersion) {
+              setIsBootstrapping(false)
+            }
           })
       }
     }
@@ -110,10 +138,12 @@ export function AuthProvider({ children }) {
     if (!data?.token || !data?.user) {
       throw new Error('Respons login dari server tidak lengkap.')
     }
+    sessionVersionRef.current += 1
     disconnectEcho()
     setAuthToken(data.token)
     setToken(data.token)
     setUser(data.user)
+    setIsBootstrapping(false)
     queryClient.clear()
     return data.user
   }, [])
@@ -123,10 +153,12 @@ export function AuthProvider({ children }) {
     if (!data?.token || !data?.user) {
       throw new Error('Respons pendaftaran dari server tidak lengkap.')
     }
+    sessionVersionRef.current += 1
     disconnectEcho()
     setAuthToken(data.token)
     setToken(data.token)
     setUser(data.user)
+    setIsBootstrapping(false)
     queryClient.clear()
     return data.user
   }, [])
@@ -144,8 +176,11 @@ export function AuthProvider({ children }) {
   }, [clearSession])
 
   const refreshUser = useCallback(async () => {
+    const reqVersion = sessionVersionRef.current
     const profile = await authApi.getMe()
-    setUser(profile)
+    if (isMountedRef.current && sessionVersionRef.current === reqVersion) {
+      setUser(profile)
+    }
     return profile
   }, [])
 

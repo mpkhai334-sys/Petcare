@@ -65,7 +65,13 @@ export function PortalChatPage() {
     enabled: Boolean(selectedId),
   })
 
-  // Subscribe owner inbox channel
+  const selectedIdRef = useRef(selectedId)
+
+  useEffect(() => {
+    selectedIdRef.current = selectedId
+  }, [selectedId])
+
+  // Subscribe owner-scoped inbox channel (handles both list & active thread updates)
   useEffect(() => {
     if (!token || !user?.owner_id) return undefined
 
@@ -74,11 +80,28 @@ export function PortalChatPage() {
     try {
       echo = getEchoClient(token)
       const ch = echo?.private(channelName)
-      ch?.listen('.message.sent', () => {
+      ch?.listen('.message.sent', (event) => {
         queryClient.invalidateQueries({ queryKey: ['portal-conversations'] })
+        const activeId = selectedIdRef.current
+        if (activeId && Number(event?.conversation_id) === Number(activeId)) {
+          queryClient.invalidateQueries({ queryKey: ['portal-conversation-detail', activeId] })
+        }
       })
-      ch?.listen('.conversation.updated', () => {
+      ch?.listen('.conversation.updated', (event) => {
         queryClient.invalidateQueries({ queryKey: ['portal-conversations'] })
+        const activeId = selectedIdRef.current
+        const eventConvId = event?.conversation?.id ?? event?.conversation_id
+        if (!activeId || Number(eventConvId) !== Number(activeId)) {
+          return
+        }
+        if (event?.action === 'deleted') {
+          setSelectedId((prev) => (prev === activeId ? null : prev))
+          setMessageText('')
+          setAttachment(null)
+          if (fileInputRef.current) fileInputRef.current.value = ''
+          return
+        }
+        queryClient.invalidateQueries({ queryKey: ['portal-conversation-detail', activeId] })
       })
     } catch {
       // Fallback via REST
@@ -93,40 +116,6 @@ export function PortalChatPage() {
     }
   }, [token, user?.owner_id, queryClient])
 
-  // Subscribe active conversation channel
-  useEffect(() => {
-    if (!token || !selectedId) return undefined
-
-    let echo = null
-    const channelName = `conversations.${selectedId}`
-    try {
-      echo = getEchoClient(token)
-      const ch = echo?.private(channelName)
-      ch?.listen('.message.sent', () => {
-        queryClient.invalidateQueries({ queryKey: ['portal-conversation-detail', selectedId] })
-        queryClient.invalidateQueries({ queryKey: ['portal-conversations'] })
-      })
-      ch?.listen('.conversation.updated', (event) => {
-        queryClient.invalidateQueries({ queryKey: ['portal-conversations'] })
-        if (event?.action === 'deleted') {
-          setSelectedId((prev) => (prev === selectedId ? null : prev))
-          return
-        }
-        queryClient.invalidateQueries({ queryKey: ['portal-conversation-detail', selectedId] })
-      })
-    } catch {
-      // Fallback via REST
-    }
-
-    return () => {
-      try {
-        echo?.leave(channelName)
-      } catch {
-        // Ignore
-      }
-    }
-  }, [token, selectedId, queryClient])
-
   const createMutation = useMutation({
     mutationFn: (payload) => portalApi.createConversation(payload),
     onSuccess: (res) => {
@@ -136,6 +125,8 @@ export function PortalChatPage() {
       resetCreateForm({ subject: '', initial_message: '' })
       if (res?.data?.id) {
         setSelectedId(res.data.id)
+        setMessageText('')
+        clearAttachment()
       }
     },
     onError: (err) => {
@@ -150,9 +141,11 @@ export function PortalChatPage() {
   const sendMutation = useMutation({
     mutationFn: ({ id, body, file }) => portalApi.sendMessage(id, { body, attachment: file }),
     onSuccess: (_, vars) => {
-      setMessageText('')
-      setAttachment(null)
-      if (fileInputRef.current) fileInputRef.current.value = ''
+      if (selectedIdRef.current === vars.id) {
+        setMessageText('')
+        setAttachment(null)
+        if (fileInputRef.current) fileInputRef.current.value = ''
+      }
       queryClient.invalidateQueries({ queryKey: ['portal-conversation-detail', vars.id] })
       queryClient.invalidateQueries({ queryKey: ['portal-conversations'] })
     },
@@ -161,13 +154,13 @@ export function PortalChatPage() {
 
   const conversations = conversationsQuery.data?.data ?? []
   const activeConversation = detailQuery.data
-  const messageCount = activeConversation?.messages?.length ?? 0
+  const lastMessageId = activeConversation?.messages?.at(-1)?.id ?? null
 
   useEffect(() => {
-    if (messageCount > 0) {
-      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+    if (lastMessageId !== null) {
+      messagesEndRef.current?.scrollIntoView?.({ behavior: 'smooth' })
     }
-  }, [selectedId, messageCount])
+  }, [selectedId, lastMessageId])
 
   function clearAttachment() {
     setAttachment(null)
@@ -176,7 +169,7 @@ export function PortalChatPage() {
 
   function handleSend(e) {
     e.preventDefault()
-    if (!selectedId) return
+    if (!selectedId || sendMutation.isPending) return
     if (!messageText.trim() && !attachment) return
     sendMutation.mutate({ id: selectedId, body: messageText.trim(), file: attachment })
   }
@@ -222,8 +215,8 @@ export function PortalChatPage() {
                   type="button"
                   onClick={() => {
                     setSelectedId(conv.id)
-                    setAttachment(null)
-                    if (fileInputRef.current) fileInputRef.current.value = ''
+                    setMessageText('')
+                    clearAttachment()
                   }}
                   className={`w-full px-4 py-3.5 text-left transition ${
                     conv.id === selectedId ? 'bg-teal-50/70' : 'hover:bg-slate-50'

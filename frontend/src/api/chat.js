@@ -26,7 +26,6 @@ export const chatApi = {
     if (payload?.attachment) {
       const formData = new FormData()
       if (payload.body) formData.append('body', payload.body)
-      if (payload.sender_type) formData.append('sender_type', payload.sender_type)
       formData.append('attachment', payload.attachment)
       body = formData
     }

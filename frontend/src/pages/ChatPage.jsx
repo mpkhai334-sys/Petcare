@@ -11,6 +11,7 @@ import {
   Send,
   Trash2,
   Unlock,
+  X,
 } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
@@ -189,14 +190,23 @@ export function ChatPage() {
   const doctorsQuery = useQuery({
     queryKey: ['doctors', 'active'],
     queryFn: () => doctorsApi.list({ is_active: 1, per_page: 100 }),
+    enabled: isAdmin,
   })
+
+  const selectedIdRef = useRef(selectedId)
+  const messagesEndRef = useRef(null)
+
+  useEffect(() => {
+    selectedIdRef.current = selectedId
+  }, [selectedId])
 
   const handleSelectConversation = (id) => {
     setSelectedId(id)
+    setMessageText('')
     resetAttachmentInput()
   }
 
-  // Subscribe inbox channels (singleton Echo, stays alive across conversation switches)
+  // Subscribe actor-scoped inbox channels (drives both inbox & active thread without eavesdropping)
   useEffect(() => {
     if (!token || !user?.id) return undefined
 
@@ -209,11 +219,42 @@ export function ChatPage() {
       echo = getEchoClient(token)
       inboxChannels.forEach((channelName) => {
         const ch = echo?.private(channelName)
-        ch?.listen('.message.sent', () => {
+        ch?.listen('.message.sent', (event) => {
           queryClient.invalidateQueries({ queryKey: ['conversations'] })
+          const activeId = selectedIdRef.current
+          if (activeId && Number(event?.conversation_id) === Number(activeId)) {
+            queryClient.invalidateQueries({ queryKey: ['conversation-detail', activeId] })
+          }
         })
-        ch?.listen('.conversation.updated', () => {
+        ch?.listen('.conversation.updated', (event) => {
           queryClient.invalidateQueries({ queryKey: ['conversations'] })
+          const activeId = selectedIdRef.current
+          const eventConvId = event?.conversation?.id ?? event?.conversation_id
+          if (!activeId || Number(eventConvId) !== Number(activeId)) {
+            return
+          }
+
+          if (event?.action === 'deleted') {
+            setSelectedId((prev) => (prev === activeId ? null : prev))
+            setMessageText('')
+            resetAttachmentInput()
+            return
+          }
+
+          if (
+            !isAdmin &&
+            event?.action === 'doctor_assigned' &&
+            event?.conversation?.doctor_id != null &&
+            Number(event.conversation.doctor_id) !== Number(user.id)
+          ) {
+            setSelectedId((prev) => (prev === activeId ? null : prev))
+            setMessageText('')
+            resetAttachmentInput()
+            toast.info('Percakapan dialihkan', 'Percakapan ini telah ditugaskan ke dokter lain.')
+            return
+          }
+
+          queryClient.invalidateQueries({ queryKey: ['conversation-detail', activeId] })
         })
       })
     } catch {
@@ -227,47 +268,15 @@ export function ChatPage() {
         // Abaikan error saat meninggalkan channel
       }
     }
-  }, [token, user?.id, isAdmin, queryClient])
-
-  // Subscribe active conversation channel without disconnecting the shared Echo instance
-  useEffect(() => {
-    if (!selectedId || !token) return undefined
-
-    let echo = null
-    const channelName = `conversations.${selectedId}`
-    try {
-      echo = getEchoClient(token)
-      const channel = echo?.private(channelName)
-      channel?.listen('.message.sent', () => {
-        queryClient.invalidateQueries({ queryKey: ['conversation-detail', selectedId] })
-        queryClient.invalidateQueries({ queryKey: ['conversations'] })
-      })
-      channel?.listen('.conversation.updated', (event) => {
-        if (event?.action === 'deleted') {
-          setSelectedId((prev) => (prev === selectedId ? null : prev))
-        } else {
-          queryClient.invalidateQueries({ queryKey: ['conversation-detail', selectedId] })
-        }
-        queryClient.invalidateQueries({ queryKey: ['conversations'] })
-      })
-    } catch {
-      // Tetap bekerja normal via REST mutasi jika Reverb belum dijalankan
-    }
-
-    return () => {
-      try {
-        echo?.leave(channelName)
-      } catch {
-        // Abaikan error saat meninggalkan channel
-      }
-    }
-  }, [selectedId, token, queryClient])
+  }, [token, user?.id, isAdmin, queryClient, toast])
 
   const sendMutation = useMutation({
     mutationFn: ({ id, body, file }) => chatApi.sendMessage(id, { body, attachment: file }),
     onSuccess: (_, vars) => {
-      setMessageText('')
-      resetAttachmentInput()
+      if (selectedIdRef.current === vars.id) {
+        setMessageText('')
+        resetAttachmentInput()
+      }
       queryClient.invalidateQueries({ queryKey: ['conversation-detail', vars.id] })
       queryClient.invalidateQueries({ queryKey: ['conversations'] })
     },
@@ -318,10 +327,22 @@ export function ChatPage() {
   const conversations = conversationsQuery.data?.data ?? []
   const activeConversation = detailQuery.data
   const doctors = doctorsQuery.data?.data ?? []
+  const lastMessageId = activeConversation?.messages?.at(-1)?.id ?? null
+  const canToggleStatus =
+    isAdmin || (isDoctor && activeConversation?.doctor_id != null && Number(activeConversation.doctor_id) === Number(user?.id))
+  const assignedDoctorMissingFromActiveList =
+    Boolean(activeConversation?.doctor?.id) &&
+    !doctors.some((d) => Number(d.id) === Number(activeConversation.doctor.id))
+
+  useEffect(() => {
+    if (lastMessageId !== null) {
+      messagesEndRef.current?.scrollIntoView?.({ behavior: 'smooth' })
+    }
+  }, [selectedId, lastMessageId])
 
   function handleSendSubmit(event) {
     event.preventDefault()
-    if (!selectedId) return
+    if (!selectedId || sendMutation.isPending) return
     if (!messageText.trim() && !attachment) return
 
     sendMutation.mutate({
@@ -404,7 +425,8 @@ export function ChatPage() {
                       {conv.subject || 'Konsultasi Umum'}
                     </p>
                     <p className="mt-1 truncate text-xs text-slate-500">
-                      {conv.latest_message?.body || 'Belum ada pesan'}
+                      {conv.latest_message?.body ||
+                        (conv.latest_message?.attachment_url ? '[Lampiran]' : 'Belum ada pesan')}
                     </p>
                   </button>
                 )
@@ -458,6 +480,7 @@ export function ChatPage() {
                   {isAdmin ? (
                     <select
                       value={activeConversation.doctor_id ? String(activeConversation.doctor_id) : ''}
+                      disabled={assignMutation.isPending}
                       onChange={(e) =>
                         assignMutation.mutate({
                           id: activeConversation.id,
@@ -465,9 +488,14 @@ export function ChatPage() {
                         })
                       }
                       aria-label="Tetapkan dokter penanggung jawab"
-                      className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700"
+                      className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700 disabled:opacity-60"
                     >
                       <option value="">Unassigned</option>
+                      {assignedDoctorMissingFromActiveList ? (
+                        <option value={activeConversation.doctor.id} disabled>
+                          {activeConversation.doctor.name} (Nonaktif)
+                        </option>
+                      ) : null}
                       {doctors.map((d) => (
                         <option key={d.id} value={d.id}>
                           {d.name}
@@ -480,6 +508,7 @@ export function ChatPage() {
                     <Button
                       variant="outline"
                       size="sm"
+                      loading={readMutation.isPending}
                       onClick={() => readMutation.mutate(activeConversation.id)}
                     >
                       <CheckCheck className="h-3.5 w-3.5" />
@@ -487,31 +516,35 @@ export function ChatPage() {
                     </Button>
                   ) : null}
 
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                      statusMutation.mutate({
-                        id: activeConversation.id,
-                        status: activeConversation.status === 'open' ? 'closed' : 'open',
-                      })
-                    }
-                  >
-                    {activeConversation.status === 'open' ? (
-                      <>
-                        <Lock className="h-3.5 w-3.5" /> Tutup
-                      </>
-                    ) : (
-                      <>
-                        <Unlock className="h-3.5 w-3.5" /> Buka Lagi
-                      </>
-                    )}
-                  </Button>
+                  {canToggleStatus ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      loading={statusMutation.isPending}
+                      onClick={() =>
+                        statusMutation.mutate({
+                          id: activeConversation.id,
+                          status: activeConversation.status === 'open' ? 'closed' : 'open',
+                        })
+                      }
+                    >
+                      {activeConversation.status === 'open' ? (
+                        <>
+                          <Lock className="h-3.5 w-3.5" /> Tutup
+                        </>
+                      ) : (
+                        <>
+                          <Unlock className="h-3.5 w-3.5" /> Buka Lagi
+                        </>
+                      )}
+                    </Button>
+                  ) : null}
 
                   {isAdmin ? (
                     <Button
                       variant="ghost"
                       size="sm"
+                      aria-label="Hapus percakapan"
                       className="text-rose-600 hover:bg-rose-50"
                       onClick={() => setDeleteOpen(true)}
                     >
@@ -575,6 +608,7 @@ export function ChatPage() {
                     )
                   })
                 )}
+                <div ref={messagesEndRef} />
               </div>
 
               {/* Composer */}
@@ -584,28 +618,47 @@ export function ChatPage() {
                     Percakapan berstatus closed. Buka lagi untuk mengirim pesan baru.
                   </p>
                 ) : (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <label className="cursor-pointer rounded-xl border border-slate-200 p-2.5 text-slate-500 hover:bg-slate-50">
-                      <Paperclip className="h-4 w-4" />
+                  <div className="space-y-2">
+                    {attachment ? (
+                      <div className="flex items-center justify-between rounded-xl border border-teal-100 bg-teal-50/70 px-3 py-1.5 text-xs text-teal-800">
+                        <span className="truncate font-medium">Lampiran: {attachment.name}</span>
+                        <button
+                          type="button"
+                          onClick={resetAttachmentInput}
+                          aria-label="Hapus lampiran"
+                          className="ml-2 rounded-lg p-0.5 text-teal-700 hover:bg-teal-100"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    ) : null}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label
+                        aria-label="Lampirkan file"
+                        className="cursor-pointer rounded-xl border border-slate-200 p-2.5 text-slate-500 hover:bg-slate-50 focus-within:ring-2 focus-within:ring-teal-500"
+                      >
+                        <Paperclip className="h-4 w-4" />
+                        <input
+                          ref={fileInputRef}
+                          type="file"
+                          accept=".jpg,.jpeg,.png,.pdf"
+                          className="sr-only"
+                          onChange={(e) => setAttachment(e.target.files?.[0] || null)}
+                        />
+                      </label>
                       <input
-                        ref={fileInputRef}
-                        type="file"
-                        accept=".jpg,.jpeg,.png,.pdf"
-                        className="hidden"
-                        onChange={(e) => setAttachment(e.target.files?.[0] || null)}
+                        type="text"
+                        aria-label="Tulis balasan konsultasi"
+                        value={messageText}
+                        onChange={(e) => setMessageText(e.target.value)}
+                        placeholder={attachment ? `Lampiran: ${attachment.name}` : 'Tulis balasan konsultasi...'}
+                        className="h-10 flex-1 rounded-xl border border-slate-200 px-3.5 text-sm focus:border-teal-500 focus:outline-none"
                       />
-                    </label>
-                    <input
-                      type="text"
-                      value={messageText}
-                      onChange={(e) => setMessageText(e.target.value)}
-                      placeholder={attachment ? `Lampiran: ${attachment.name}` : 'Tulis balasan konsultasi...'}
-                      className="h-10 flex-1 rounded-xl border border-slate-200 px-3.5 text-sm focus:border-teal-500 focus:outline-none"
-                    />
-                    <Button type="submit" size="md" loading={sendMutation.isPending}>
-                      <Send className="h-4 w-4" />
-                      Kirim
-                    </Button>
+                      <Button type="submit" size="md" loading={sendMutation.isPending}>
+                        <Send className="h-4 w-4" />
+                        Kirim
+                      </Button>
+                    </div>
                   </div>
                 )}
               </form>
@@ -621,7 +674,7 @@ export function ChatPage() {
         doctors={doctors}
         isDoctor={isDoctor}
         currentUser={user}
-        onCreated={(id) => id && setSelectedId(id)}
+        onCreated={(id) => id && handleSelectConversation(id)}
       />
 
       <ConfirmDialog

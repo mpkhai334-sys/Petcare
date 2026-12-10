@@ -25,6 +25,7 @@ vi.mock('@/api/masterData', () => ({
 }))
 
 vi.mock('@/lib/echo', () => ({
+  getEchoClient: vi.fn(() => null),
   createEchoClient: vi.fn(() => null),
 }))
 
