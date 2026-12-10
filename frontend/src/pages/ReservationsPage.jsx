@@ -108,6 +108,18 @@ function ReservationFormModal({ isOpen, onClose, initialData, rooms, bookings, i
     })
   }
 
+  const activeRooms = rooms.filter((r) => r.is_active)
+  const initialRoomMissing =
+    isEditing &&
+    Boolean(initialData?.room_id) &&
+    !activeRooms.some((r) => Number(r.id) === Number(initialData.room_id))
+
+  const selectableBookings = bookings.filter((b) => b.status !== 'cancelled' && b.status !== 'done')
+  const initialBookingMissing =
+    isEditing &&
+    Boolean(initialData?.booking_id) &&
+    !selectableBookings.some((b) => Number(b.id) === Number(initialData.booking_id))
+
   return (
     <Modal
       isOpen={isOpen}
@@ -116,16 +128,19 @@ function ReservationFormModal({ isOpen, onClose, initialData, rooms, bookings, i
       title={isEditing ? 'Ubah Reservasi Ruangan' : 'Buat Reservasi Ruangan'}
       subtitle="Slot bentrok di ruangan yang sama akan ditolak otomatis oleh server."
     >
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
         <Select label="Ruangan" error={errors.room_id?.message} {...register('room_id')}>
           <option value="">-- Pilih Ruangan --</option>
-          {rooms
-            .filter((r) => r.is_active)
-            .map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.name} ({r.type})
-              </option>
-            ))}
+          {initialRoomMissing ? (
+            <option value={initialData.room_id}>
+              {initialData.room?.name || `Ruangan #${initialData.room_id}`} (Nonaktif)
+            </option>
+          ) : null}
+          {activeRooms.map((r) => (
+            <option key={r.id} value={r.id}>
+              {r.name} ({r.type})
+            </option>
+          ))}
         </Select>
 
         <Select
@@ -134,13 +149,17 @@ function ReservationFormModal({ isOpen, onClose, initialData, rooms, bookings, i
           {...register('booking_id')}
         >
           <option value="">{isDoctor ? '-- Pilih Booking --' : '-- Tanpa Booking --'}</option>
-          {bookings
-            .filter((b) => b.status !== 'cancelled' && b.status !== 'done')
-            .map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.code} — {b.pet?.name || '-'} ({b.booking_date})
-              </option>
-            ))}
+          {initialBookingMissing ? (
+            <option value={initialData.booking_id}>
+              {initialData.booking?.code || `Booking #${initialData.booking_id}`}
+              {initialData.booking?.pet?.name ? ` — ${initialData.booking.pet.name}` : ''}
+            </option>
+          ) : null}
+          {selectableBookings.map((b) => (
+            <option key={b.id} value={b.id}>
+              {b.code} — {b.pet?.name || '-'} ({b.booking_date})
+            </option>
+          ))}
         </Select>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -191,8 +210,8 @@ export function ReservationsPage() {
   })
 
   const roomsQuery = useQuery({
-    queryKey: ['rooms', 'dropdown'],
-    queryFn: () => roomsApi.list({ per_page: 100 }),
+    queryKey: ['rooms', 'dropdown', 'active'],
+    queryFn: () => roomsApi.list({ is_active: 1, per_page: 100 }),
   })
 
   const bookingsQuery = useQuery({
@@ -202,7 +221,10 @@ export function ReservationsPage() {
 
   const statusMutation = useMutation({
     mutationFn: ({ id, status }) => reservationsApi.updateStatus(id, status),
-    onSuccess: (res) => {
+    onSuccess: (res, vars) => {
+      if (statusFilter && statusFilter !== vars.status && reservations.length <= 1 && page > 1) {
+        setPage((p) => Math.max(1, p - 1))
+      }
       queryClient.invalidateQueries({ queryKey: ['reservations'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
       toast.success(res?.message || 'Status reservasi diperbarui.')
@@ -303,6 +325,7 @@ export function ReservationsPage() {
           <h3 className="text-sm font-bold text-slate-900">Daftar Semua Reservasi</h3>
           <div className="w-44">
             <Select
+              aria-label="Filter status reservasi"
               value={statusFilter}
               onChange={(e) => {
                 setStatusFilter(e.target.value)
@@ -480,7 +503,7 @@ export function ReservationsPage() {
           if (!cancelConfirm.item?.id) return
           statusMutation.mutate(
             { id: cancelConfirm.item.id, status: 'cancelled' },
-            { onSettled: () => setCancelConfirm({ open: false, item: null }) },
+            { onSuccess: () => setCancelConfirm({ open: false, item: null }) },
           )
         }}
       />

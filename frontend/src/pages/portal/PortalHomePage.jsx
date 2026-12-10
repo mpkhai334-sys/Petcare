@@ -3,6 +3,7 @@ import { CalendarClock, ClipboardPlus, MessageSquareText, PawPrint } from 'lucid
 import { Link } from 'react-router-dom'
 import { portalApi } from '@/api/portal'
 import { Button } from '@/components/ui/Button'
+import { buttonClassName } from '@/components/ui/buttonStyles'
 import { Card, CardContent } from '@/components/ui/Card'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { QueryErrorState } from '@/components/ui/QueryErrorState'
@@ -51,9 +52,16 @@ export function PortalHomePage() {
 
   const profile = profileQuery.data
   const hasSummaryError = petsQuery.isError || bookingsQuery.isError || recordsQuery.isError
-  const petsCount = petsQuery.isError ? '—' : (petsQuery.data?.meta?.total ?? petsQuery.data?.data?.length ?? 0)
-  const bookingsCount = bookingsQuery.isError ? '—' : (bookingsQuery.data?.meta?.total ?? bookingsQuery.data?.data?.length ?? 0)
-  const recordsCount = recordsQuery.isError ? '—' : (recordsQuery.data?.meta?.total ?? recordsQuery.data?.data?.length ?? 0)
+  const petsCount =
+    petsQuery.isLoading || petsQuery.isError ? '—' : (petsQuery.data?.meta?.total ?? petsQuery.data?.data?.length ?? 0)
+  const bookingsCount =
+    bookingsQuery.isLoading || bookingsQuery.isError
+      ? '—'
+      : (bookingsQuery.data?.meta?.total ?? bookingsQuery.data?.data?.length ?? 0)
+  const recordsCount =
+    recordsQuery.isLoading || recordsQuery.isError
+      ? '—'
+      : (recordsQuery.data?.meta?.total ?? recordsQuery.data?.data?.length ?? 0)
 
   return (
     <div className="space-y-6">
@@ -130,23 +138,17 @@ export function PortalHomePage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Link to="/portal/pets">
-              <Button variant="outline" size="sm">
-                <PawPrint className="h-4 w-4" />
-                Kelola Hewan
-              </Button>
+            <Link to="/portal/pets" className={buttonClassName({ variant: 'outline', size: 'sm' })}>
+              <PawPrint className="h-4 w-4" />
+              Kelola Hewan
             </Link>
-            <Link to="/portal/bookings">
-              <Button variant="primary" size="sm">
-                <CalendarClock className="h-4 w-4" />
-                Buat Janji Temu
-              </Button>
+            <Link to="/portal/bookings" className={buttonClassName({ variant: 'primary', size: 'sm' })}>
+              <CalendarClock className="h-4 w-4" />
+              Buat Janji Temu
             </Link>
-            <Link to="/portal/chat">
-              <Button variant="outline" size="sm">
-                <MessageSquareText className="h-4 w-4" />
-                Chat Klinik
-              </Button>
+            <Link to="/portal/chat" className={buttonClassName({ variant: 'outline', size: 'sm' })}>
+              <MessageSquareText className="h-4 w-4" />
+              Chat Klinik
             </Link>
           </div>
         </CardContent>

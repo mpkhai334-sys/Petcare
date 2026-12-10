@@ -3,6 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CalendarClock, Plus, XCircle } from 'lucide-react'
 import { useForm } from 'react-hook-form'
+import { Link } from 'react-router-dom'
 import { z } from 'zod'
 import { extractApiError } from '@/api/client'
 import { portalApi } from '@/api/portal'
@@ -14,24 +15,46 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { Pagination } from '@/components/ui/Pagination'
 import { QueryErrorState } from '@/components/ui/QueryErrorState'
 import { Select } from '@/components/ui/Select'
 import { Spinner } from '@/components/ui/Spinner'
 import { Textarea } from '@/components/ui/Textarea'
 import { useToast } from '@/hooks/useToast'
-import { formatCurrency, formatDate, formatTimeShort, getTodayDateInput } from '@/lib/format'
+import {
+  formatCurrency,
+  formatDate,
+  formatTimeShort,
+  getMaxBookingDateInput,
+  getNowTimeInput,
+  getTodayDateInput,
+} from '@/lib/format'
 import { BOOKING_STATUS_META } from '@/lib/status'
 
 const EMPTY_ARRAY = []
 
-const bookingSchema = z.object({
-  pet_id: z.string().min(1, 'Hewan wajib dipilih.'),
-  service_id: z.string().min(1, 'Layanan wajib dipilih.'),
-  doctor_id: z.string().min(1, 'Dokter wajib dipilih.'),
-  booking_date: z.string().min(1, 'Tanggal wajib diisi.'),
-  start_time: z.string().regex(/^\d{2}:\d{2}$/, 'Format jam mulai harus JJ:MM.'),
-  complaint: z.string().max(1000).optional(),
-})
+const bookingSchema = z
+  .object({
+    pet_id: z.string().min(1, 'Hewan wajib dipilih.'),
+    service_id: z.string().min(1, 'Layanan wajib dipilih.'),
+    doctor_id: z.string().min(1, 'Dokter wajib dipilih.'),
+    booking_date: z
+      .string()
+      .min(1, 'Tanggal wajib diisi.')
+      .refine((val) => val >= getTodayDateInput(), 'Tanggal janji temu tidak boleh di masa lalu.')
+      .refine((val) => val <= getMaxBookingDateInput(6), 'Tanggal janji temu maksimal 6 bulan ke depan.'),
+    start_time: z.string().regex(/^\d{2}:\d{2}$/, 'Format jam mulai harus JJ:MM.'),
+    complaint: z.string().max(1000).optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.booking_date === getTodayDateInput() && data.start_time <= getNowTimeInput()) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['start_time'],
+        message: 'Jam mulai untuk hari ini harus lebih besar dari waktu sekarang.',
+      })
+    }
+  })
 
 function PortalBookingModal({ isOpen, onClose, pets, services, doctors }) {
   const queryClient = useQueryClient()
@@ -107,7 +130,16 @@ function PortalBookingModal({ isOpen, onClose, pets, services, doctors }) {
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} preventClose={mutation.isPending} title="Buat Janji Temu Dokter">
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+        {pets.length === 0 ? (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+            Anda belum memiliki data hewan peliharaan.{' '}
+            <Link to="/portal/pets" onClick={onClose} className="font-bold underline hover:text-amber-700">
+              Daftarkan hewan terlebih dahulu
+            </Link>{' '}
+            sebelum membuat janji temu.
+          </div>
+        ) : null}
         <Select label="Pilih Hewan" error={errors.pet_id?.message} {...register('pet_id')}>
           <option value="">-- Pilih Hewan --</option>
           {pets.map((p) => (
@@ -133,7 +165,14 @@ function PortalBookingModal({ isOpen, onClose, pets, services, doctors }) {
           ))}
         </Select>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Input label="Tanggal" type="date" min={getTodayDateInput()} error={errors.booking_date?.message} {...register('booking_date')} />
+          <Input
+            label="Tanggal"
+            type="date"
+            min={getTodayDateInput()}
+            max={getMaxBookingDateInput(6)}
+            error={errors.booking_date?.message}
+            {...register('booking_date')}
+          />
           <Input label="Jam Mulai" type="time" error={errors.start_time?.message} {...register('start_time')} />
         </div>
         <Textarea label="Keluhan (Opsional)" rows={2} error={errors.complaint?.message} {...register('complaint')} />
@@ -153,20 +192,30 @@ function PortalBookingModal({ isOpen, onClose, pets, services, doctors }) {
 export function PortalBookingsPage() {
   const toast = useToast()
   const queryClient = useQueryClient()
+  const [statusFilter, setStatusFilter] = useState('')
+  const [page, setPage] = useState(1)
   const [createOpen, setCreateOpen] = useState(false)
   const [cancelConfirm, setCancelConfirm] = useState({ open: false, item: null })
 
   const bookingsQuery = useQuery({
-    queryKey: ['portal-bookings'],
-    queryFn: () => portalApi.listBookings({ per_page: 50 }),
+    queryKey: ['portal-bookings', { status: statusFilter, page }],
+    queryFn: () =>
+      portalApi.listBookings({
+        status: statusFilter || undefined,
+        page,
+        per_page: 10,
+      }),
   })
-  const petsQuery = useQuery({ queryKey: ['portal-pets'], queryFn: () => portalApi.listPets({ per_page: 50 }) })
+  const petsQuery = useQuery({ queryKey: ['portal-pets', 'dropdown'], queryFn: () => portalApi.listPets({ per_page: 100 }) })
   const servicesQuery = useQuery({ queryKey: ['portal-services'], queryFn: () => portalApi.listServices() })
   const doctorsQuery = useQuery({ queryKey: ['portal-doctors'], queryFn: () => portalApi.listDoctors() })
 
   const cancelMutation = useMutation({
     mutationFn: (id) => portalApi.cancelBooking(id),
     onSuccess: (res) => {
+      if (statusFilter && statusFilter !== 'cancelled' && bookings.length <= 1 && page > 1) {
+        setPage((p) => Math.max(1, p - 1))
+      }
       queryClient.invalidateQueries({ queryKey: ['portal-bookings'] })
       toast.success(res?.message || 'Janji temu dibatalkan.')
       setCancelConfirm({ open: false, item: null })
@@ -175,6 +224,7 @@ export function PortalBookingsPage() {
   })
 
   const bookings = bookingsQuery.data?.data ?? []
+  const meta = bookingsQuery.data?.meta
 
   return (
     <div className="space-y-6">
@@ -190,6 +240,26 @@ export function PortalBookingsPage() {
       />
 
       <Card>
+        <div className="flex items-center justify-between border-b border-slate-100 p-4">
+          <p className="text-xs font-semibold text-slate-500">Daftar riwayat janji temu Anda</p>
+          <div className="w-44">
+            <Select
+              aria-label="Filter status janji temu"
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value)
+                setPage(1)
+              }}
+            >
+              <option value="">Semua Status</option>
+              <option value="pending">Menunggu</option>
+              <option value="confirmed">Terkonfirmasi</option>
+              <option value="in_progress">Berlangsung</option>
+              <option value="done">Selesai</option>
+              <option value="cancelled">Dibatalkan</option>
+            </Select>
+          </div>
+        </div>
         {bookingsQuery.isLoading ? (
           <div className="flex justify-center py-12">
             <Spinner />
@@ -262,6 +332,8 @@ export function PortalBookingsPage() {
             </table>
           </div>
         )}
+
+        <Pagination meta={meta} onPageChange={setPage} />
       </Card>
 
       <PortalBookingModal

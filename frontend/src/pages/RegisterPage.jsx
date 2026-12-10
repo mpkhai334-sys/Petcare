@@ -24,7 +24,7 @@ import { useToast } from '@/hooks/useToast'
 const registerSchema = z
   .object({
     name: z.string().trim().min(1, 'Nama lengkap wajib diisi.').max(255),
-    email: z.string().trim().email('Format email tidak valid.').max(255),
+    email: z.string().trim().min(1, 'Email wajib diisi.').email('Format email tidak valid.').max(255),
     phone: z.string().trim().min(6, 'Nomor telepon minimal 6 karakter.').max(30),
     address: z.string().max(1000).optional(),
     password: z.string().min(8, 'Kata sandi minimal 8 karakter.').max(128),
@@ -118,6 +118,7 @@ export function RegisterPage() {
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
             <Input
               label="Nama Lengkap"
+              autoComplete="name"
               placeholder="Budi Santoso"
               leftIcon={<User className="h-4 w-4" />}
               error={errors.name?.message}
@@ -137,6 +138,7 @@ export function RegisterPage() {
               <Input
                 label="Nomor Telepon / WA"
                 type="tel"
+                autoComplete="tel"
                 placeholder="081234567890"
                 leftIcon={<Phone className="h-4 w-4" />}
                 error={errors.phone?.message}

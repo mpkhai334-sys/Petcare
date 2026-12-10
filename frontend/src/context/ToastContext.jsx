@@ -43,18 +43,7 @@ export function ToastProvider({ children }) {
       const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
       setToasts((prev) => {
         const next = [...prev, { id, title, description, variant }]
-        if (next.length > 5) {
-          const evicted = next.slice(0, next.length - 5)
-          evicted.forEach((item) => {
-            const timer = timersRef.current.get(item.id)
-            if (timer) {
-              window.clearTimeout(timer)
-              timersRef.current.delete(item.id)
-            }
-          })
-          return next.slice(-5)
-        }
-        return next
+        return next.length > 5 ? next.slice(-5) : next
       })
 
       if (duration > 0) {
@@ -68,6 +57,16 @@ export function ToastProvider({ children }) {
     },
     [dismiss],
   )
+
+  useEffect(() => {
+    const activeIds = new Set(toasts.map((item) => item.id))
+    for (const [id, timer] of timersRef.current.entries()) {
+      if (!activeIds.has(id)) {
+        window.clearTimeout(timer)
+        timersRef.current.delete(id)
+      }
+    }
+  }, [toasts])
 
   useEffect(() => {
     const timers = timersRef.current
@@ -94,7 +93,7 @@ export function ToastProvider({ children }) {
       {children}
       <div
         aria-live="polite"
-        className="pointer-events-none fixed bottom-4 right-4 z-50 flex w-full max-w-sm flex-col gap-2 px-4 sm:px-0"
+        className="pointer-events-none fixed bottom-4 right-4 z-[60] flex w-full max-w-sm flex-col gap-2 px-4 sm:px-0"
       >
         {toasts.map((toast) => {
           const style = VARIANT_STYLES[toast.variant] || VARIANT_STYLES.info

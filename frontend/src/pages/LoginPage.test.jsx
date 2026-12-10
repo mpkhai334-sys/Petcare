@@ -20,7 +20,7 @@ describe('LoginPage', () => {
       </TestProviders>,
     )
 
-    await user.click(screen.getByRole('button', { name: /Masuk ke Dashboard/i }))
+    await user.click(screen.getByRole('button', { name: /Masuk ke PetCare/i }))
 
     expect(await screen.findByText('Email wajib diisi.')).toBeInTheDocument()
     expect(await screen.findByText('Kata sandi wajib diisi.')).toBeInTheDocument()
@@ -47,7 +47,7 @@ describe('LoginPage', () => {
     )
 
     await user.click(screen.getByRole('button', { name: /Admin Klinik/i }))
-    await user.click(screen.getByRole('button', { name: /Masuk ke Dashboard/i }))
+    await user.click(screen.getByRole('button', { name: /Masuk ke PetCare/i }))
 
     await waitFor(() => {
       expect(loginMock).toHaveBeenCalledWith({
@@ -80,7 +80,7 @@ describe('LoginPage', () => {
 
     await user.type(screen.getByLabelText('Alamat Email'), 'admin@petcare.id')
     await user.type(screen.getByLabelText('Kata Sandi'), 'wrongpass')
-    await user.click(screen.getByRole('button', { name: /Masuk ke Dashboard/i }))
+    await user.click(screen.getByRole('button', { name: /Masuk ke PetCare/i }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Akun Anda dinonaktifkan. Silakan hubungi administrator.',

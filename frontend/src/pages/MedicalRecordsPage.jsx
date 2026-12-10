@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ClipboardPlus, Edit2, Eye, FileText, Plus, Search } from 'lucide-react'
@@ -21,7 +21,7 @@ import { Spinner } from '@/components/ui/Spinner'
 import { Textarea } from '@/components/ui/Textarea'
 import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/useToast'
-import { formatDate, formatDateTime } from '@/lib/format'
+import { formatDate, formatDateTime, getTodayDateInput, validateAttachmentFile } from '@/lib/format'
 
 const emrSchema = z.object({
   booking_id: z.string().optional(),
@@ -37,21 +37,16 @@ function EmrFormModal({ isOpen, onClose, initialData, eligibleBookings }) {
   const queryClient = useQueryClient()
   const toast = useToast()
   const isEditing = Boolean(initialData?.id)
+  const fileInputId = useId()
   const [files, setFiles] = useState([])
   const fileInputRef = useRef(null)
-
-  const resetFileInput = () => {
-    setFiles([])
-    if (fileInputRef.current) {
-      fileInputRef.current.value = ''
-    }
-  }
 
   const {
     register,
     handleSubmit,
     reset,
     setError,
+    clearErrors,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(emrSchema),
@@ -65,6 +60,14 @@ function EmrFormModal({ isOpen, onClose, initialData, eligibleBookings }) {
       complete_booking: true,
     },
   })
+
+  const resetFileInput = () => {
+    setFiles([])
+    clearErrors('attachment_files')
+    if (fileInputRef.current) {
+      fileInputRef.current.value = ''
+    }
+  }
 
   useEffect(() => {
     if (isOpen) {
@@ -99,7 +102,8 @@ function EmrFormModal({ isOpen, onClose, initialData, eligibleBookings }) {
       const parsed = extractApiError(err)
       toast.error('Gagal menyimpan rekam medis', parsed.message)
       for (const [field, msg] of Object.entries(parsed.fieldErrors)) {
-        setError(field, { type: 'server', message: msg })
+        const targetField = field.startsWith('attachment_files.') ? 'attachment_files' : field
+        setError(targetField, { type: 'server', message: msg })
       }
     },
   })
@@ -123,9 +127,20 @@ function EmrFormModal({ isOpen, onClose, initialData, eligibleBookings }) {
       setError('attachment_files', { type: 'manual', message: 'Maksimal 5 file lampiran per unggahan.' })
       return
     }
-    if (files.some((f) => f.size > 5 * 1024 * 1024)) {
-      setError('attachment_files', { type: 'manual', message: 'Ukuran setiap file lampiran maksimal 5 MB.' })
+    const existingCount = isEditing ? (initialData?.attachments?.length ?? 0) : 0
+    if (existingCount + files.length > 10) {
+      setError('attachment_files', {
+        type: 'manual',
+        message: `Total lampiran maksimal 10 file (saat ini sudah ada ${existingCount} lampiran).`,
+      })
       return
+    }
+    for (const file of files) {
+      const fileError = validateAttachmentFile(file)
+      if (fileError) {
+        setError('attachment_files', { type: 'manual', message: `${file.name}: ${fileError}` })
+        return
+      }
     }
 
     const payload = {
@@ -160,7 +175,7 @@ function EmrFormModal({ isOpen, onClose, initialData, eligibleBookings }) {
       subtitle="Hanya dokter penanggung jawab yang dapat mencatat atau mengubah rekam medis."
       maxWidth="max-w-xl"
     >
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
         {!isEditing ? (
           <Select label="Booking Pemeriksaan (in_progress / done)" error={errors.booking_id?.message} {...register('booking_id')}>
             <option value="">-- Pilih Booking --</option>
@@ -189,21 +204,27 @@ function EmrFormModal({ isOpen, onClose, initialData, eligibleBookings }) {
           <Input
             label="Tanggal Kontrol Ulang"
             type="date"
+            min={!isEditing ? getTodayDateInput() : '2000-01-01'}
+            max="2100-12-31"
             error={errors.follow_up_date?.message}
             {...register('follow_up_date')}
           />
         </div>
 
         <div className="space-y-1.5">
-          <label className="block text-sm font-semibold text-slate-700">
+          <label htmlFor={fileInputId} className="block text-sm font-semibold text-slate-700">
             Lampiran Hasil Lab / Foto (maks. 5 file, 5 MB/file — jpg, png, pdf)
           </label>
           <input
+            id={fileInputId}
             ref={fileInputRef}
             type="file"
             multiple
             accept=".jpg,.jpeg,.png,.pdf"
-            onChange={(e) => setFiles(Array.from(e.target.files || []))}
+            onChange={(e) => {
+              setFiles(Array.from(e.target.files || []))
+              clearErrors('attachment_files')
+            }}
             className="block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-teal-50 file:px-3 file:py-1.5 file:font-semibold file:text-teal-700"
           />
           {files.length > 0 ? (
@@ -304,6 +325,7 @@ export function MedicalRecordsPage() {
         <div className="border-b border-slate-100 p-4">
           <div className="max-w-sm">
             <Input
+              aria-label="Cari rekam medis"
               placeholder="Cari diagnosis, tindakan, pasien, atau kode booking..."
               value={search}
               onChange={(e) => {
@@ -375,7 +397,12 @@ export function MedicalRecordsPage() {
                             Detail
                           </Button>
                           {canEdit ? (
-                            <Button variant="ghost" size="sm" onClick={() => setFormModal({ open: true, data: rec })}>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              aria-label={`Ubah rekam medis ${rec.pet?.name || ''}`.trim()}
+                              onClick={() => setFormModal({ open: true, data: rec })}
+                            >
                               <Edit2 className="h-3.5 w-3.5" />
                             </Button>
                           ) : null}

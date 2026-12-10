@@ -176,9 +176,11 @@ export function DashboardPage() {
                 {summaryQuery.isLoading || summaryQuery.isError ? '—' : (summary?.bookings?.today ?? 0)}
               </p>
               <p className="mt-1 text-xs text-slate-500">
-                {summaryQuery.isLoading || summaryQuery.isError
+                {summaryQuery.isLoading
                   ? 'Memuat ringkasan...'
-                  : `Bulan ini: ${summary?.bookings?.current_month ?? 0} (${summary?.bookings?.month_over_month_growth ?? 0}% MoM)`}
+                  : summaryQuery.isError
+                    ? 'Data tidak tersedia'
+                    : `Bulan ini: ${summary?.bookings?.current_month ?? 0} (${summary?.bookings?.month_over_month_growth ?? 0}% MoM)`}
               </p>
             </div>
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-teal-50 text-teal-600">
@@ -195,9 +197,11 @@ export function DashboardPage() {
                 {summaryQuery.isLoading || summaryQuery.isError ? '—' : (summary?.totals?.total_pets ?? 0)}
               </p>
               <p className="mt-1 text-xs text-slate-500">
-                {summaryQuery.isLoading || summaryQuery.isError
+                {summaryQuery.isLoading
                   ? 'Memuat ringkasan...'
-                  : `${summary?.totals?.total_owners ?? 0} pemilik • ${summary?.totals?.active_doctors ?? 0} dokter aktif`}
+                  : summaryQuery.isError
+                    ? 'Data tidak tersedia'
+                    : `${summary?.totals?.total_owners ?? 0} pemilik • ${summary?.totals?.active_doctors ?? 0} dokter aktif`}
               </p>
             </div>
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
@@ -216,9 +220,11 @@ export function DashboardPage() {
                   : (summary?.operations?.active_room_reservations ?? 0)}
               </p>
               <p className="mt-1 text-xs text-slate-500">
-                {summaryQuery.isLoading || summaryQuery.isError
+                {summaryQuery.isLoading
                   ? 'Memuat ringkasan...'
-                  : `EMR periode: ${summary?.operations?.medical_records_period ?? 0} • Follow-up: ${summary?.operations?.upcoming_follow_ups ?? 0}`}
+                  : summaryQuery.isError
+                    ? 'Data tidak tersedia'
+                    : `EMR periode: ${summary?.operations?.medical_records_period ?? 0} • Follow-up: ${summary?.operations?.upcoming_follow_ups ?? 0}`}
               </p>
             </div>
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
@@ -237,9 +243,11 @@ export function DashboardPage() {
                   : formatCurrency(summary?.revenue?.period_completed ?? 0)}
               </p>
               <p className="mt-1 text-xs text-slate-500">
-                {summaryQuery.isLoading || summaryQuery.isError
+                {summaryQuery.isLoading
                   ? 'Memuat ringkasan...'
-                  : `Hari ini: ${formatCurrency(summary?.revenue?.today_completed ?? 0)}`}
+                  : summaryQuery.isError
+                    ? 'Data tidak tersedia'
+                    : `Hari ini: ${formatCurrency(summary?.revenue?.today_completed ?? 0)}`}
               </p>
             </div>
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-50 text-amber-600">

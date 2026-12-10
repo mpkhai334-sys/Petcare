@@ -29,7 +29,11 @@ const bookingSchema = z.object({
   pet_id: z.string().min(1, 'Pasien hewan wajib dipilih.'),
   service_id: z.string().min(1, 'Layanan wajib dipilih.'),
   doctor_id: z.string().min(1, 'Dokter pemeriksa wajib dipilih.'),
-  booking_date: z.string().min(1, 'Tanggal booking wajib diisi.'),
+  booking_date: z
+    .string()
+    .min(1, 'Tanggal booking wajib diisi.')
+    .refine((val) => val >= getTodayDateInput(), 'Tanggal booking tidak boleh di masa lalu.')
+    .refine((val) => val <= '2100-12-31', 'Tanggal booking tidak valid.'),
   start_time: z.string().regex(/^\d{2}:\d{2}$/, 'Format jam mulai harus JJ:MM.'),
   complaint: z.string().max(1000).optional(),
   notes: z.string().max(1000).optional(),
@@ -105,11 +109,12 @@ function CreateBookingModal({ isOpen, onClose, pets, services, doctors, currentU
     <Modal
       isOpen={isOpen}
       onClose={onClose}
+      preventClose={mutation.isPending}
       title="Buat Booking Janji Temu"
       subtitle="Sistem otomatis memeriksa bentrok jadwal dokter sesuai durasi layanan."
       maxWidth="max-w-xl"
     >
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
         <Select label="Pasien Hewan" error={errors.pet_id?.message} {...register('pet_id')}>
           <option value="">-- Pilih Hewan & Pemilik --</option>
           {pets.map((pet) => (
@@ -156,6 +161,7 @@ function CreateBookingModal({ isOpen, onClose, pets, services, doctors, currentU
             label="Tanggal Booking"
             type="date"
             min={getTodayDateInput()}
+            max="2100-12-31"
             error={errors.booking_date?.message}
             {...register('booking_date')}
           />
@@ -208,8 +214,8 @@ export function BookingsPage() {
   })
 
   const servicesQuery = useQuery({
-    queryKey: ['services', 'dropdown'],
-    queryFn: () => servicesApi.list({ per_page: 100 }),
+    queryKey: ['services', 'dropdown', 'active'],
+    queryFn: () => servicesApi.list({ is_active: 1, per_page: 100 }),
   })
 
   const doctorsQuery = useQuery({
@@ -220,7 +226,10 @@ export function BookingsPage() {
 
   const statusMutation = useMutation({
     mutationFn: ({ id, status }) => bookingsApi.updateStatus(id, status),
-    onSuccess: (res) => {
+    onSuccess: (res, vars) => {
+      if (statusFilter && statusFilter !== vars.status && bookings.length <= 1 && page > 1) {
+        setPage((p) => Math.max(1, p - 1))
+      }
       queryClient.invalidateQueries({ queryKey: ['bookings'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
       queryClient.invalidateQueries({ queryKey: ['reservations'] })
@@ -232,6 +241,9 @@ export function BookingsPage() {
   const cancelMutation = useMutation({
     mutationFn: (id) => bookingsApi.cancel(id),
     onSuccess: (res) => {
+      if (statusFilter && statusFilter !== 'cancelled' && bookings.length <= 1 && page > 1) {
+        setPage((p) => Math.max(1, p - 1))
+      }
       queryClient.invalidateQueries({ queryKey: ['bookings'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
       queryClient.invalidateQueries({ queryKey: ['reservations'] })
@@ -265,6 +277,7 @@ export function BookingsPage() {
         <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 p-4">
           <div className="w-full sm:max-w-xs">
             <Input
+              aria-label="Cari booking"
               placeholder="Cari kode booking, hewan, pemilik..."
               value={search}
               onChange={(e) => {
@@ -276,6 +289,7 @@ export function BookingsPage() {
           </div>
           <div className="w-40">
             <Select
+              aria-label="Filter status booking"
               value={statusFilter}
               onChange={(e) => {
                 setStatusFilter(e.target.value)
@@ -293,6 +307,7 @@ export function BookingsPage() {
           <div className="w-44">
             <Input
               type="date"
+              aria-label="Filter tanggal booking"
               value={dateFilter}
               onChange={(e) => {
                 setDateFilter(e.target.value)

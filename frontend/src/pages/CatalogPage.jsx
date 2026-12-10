@@ -111,11 +111,20 @@ function ServiceFormModal({ isOpen, onClose, initialData }) {
           }),
         )}
         className="space-y-4"
+        noValidate
       >
         <Input label="Nama Layanan" error={errors.name?.message} {...register('name')} />
         <Input label="Kategori (mis. Check-up, Vaksin, Bedah)" error={errors.category?.message} {...register('category')} />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Input label="Tarif (Rp)" type="number" min="0" error={errors.price?.message} {...register('price')} />
+          <Input
+            label="Tarif (Rp)"
+            type="number"
+            step="0.01"
+            min="0"
+            max="9999999999.99"
+            error={errors.price?.message}
+            {...register('price')}
+          />
           <Input
             label="Durasi (Menit)"
             type="number"
@@ -194,7 +203,7 @@ function RoomFormModal({ isOpen, onClose, initialData }) {
       preventClose={mutation.isPending}
       title={isEditing ? 'Ubah Ruangan' : 'Tambah Ruangan Baru'}
     >
-      <form onSubmit={handleSubmit((vals) => mutation.mutate(vals))} className="space-y-4">
+      <form onSubmit={handleSubmit((vals) => mutation.mutate(vals))} className="space-y-4" noValidate>
         <Input label="Nama Ruangan" error={errors.name?.message} {...register('name')} />
         <Input label="Tipe Ruangan (mis. Surgery, Dental, Examination)" error={errors.type?.message} {...register('type')} />
         <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
@@ -291,9 +300,11 @@ export function CatalogPage() {
         }
       />
 
-      <div className="inline-flex rounded-2xl border border-slate-200 bg-white p-1 shadow-xs">
+      <div role="tablist" aria-label="Kategori katalog klinik" className="inline-flex rounded-2xl border border-slate-200 bg-white p-1 shadow-xs">
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'services'}
           onClick={() => setActiveTab('services')}
           className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
             activeTab === 'services' ? 'bg-teal-50 text-teal-700' : 'text-slate-600 hover:text-slate-900'
@@ -304,6 +315,8 @@ export function CatalogPage() {
         </button>
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'rooms'}
           onClick={() => setActiveTab('rooms')}
           className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
             activeTab === 'rooms' ? 'bg-teal-50 text-teal-700' : 'text-slate-600 hover:text-slate-900'
@@ -319,6 +332,7 @@ export function CatalogPage() {
           <div className="border-b border-slate-100 p-4">
             <div className="max-w-sm">
               <Input
+                aria-label="Cari layanan klinis"
                 placeholder="Cari nama atau kategori layanan..."
                 value={serviceSearch}
                 onChange={(e) => {
@@ -374,12 +388,18 @@ export function CatalogPage() {
                       {isAdmin ? (
                         <td className="px-5 py-3.5 text-right">
                           <div className="inline-flex items-center gap-1.5">
-                            <Button variant="ghost" size="sm" onClick={() => setServiceModal({ open: true, data: srv })}>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              aria-label={`Ubah layanan ${srv.name}`}
+                              onClick={() => setServiceModal({ open: true, data: srv })}
+                            >
                               <Edit2 className="h-3.5 w-3.5" />
                             </Button>
                             <Button
                               variant="ghost"
                               size="sm"
+                              aria-label={`Hapus layanan ${srv.name}`}
                               className="text-rose-600 hover:bg-rose-50"
                               onClick={() => setDeleteConfirm({ open: true, type: 'service', item: srv })}
                             >
@@ -402,6 +422,7 @@ export function CatalogPage() {
           <div className="border-b border-slate-100 p-4">
             <div className="max-w-sm">
               <Input
+                aria-label="Cari ruangan klinik"
                 placeholder="Cari nama atau tipe ruangan..."
                 value={roomSearch}
                 onChange={(e) => {
@@ -453,12 +474,18 @@ export function CatalogPage() {
                       {isAdmin ? (
                         <td className="px-5 py-3.5 text-right">
                           <div className="inline-flex items-center gap-1.5">
-                            <Button variant="ghost" size="sm" onClick={() => setRoomModal({ open: true, data: room })}>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              aria-label={`Ubah ruangan ${room.name}`}
+                              onClick={() => setRoomModal({ open: true, data: room })}
+                            >
                               <Edit2 className="h-3.5 w-3.5" />
                             </Button>
                             <Button
                               variant="ghost"
                               size="sm"
+                              aria-label={`Hapus ruangan ${room.name}`}
                               className="text-rose-600 hover:bg-rose-50"
                               onClick={() => setDeleteConfirm({ open: true, type: 'room', item: room })}
                             >

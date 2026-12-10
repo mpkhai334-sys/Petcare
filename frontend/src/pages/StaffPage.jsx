@@ -119,7 +119,7 @@ function StaffFormModal({ isOpen, onClose, initialData }) {
       preventClose={mutation.isPending}
       title={isEditing ? 'Ubah Akun Staf' : 'Tambah Staf / Dokter'}
     >
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
         <Input label="Nama Lengkap" error={errors.name?.message} {...register('name')} />
         <Input label="Alamat Email" type="email" error={errors.email?.message} {...register('email')} />
         <Input
@@ -223,6 +223,7 @@ export function StaffPage() {
         <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 p-4">
           <div className="w-full sm:max-w-xs">
             <Input
+              aria-label="Cari staf atau dokter"
               placeholder="Cari nama, email, atau spesialisasi..."
               value={search}
               onChange={(e) => {
@@ -234,6 +235,7 @@ export function StaffPage() {
           </div>
           <div className="w-44">
             <Select
+              aria-label="Filter role staf"
               value={roleFilter}
               onChange={(e) => {
                 setRoleFilter(e.target.value)

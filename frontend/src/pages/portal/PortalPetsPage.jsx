@@ -14,11 +14,13 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { Pagination } from '@/components/ui/Pagination'
 import { QueryErrorState } from '@/components/ui/QueryErrorState'
 import { Select } from '@/components/ui/Select'
 import { Spinner } from '@/components/ui/Spinner'
 import { Textarea } from '@/components/ui/Textarea'
 import { useToast } from '@/hooks/useToast'
+import { getTodayDateInput } from '@/lib/format'
 import { GENDER_LABELS, SPECIES_META } from '@/lib/status'
 
 const petSchema = z.object({
@@ -26,9 +28,27 @@ const petSchema = z.object({
   species: z.enum(['dog', 'cat', 'other']),
   breed: z.string().max(255).optional(),
   gender: z.enum(['male', 'female']),
-  birth_date: z.string().optional(),
-  weight: z.string().optional(),
-  notes: z.string().max(1000).optional(),
+  birth_date: z
+    .string()
+    .optional()
+    .refine(
+      (val) => {
+        const trimmed = (val ?? '').trim()
+        if (!trimmed) return true
+        return /^\d{4}-\d{2}-\d{2}$/.test(trimmed) && trimmed >= '1900-01-01' && trimmed <= getTodayDateInput()
+      },
+      'Tanggal lahir harus antara 1900-01-01 sampai hari ini.',
+    ),
+  weight: z
+    .string()
+    .optional()
+    .refine((val) => {
+      const trimmed = (val ?? '').trim()
+      if (!trimmed) return true
+      const parsed = Number(trimmed)
+      return Number.isFinite(parsed) && parsed >= 0.01 && parsed <= 9999.99
+    }, 'Berat badan harus antara 0,01 sampai 9999,99 kg.'),
+  notes: z.string().max(2000).optional(),
 })
 
 function PortalPetModal({ isOpen, onClose, initialData }) {
@@ -86,20 +106,26 @@ function PortalPetModal({ isOpen, onClose, initialData }) {
   })
 
   function onSubmit(values) {
+    const trimmedWeight = values.weight?.trim() ?? ''
     mutation.mutate({
       name: values.name,
       species: values.species,
       breed: values.breed?.trim() ? values.breed.trim() : null,
       gender: values.gender,
-      birth_date: values.birth_date || null,
-      weight: values.weight ? Number(values.weight) : null,
+      birth_date: values.birth_date?.trim() || null,
+      weight: trimmedWeight !== '' ? Number(trimmedWeight) : null,
       notes: values.notes?.trim() ? values.notes.trim() : null,
     })
   }
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={isEditing ? 'Ubah Data Hewan' : 'Tambah Hewan Peliharaan'}>
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      preventClose={mutation.isPending}
+      title={isEditing ? 'Ubah Data Hewan' : 'Tambah Hewan Peliharaan'}
+    >
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Input label="Nama Hewan" error={errors.name?.message} {...register('name')} />
           <Select label="Spesies" error={errors.species?.message} {...register('species')}>
@@ -116,12 +142,27 @@ function PortalPetModal({ isOpen, onClose, initialData }) {
           </Select>
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Input label="Tanggal Lahir" type="date" error={errors.birth_date?.message} {...register('birth_date')} />
-          <Input label="Berat (kg)" type="number" step="0.01" min="0.01" error={errors.weight?.message} {...register('weight')} />
+          <Input
+            label="Tanggal Lahir"
+            type="date"
+            min="1900-01-01"
+            max={getTodayDateInput()}
+            error={errors.birth_date?.message}
+            {...register('birth_date')}
+          />
+          <Input
+            label="Berat (kg)"
+            type="number"
+            step="0.01"
+            min="0.01"
+            max="9999.99"
+            error={errors.weight?.message}
+            {...register('weight')}
+          />
         </div>
         <Textarea label="Catatan / Alergi (Opsional)" error={errors.notes?.message} {...register('notes')} />
         <div className="flex justify-end gap-2 pt-2">
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="outline" disabled={mutation.isPending} onClick={onClose}>
             Batal
           </Button>
           <Button type="submit" loading={mutation.isPending}>
@@ -136,17 +177,21 @@ function PortalPetModal({ isOpen, onClose, initialData }) {
 export function PortalPetsPage() {
   const toast = useToast()
   const queryClient = useQueryClient()
+  const [page, setPage] = useState(1)
   const [modal, setModal] = useState({ open: false, data: null })
   const [deleteConfirm, setDeleteConfirm] = useState({ open: false, item: null })
 
   const petsQuery = useQuery({
-    queryKey: ['portal-pets'],
-    queryFn: () => portalApi.listPets({ per_page: 50 }),
+    queryKey: ['portal-pets', { page }],
+    queryFn: () => portalApi.listPets({ page, per_page: 10 }),
   })
 
   const deleteMutation = useMutation({
     mutationFn: (id) => portalApi.deletePet(id),
     onSuccess: (res) => {
+      if (pets.length <= 1 && page > 1) {
+        setPage((p) => Math.max(1, p - 1))
+      }
       queryClient.invalidateQueries({ queryKey: ['portal-pets'] })
       toast.success(res?.message || 'Data hewan dihapus.')
       setDeleteConfirm({ open: false, item: null })
@@ -155,6 +200,7 @@ export function PortalPetsPage() {
   })
 
   const pets = petsQuery.data?.data ?? []
+  const meta = petsQuery.data?.meta
 
   return (
     <div className="space-y-6">
@@ -213,12 +259,18 @@ export function PortalPetsPage() {
                       </td>
                       <td className="px-5 py-3.5 text-right">
                         <div className="inline-flex items-center gap-1.5">
-                          <Button variant="ghost" size="sm" onClick={() => setModal({ open: true, data: pet })}>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            aria-label={`Ubah data ${pet.name}`}
+                            onClick={() => setModal({ open: true, data: pet })}
+                          >
                             <Edit2 className="h-3.5 w-3.5" />
                           </Button>
                           <Button
                             variant="ghost"
                             size="sm"
+                            aria-label={`Hapus ${pet.name}`}
                             className="text-rose-600 hover:bg-rose-50"
                             onClick={() => setDeleteConfirm({ open: true, item: pet })}
                           >
@@ -233,6 +285,8 @@ export function PortalPetsPage() {
             </table>
           </div>
         )}
+
+        <Pagination meta={meta} onPageChange={setPage} />
       </Card>
 
       <PortalPetModal isOpen={modal.open} onClose={() => setModal({ open: false, data: null })} initialData={modal.data} />

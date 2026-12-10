@@ -63,7 +63,7 @@ describe('PatientsPage (Owners & Pets CRUD)', () => {
     expect(await screen.findByText('Rina Wijaya')).toBeInTheDocument()
 
     // Switch to Pets tab
-    await user.click(screen.getByRole('button', { name: /Hewan Peliharaan/i }))
+    await user.click(screen.getByRole('tab', { name: /Hewan Peliharaan/i }))
     expect(await screen.findByText('Milo')).toBeInTheDocument()
 
     // Open Create Owner modal & submit

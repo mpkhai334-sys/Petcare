@@ -13,13 +13,14 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { Pagination } from '@/components/ui/Pagination'
 import { QueryErrorState } from '@/components/ui/QueryErrorState'
 import { Spinner } from '@/components/ui/Spinner'
 import { Textarea } from '@/components/ui/Textarea'
 import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/useToast'
 import { getEchoClient } from '@/lib/echo'
-import { formatDateTime } from '@/lib/format'
+import { formatDateTime, validateAttachmentFile } from '@/lib/format'
 
 const createConversationSchema = z.object({
   subject: z.string().trim().max(255, 'Subjek maksimal 255 karakter.').optional(),
@@ -35,6 +36,7 @@ export function PortalChatPage() {
   const toast = useToast()
   const queryClient = useQueryClient()
 
+  const [page, setPage] = useState(1)
   const [selectedId, setSelectedId] = useState(null)
   const [messageText, setMessageText] = useState('')
   const [attachment, setAttachment] = useState(null)
@@ -55,8 +57,8 @@ export function PortalChatPage() {
   })
 
   const conversationsQuery = useQuery({
-    queryKey: ['portal-conversations'],
-    queryFn: () => portalApi.listConversations({ per_page: 50 }),
+    queryKey: ['portal-conversations', { page }],
+    queryFn: () => portalApi.listConversations({ page, per_page: 20 }),
   })
 
   const detailQuery = useQuery({
@@ -153,6 +155,7 @@ export function PortalChatPage() {
   })
 
   const conversations = conversationsQuery.data?.data ?? []
+  const meta = conversationsQuery.data?.meta
   const activeConversation = detailQuery.data
   const lastMessageId = activeConversation?.messages?.at(-1)?.id ?? null
 
@@ -167,11 +170,32 @@ export function PortalChatPage() {
     if (fileInputRef.current) fileInputRef.current.value = ''
   }
 
+  function handleFileChange(event) {
+    const file = event.target.files?.[0] || null
+    if (!file) {
+      setAttachment(null)
+      return
+    }
+    const validationError = validateAttachmentFile(file)
+    if (validationError) {
+      toast.error('Lampiran tidak valid', validationError)
+      event.target.value = ''
+      setAttachment(null)
+      return
+    }
+    setAttachment(file)
+  }
+
   function handleSend(e) {
     e.preventDefault()
     if (!selectedId || sendMutation.isPending) return
-    if (!messageText.trim() && !attachment) return
-    sendMutation.mutate({ id: selectedId, body: messageText.trim(), file: attachment })
+    const trimmedBody = messageText.trim()
+    if (!trimmedBody && !attachment) return
+    if (trimmedBody.length > 5000) {
+      toast.error('Pesan terlalu panjang', 'Pesan maksimal 5000 karakter.')
+      return
+    }
+    sendMutation.mutate({ id: selectedId, body: trimmedBody, file: attachment })
   }
 
   return (
@@ -229,10 +253,15 @@ export function PortalChatPage() {
                   <p className="mt-0.5 text-[11px] text-slate-500">
                     {conv.doctor?.name ? `Ditangani ${conv.doctor.name}` : 'Menunggu respons klinik'}
                   </p>
+                  <p className="mt-1 truncate text-xs text-slate-500">
+                    {conv.latest_message?.body ||
+                      (conv.latest_message?.attachment_url ? '[Lampiran]' : 'Belum ada pesan')}
+                  </p>
                 </button>
               ))
             )}
           </div>
+          <Pagination compact meta={meta} onPageChange={setPage} />
         </Card>
 
         <Card className="flex min-h-[500px] flex-col overflow-hidden lg:col-span-8">
@@ -269,46 +298,50 @@ export function PortalChatPage() {
               </div>
 
               <div className="flex-1 space-y-3 overflow-y-auto bg-slate-50/50 p-5">
-                {(activeConversation.messages ?? []).map((msg) => {
-                  const isMine = msg.sender_type === 'owner'
-                  return (
-                    <div key={msg.id} className={`flex ${isMine ? 'justify-end' : 'justify-start'}`}>
-                      <div
-                        className={`max-w-[78%] rounded-2xl px-4 py-2.5 text-sm shadow-xs ${
-                          isMine
-                            ? 'teal-gradient text-white'
-                            : 'border border-slate-200 bg-white text-slate-800'
-                        }`}
-                      >
-                        <p className={`mb-0.5 text-[11px] font-semibold ${isMine ? 'text-teal-100' : 'text-slate-500'}`}>
-                          {isMine ? 'Anda' : msg.sender?.name || 'Klinik PetCare'}
-                        </p>
-                        {msg.body ? <p className="whitespace-pre-wrap leading-relaxed">{msg.body}</p> : null}
-                        {msg.attachment_url ? (
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              try {
-                                await openProtectedFile(msg.attachment_url)
-                              } catch (err) {
-                                toast.error('Gagal membuka lampiran', extractApiError(err).message)
-                              }
-                            }}
-                            className={`mt-1.5 inline-flex items-center gap-1 text-xs underline ${
-                              isMine ? 'text-white' : 'text-teal-700'
-                            }`}
-                          >
-                            <Paperclip className="h-3 w-3" />
-                            Lihat Lampiran
-                          </button>
-                        ) : null}
-                        <p className={`mt-1 text-[10px] ${isMine ? 'text-teal-100/80' : 'text-slate-400'}`}>
-                          {formatDateTime(msg.created_at)}
-                        </p>
+                {(activeConversation.messages ?? []).length === 0 ? (
+                  <p className="py-10 text-center text-xs text-slate-400">Belum ada pesan di percakapan ini.</p>
+                ) : (
+                  (activeConversation.messages ?? []).map((msg) => {
+                    const isMine = msg.sender_type === 'owner'
+                    return (
+                      <div key={msg.id} className={`flex ${isMine ? 'justify-end' : 'justify-start'}`}>
+                        <div
+                          className={`max-w-[78%] rounded-2xl px-4 py-2.5 text-sm shadow-xs ${
+                            isMine
+                              ? 'teal-gradient text-white'
+                              : 'border border-slate-200 bg-white text-slate-800'
+                          }`}
+                        >
+                          <p className={`mb-0.5 text-[11px] font-semibold ${isMine ? 'text-teal-100' : 'text-slate-500'}`}>
+                            {isMine ? 'Anda' : msg.sender?.name || 'Klinik PetCare'}
+                          </p>
+                          {msg.body ? <p className="whitespace-pre-wrap leading-relaxed">{msg.body}</p> : null}
+                          {msg.attachment_url ? (
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                try {
+                                  await openProtectedFile(msg.attachment_url)
+                                } catch (err) {
+                                  toast.error('Gagal membuka lampiran', extractApiError(err).message)
+                                }
+                              }}
+                              className={`mt-1.5 inline-flex items-center gap-1 text-xs underline ${
+                                isMine ? 'text-white' : 'text-teal-700'
+                              }`}
+                            >
+                              <Paperclip className="h-3 w-3" />
+                              Lihat Lampiran
+                            </button>
+                          ) : null}
+                          <p className={`mt-1 text-[10px] ${isMine ? 'text-teal-100/80' : 'text-slate-400'}`}>
+                            {formatDateTime(msg.created_at)}
+                          </p>
+                        </div>
                       </div>
-                    </div>
-                  )
-                })}
+                    )
+                  })
+                )}
                 <div ref={messagesEndRef} />
               </div>
 
@@ -333,21 +366,21 @@ export function PortalChatPage() {
                       </div>
                     ) : null}
                     <div className="flex flex-wrap items-center gap-2">
-                      <label
-                        aria-label="Lampirkan file"
-                        className="cursor-pointer rounded-xl border border-slate-200 p-2.5 text-slate-500 hover:bg-slate-50"
-                      >
-                        <Paperclip className="h-4 w-4" />
+                      <label className="cursor-pointer rounded-xl border border-slate-200 p-2.5 text-slate-500 hover:bg-slate-50 focus-within:ring-2 focus-within:ring-teal-500">
+                        <Paperclip className="h-4 w-4" aria-hidden="true" />
+                        <span className="sr-only">Lampirkan file</span>
                         <input
                           ref={fileInputRef}
                           type="file"
                           accept=".jpg,.jpeg,.png,.pdf"
-                          className="hidden"
-                          onChange={(e) => setAttachment(e.target.files?.[0] || null)}
+                          className="sr-only"
+                          onChange={handleFileChange}
                         />
                       </label>
                       <input
                         type="text"
+                        aria-label="Tulis pesan ke klinik"
+                        maxLength={5000}
                         value={messageText}
                         onChange={(e) => setMessageText(e.target.value)}
                         placeholder={attachment ? `Lampiran: ${attachment.name}` : 'Tulis pesan ke klinik...'}
@@ -368,6 +401,7 @@ export function PortalChatPage() {
 
       <Modal
         isOpen={createOpen}
+        preventClose={createMutation.isPending}
         onClose={() => {
           setCreateOpen(false)
           resetCreateForm({ subject: '', initial_message: '' })
@@ -382,6 +416,7 @@ export function PortalChatPage() {
             }),
           )}
           className="space-y-4"
+          noValidate
         >
           <Input
             label="Topik / Subjek (Opsional)"
@@ -399,6 +434,7 @@ export function PortalChatPage() {
           <div className="flex justify-end gap-2 pt-2">
             <Button
               variant="outline"
+              disabled={createMutation.isPending}
               onClick={() => {
                 setCreateOpen(false)
                 resetCreateForm({ subject: '', initial_message: '' })

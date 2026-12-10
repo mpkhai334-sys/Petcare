@@ -21,12 +21,13 @@ import { Spinner } from '@/components/ui/Spinner'
 import { Textarea } from '@/components/ui/Textarea'
 import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/useToast'
+import { getTodayDateInput } from '@/lib/format'
 import { GENDER_LABELS, SPECIES_META } from '@/lib/status'
 
 const ownerSchema = z.object({
   name: z.string().trim().min(1, 'Nama pemilik wajib diisi.').max(255),
   phone: z.string().trim().min(1, 'Nomor telepon wajib diisi.').max(30),
-  email: z.string().trim().email('Format email tidak valid.').or(z.literal('')).optional(),
+  email: z.string().trim().max(255, 'Email maksimal 255 karakter.').email('Format email tidak valid.').or(z.literal('')).optional(),
   address: z.string().max(1000).optional(),
 })
 
@@ -36,8 +37,26 @@ const petSchema = z.object({
   species: z.enum(['dog', 'cat', 'other']),
   breed: z.string().max(255).optional(),
   gender: z.enum(['male', 'female']),
-  birth_date: z.string().optional(),
-  weight: z.string().optional(),
+  birth_date: z
+    .string()
+    .optional()
+    .refine(
+      (val) => {
+        const trimmed = (val ?? '').trim()
+        if (!trimmed) return true
+        return /^\d{4}-\d{2}-\d{2}$/.test(trimmed) && trimmed >= '1900-01-01' && trimmed <= getTodayDateInput()
+      },
+      'Tanggal lahir harus antara 1900-01-01 sampai hari ini.',
+    ),
+  weight: z
+    .string()
+    .optional()
+    .refine((val) => {
+      const trimmed = (val ?? '').trim()
+      if (!trimmed) return true
+      const parsed = Number(trimmed)
+      return Number.isFinite(parsed) && parsed >= 0.01 && parsed <= 9999.99
+    }, 'Berat badan harus antara 0,01 sampai 9999,99 kg.'),
   notes: z.string().max(2000).optional(),
 })
 
@@ -100,17 +119,18 @@ function OwnerFormModal({ isOpen, onClose, initialData }) {
     <Modal
       isOpen={isOpen}
       onClose={onClose}
+      preventClose={mutation.isPending}
       title={isEditing ? 'Ubah Data Pemilik' : 'Tambah Pemilik Hewan'}
       subtitle="Lengkapi informasi kontak pemilik hewan."
     >
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
         <Input label="Nama Lengkap" error={errors.name?.message} {...register('name')} />
         <Input label="Nomor Telepon / WhatsApp" error={errors.phone?.message} {...register('phone')} />
         <Input label="Email (Opsional)" type="email" error={errors.email?.message} {...register('email')} />
         <Textarea label="Alamat (Opsional)" error={errors.address?.message} {...register('address')} />
 
         <div className="flex justify-end gap-2 pt-2">
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="outline" disabled={mutation.isPending} onClick={onClose}>
             Batal
           </Button>
           <Button type="submit" loading={mutation.isPending}>
@@ -182,28 +202,40 @@ function PetFormModal({ isOpen, onClose, initialData, owners }) {
   })
 
   function onSubmit(values) {
+    const trimmedWeight = values.weight?.trim() ?? ''
     mutation.mutate({
       owner_id: Number(values.owner_id),
       name: values.name,
       species: values.species,
       breed: values.breed?.trim() ? values.breed.trim() : null,
       gender: values.gender,
-      birth_date: values.birth_date || null,
-      weight: values.weight ? Number(values.weight) : null,
+      birth_date: values.birth_date?.trim() || null,
+      weight: trimmedWeight !== '' ? Number(trimmedWeight) : null,
       notes: values.notes?.trim() ? values.notes.trim() : null,
     })
   }
+
+  const currentOwnerMissing =
+    Boolean(initialData?.owner_id) &&
+    !owners.some((owner) => Number(owner.id) === Number(initialData.owner_id))
 
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
+      preventClose={mutation.isPending}
       title={isEditing ? 'Ubah Data Hewan' : 'Tambah Hewan Peliharaan'}
       subtitle="Pastikan pemilik hewan sudah terdaftar terlebih dahulu."
     >
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
         <Select label="Pemilik Hewan" error={errors.owner_id?.message} {...register('owner_id')}>
           <option value="">-- Pilih Pemilik --</option>
+          {currentOwnerMissing ? (
+            <option value={initialData.owner_id}>
+              {initialData.owner?.name || `Pemilik #${initialData.owner_id}`}
+              {initialData.owner?.phone ? ` (${initialData.owner.phone})` : ''}
+            </option>
+          ) : null}
           {owners.map((owner) => (
             <option key={owner.id} value={owner.id}>
               {owner.name} ({owner.phone})
@@ -229,12 +261,20 @@ function PetFormModal({ isOpen, onClose, initialData, owners }) {
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Input label="Tanggal Lahir" type="date" error={errors.birth_date?.message} {...register('birth_date')} />
+          <Input
+            label="Tanggal Lahir"
+            type="date"
+            min="1900-01-01"
+            max={getTodayDateInput()}
+            error={errors.birth_date?.message}
+            {...register('birth_date')}
+          />
           <Input
             label="Berat Badan (kg)"
             type="number"
             step="0.01"
             min="0.01"
+            max="9999.99"
             error={errors.weight?.message}
             {...register('weight')}
           />
@@ -243,7 +283,7 @@ function PetFormModal({ isOpen, onClose, initialData, owners }) {
         <Textarea label="Catatan Alergi / Kondisi (Opsional)" error={errors.notes?.message} {...register('notes')} />
 
         <div className="flex justify-end gap-2 pt-2">
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="outline" disabled={mutation.isPending} onClick={onClose}>
             Batal
           </Button>
           <Button type="submit" loading={mutation.isPending}>
@@ -346,9 +386,11 @@ export function PatientsPage() {
       />
 
       {/* Tabs */}
-      <div className="inline-flex rounded-2xl border border-slate-200 bg-white p-1 shadow-xs">
+      <div role="tablist" aria-label="Kategori data pasien" className="inline-flex rounded-2xl border border-slate-200 bg-white p-1 shadow-xs">
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'owners'}
           onClick={() => setActiveTab('owners')}
           className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
             activeTab === 'owners' ? 'bg-teal-50 text-teal-700' : 'text-slate-600 hover:text-slate-900'
@@ -359,6 +401,8 @@ export function PatientsPage() {
         </button>
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'pets'}
           onClick={() => setActiveTab('pets')}
           className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
             activeTab === 'pets' ? 'bg-teal-50 text-teal-700' : 'text-slate-600 hover:text-slate-900'
@@ -374,6 +418,7 @@ export function PatientsPage() {
           <div className="border-b border-slate-100 p-4">
             <div className="max-w-sm">
               <Input
+                aria-label="Cari pemilik hewan"
                 placeholder="Cari nama, telepon, atau email pemilik..."
                 value={ownerSearch}
                 onChange={(e) => {
@@ -443,6 +488,7 @@ export function PatientsPage() {
                             <Button
                               variant="ghost"
                               size="sm"
+                              aria-label={`Hapus pemilik ${owner.name}`}
                               className="text-rose-600 hover:bg-rose-50 hover:text-rose-700"
                               onClick={() => setDeleteConfirm({ open: true, type: 'owner', item: owner })}
                             >
@@ -465,6 +511,7 @@ export function PatientsPage() {
           <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 p-4">
             <div className="w-full sm:max-w-xs">
               <Input
+                aria-label="Cari hewan peliharaan"
                 placeholder="Cari nama hewan atau ras..."
                 value={petSearch}
                 onChange={(e) => {
@@ -476,6 +523,7 @@ export function PatientsPage() {
             </div>
             <div className="w-44">
               <Select
+                aria-label="Filter spesies hewan"
                 value={speciesFilter}
                 onChange={(e) => {
                   setSpeciesFilter(e.target.value)
@@ -548,6 +596,7 @@ export function PatientsPage() {
                               <Button
                                 variant="ghost"
                                 size="sm"
+                                aria-label={`Hapus hewan ${pet.name}`}
                                 className="text-rose-600 hover:bg-rose-50 hover:text-rose-700"
                                 onClick={() => setDeleteConfirm({ open: true, type: 'pet', item: pet })}
                               >

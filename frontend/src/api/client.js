@@ -53,7 +53,7 @@ async function normalizeBlobErrorData(error) {
     return
   }
 
-  const contentType = String(data.type || error?.response?.headers?.['content-type'] || '')
+  const contentType = String(data.type || error?.response?.headers?.['content-type'] || '').toLowerCase()
   if (contentType && !contentType.includes('json') && !contentType.includes('text')) {
     return
   }
@@ -107,24 +107,27 @@ export async function openProtectedFile(url) {
 
   const response = await apiClient.get(url, { responseType: 'blob' })
   const blobUrl = window.URL.createObjectURL(response.data)
-  const popup = window.open(blobUrl, '_blank')
-  if (popup) {
-    try {
-      popup.opener = null
-    } catch {
-      // Ignore opener assignment restriction in hardened environments
+  try {
+    const popup = window.open(blobUrl, '_blank')
+    if (popup) {
+      try {
+        popup.opener = null
+      } catch {
+        // Ignore opener assignment restriction in hardened environments
+      }
+    } else if (typeof document !== 'undefined') {
+      const link = document.createElement('a')
+      link.href = blobUrl
+      link.target = '_blank'
+      link.rel = 'noopener noreferrer'
+      link.download = ''
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
     }
-  } else if (typeof document !== 'undefined') {
-    const link = document.createElement('a')
-    link.href = blobUrl
-    link.target = '_blank'
-    link.rel = 'noopener noreferrer'
-    link.download = ''
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
+  } finally {
+    window.setTimeout(() => window.URL.revokeObjectURL(blobUrl), 60_000)
   }
-  window.setTimeout(() => window.URL.revokeObjectURL(blobUrl), 60_000)
 }
 
 export function extractApiError(error, fallbackMessage = 'Terjadi kesalahan saat memproses permintaan.') {

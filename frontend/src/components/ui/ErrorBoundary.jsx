@@ -11,7 +11,16 @@ export class ErrorBoundary extends Component {
   static getDerivedStateFromError(error) {
     return {
       hasError: true,
-      errorMessage: error?.message || 'Terjadi kesalahan tak terduga saat memuat halaman.',
+      errorMessage:
+        import.meta.env.DEV && error?.message
+          ? error.message
+          : 'Terjadi kesalahan tak terduga saat memuat halaman. Silakan muat ulang halaman.',
+    }
+  }
+
+  componentDidCatch(error, info) {
+    if (import.meta.env.DEV) {
+      console.error('ErrorBoundary caught error:', error, info)
     }
   }
 

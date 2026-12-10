@@ -9,21 +9,37 @@ import { Card } from '@/components/ui/Card'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Modal } from '@/components/ui/Modal'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { Pagination } from '@/components/ui/Pagination'
 import { QueryErrorState } from '@/components/ui/QueryErrorState'
+import { Select } from '@/components/ui/Select'
 import { Spinner } from '@/components/ui/Spinner'
 import { useToast } from '@/hooks/useToast'
 import { formatDate, formatDateTime } from '@/lib/format'
 
 export function PortalMedicalRecordsPage() {
   const toast = useToast()
+  const [petFilter, setPetFilter] = useState('')
+  const [page, setPage] = useState(1)
   const [detail, setDetail] = useState(null)
 
-  const recordsQuery = useQuery({
-    queryKey: ['portal-emr'],
-    queryFn: () => portalApi.listMedicalRecords({ per_page: 50 }),
+  const petsQuery = useQuery({
+    queryKey: ['portal-pets', 'dropdown'],
+    queryFn: () => portalApi.listPets({ per_page: 100 }),
   })
 
+  const recordsQuery = useQuery({
+    queryKey: ['portal-emr', { pet_id: petFilter, page }],
+    queryFn: () =>
+      portalApi.listMedicalRecords({
+        pet_id: petFilter ? Number(petFilter) : undefined,
+        page,
+        per_page: 10,
+      }),
+  })
+
+  const pets = petsQuery.data?.data ?? []
   const records = recordsQuery.data?.data ?? []
+  const meta = recordsQuery.data?.meta
 
   return (
     <div className="space-y-6">
@@ -33,6 +49,26 @@ export function PortalMedicalRecordsPage() {
       />
 
       <Card>
+        <div className="flex items-center justify-between border-b border-slate-100 p-4">
+          <p className="text-xs font-semibold text-slate-500">Filter riwayat berdasarkan hewan</p>
+          <div className="w-52">
+            <Select
+              aria-label="Filter rekam medis berdasarkan hewan"
+              value={petFilter}
+              onChange={(e) => {
+                setPetFilter(e.target.value)
+                setPage(1)
+              }}
+            >
+              <option value="">Semua Hewan</option>
+              {pets.map((pet) => (
+                <option key={pet.id} value={pet.id}>
+                  {pet.name}
+                </option>
+              ))}
+            </Select>
+          </div>
+        </div>
         {recordsQuery.isLoading ? (
           <div className="flex justify-center py-12">
             <Spinner />
@@ -92,6 +128,8 @@ export function PortalMedicalRecordsPage() {
             </table>
           </div>
         )}
+
+        <Pagination meta={meta} onPageChange={setPage} />
       </Card>
 
       <Modal
@@ -114,6 +152,20 @@ export function PortalMedicalRecordsPage() {
             <div>
               <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Resep Obat</p>
               <p className="mt-1 whitespace-pre-wrap text-slate-700">{detail.prescription || '-'}</p>
+            </div>
+            <div className="grid grid-cols-2 gap-4 rounded-xl bg-slate-50 p-3 text-xs">
+              <div>
+                <p className="text-slate-500">Berat Saat Kunjungan</p>
+                <p className="font-bold text-slate-900">
+                  {detail.weight_at_visit != null ? `${detail.weight_at_visit} kg` : '-'}
+                </p>
+              </div>
+              <div>
+                <p className="text-slate-500">Kontrol Ulang</p>
+                <p className="font-bold text-slate-900">
+                  {detail.follow_up_date ? formatDate(detail.follow_up_date) : '-'}
+                </p>
+              </div>
             </div>
             {detail.attachments?.length > 0 ? (
               <div>

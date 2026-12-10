@@ -1,12 +1,16 @@
 import { PawPrint } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { Button } from '@/components/ui/Button'
+import { buttonClassName } from '@/components/ui/buttonStyles'
 import { useAuth } from '@/hooks/useAuth'
 
 export function NotFoundPage() {
-  const { isOwner } = useAuth()
-  const homePath = isOwner ? '/portal' : '/'
-  const homeLabel = isOwner ? 'Kembali ke Portal' : 'Kembali ke Dashboard'
+  const { isAuthenticated, isCustomer } = useAuth()
+  const homePath = !isAuthenticated ? '/login' : isCustomer ? '/portal' : '/'
+  const homeLabel = !isAuthenticated
+    ? 'Kembali ke Halaman Login'
+    : isCustomer
+      ? 'Kembali ke Portal Customer'
+      : 'Kembali ke Dashboard'
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4 text-center">
@@ -18,8 +22,8 @@ export function NotFoundPage() {
       <p className="mt-2 max-w-md text-sm text-slate-500">
         Alamat yang Anda buka tidak tersedia pada aplikasi PetCare Dashboard.
       </p>
-      <Link to={homePath} className="mt-6">
-        <Button variant="primary">{homeLabel}</Button>
+      <Link to={homePath} className={buttonClassName({ variant: 'primary', className: 'mt-6' })}>
+        {homeLabel}
       </Link>
     </div>
   )

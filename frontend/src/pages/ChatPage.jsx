@@ -26,6 +26,7 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { Pagination } from '@/components/ui/Pagination'
 import { QueryErrorState } from '@/components/ui/QueryErrorState'
 import { Select } from '@/components/ui/Select'
 import { Spinner } from '@/components/ui/Spinner'
@@ -33,7 +34,7 @@ import { Textarea } from '@/components/ui/Textarea'
 import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/useToast'
 import { getEchoClient } from '@/lib/echo'
-import { formatDateTime } from '@/lib/format'
+import { formatDateTime, validateAttachmentFile } from '@/lib/format'
 
 const createConvSchema = z.object({
   owner_id: z.string().min(1, 'Pemilik hewan wajib dipilih.'),
@@ -95,8 +96,8 @@ function CreateConversationModal({ isOpen, onClose, owners, doctors, isDoctor, c
   }
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Mulai Percakapan Konsultasi">
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+    <Modal isOpen={isOpen} onClose={onClose} preventClose={mutation.isPending} title="Mulai Percakapan Konsultasi">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
         <Select label="Pemilik Hewan" error={errors.owner_id?.message} {...register('owner_id')}>
           <option value="">-- Pilih Pemilik --</option>
           {owners.map((o) => (
@@ -133,7 +134,7 @@ function CreateConversationModal({ isOpen, onClose, owners, doctors, isDoctor, c
         <Textarea label="Pesan Awal (Opsional)" rows={3} error={errors.initial_message?.message} {...register('initial_message')} />
 
         <div className="flex justify-end gap-2 pt-2">
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="outline" disabled={mutation.isPending} onClick={onClose}>
             Batal
           </Button>
           <Button type="submit" loading={mutation.isPending}>
@@ -152,6 +153,7 @@ export function ChatPage() {
 
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
+  const [page, setPage] = useState(1)
   const [selectedId, setSelectedId] = useState(null)
   const [messageText, setMessageText] = useState('')
   const [attachment, setAttachment] = useState(null)
@@ -167,12 +169,13 @@ export function ChatPage() {
   }
 
   const conversationsQuery = useQuery({
-    queryKey: ['conversations', { search, status: statusFilter }],
+    queryKey: ['conversations', { search, status: statusFilter, page }],
     queryFn: () =>
       chatApi.listConversations({
         search: search || undefined,
         status: statusFilter || undefined,
-        per_page: 50,
+        page,
+        per_page: 20,
       }),
   })
 
@@ -235,6 +238,7 @@ export function ChatPage() {
           }
 
           if (event?.action === 'deleted') {
+            setDeleteOpen(false)
             setSelectedId((prev) => (prev === activeId ? null : prev))
             setMessageText('')
             resetAttachmentInput()
@@ -316,8 +320,13 @@ export function ChatPage() {
   const deleteMutation = useMutation({
     mutationFn: (id) => chatApi.deleteConversation(id),
     onSuccess: () => {
+      if (conversations.length <= 1 && page > 1) {
+        setPage((p) => Math.max(1, p - 1))
+      }
       setDeleteOpen(false)
       setSelectedId(null)
+      setMessageText('')
+      resetAttachmentInput()
       queryClient.invalidateQueries({ queryKey: ['conversations'] })
       toast.success('Percakapan dihapus.')
     },
@@ -325,12 +334,14 @@ export function ChatPage() {
   })
 
   const conversations = conversationsQuery.data?.data ?? []
+  const meta = conversationsQuery.data?.meta
   const activeConversation = detailQuery.data
   const doctors = doctorsQuery.data?.data ?? []
   const lastMessageId = activeConversation?.messages?.at(-1)?.id ?? null
   const canToggleStatus =
     isAdmin || (isDoctor && activeConversation?.doctor_id != null && Number(activeConversation.doctor_id) === Number(user?.id))
   const assignedDoctorMissingFromActiveList =
+    !doctorsQuery.isLoading &&
     Boolean(activeConversation?.doctor?.id) &&
     !doctors.some((d) => Number(d.id) === Number(activeConversation.doctor.id))
 
@@ -340,14 +351,35 @@ export function ChatPage() {
     }
   }, [selectedId, lastMessageId])
 
+  function handleAttachmentChange(event) {
+    const file = event.target.files?.[0] || null
+    if (!file) {
+      setAttachment(null)
+      return
+    }
+    const validationError = validateAttachmentFile(file)
+    if (validationError) {
+      toast.error('Lampiran tidak valid', validationError)
+      event.target.value = ''
+      setAttachment(null)
+      return
+    }
+    setAttachment(file)
+  }
+
   function handleSendSubmit(event) {
     event.preventDefault()
     if (!selectedId || sendMutation.isPending) return
-    if (!messageText.trim() && !attachment) return
+    const trimmedBody = messageText.trim()
+    if (!trimmedBody && !attachment) return
+    if (trimmedBody.length > 5000) {
+      toast.error('Pesan terlalu panjang', 'Pesan maksimal 5000 karakter.')
+      return
+    }
 
     sendMutation.mutate({
       id: selectedId,
-      body: messageText.trim(),
+      body: trimmedBody,
       file: attachment,
     })
   }
@@ -370,12 +402,23 @@ export function ChatPage() {
         <Card className="flex flex-col overflow-hidden lg:col-span-4">
           <div className="space-y-2.5 border-b border-slate-100 p-3.5">
             <Input
+              aria-label="Cari percakapan"
               placeholder="Cari pemilik, topik, isi pesan..."
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setSearch(e.target.value)
+                setPage(1)
+              }}
               leftIcon={<Search className="h-4 w-4" />}
             />
-            <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+            <Select
+              aria-label="Filter status percakapan"
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value)
+                setPage(1)
+              }}
+            >
               <option value="">Semua Status</option>
               <option value="open">Open</option>
               <option value="closed">Closed</option>
@@ -433,6 +476,7 @@ export function ChatPage() {
               })
             )}
           </div>
+          <Pagination compact meta={meta} onPageChange={setPage} />
         </Card>
 
         {/* Right Conversation Detail */}
@@ -633,22 +677,21 @@ export function ChatPage() {
                       </div>
                     ) : null}
                     <div className="flex flex-wrap items-center gap-2">
-                      <label
-                        aria-label="Lampirkan file"
-                        className="cursor-pointer rounded-xl border border-slate-200 p-2.5 text-slate-500 hover:bg-slate-50 focus-within:ring-2 focus-within:ring-teal-500"
-                      >
-                        <Paperclip className="h-4 w-4" />
+                      <label className="cursor-pointer rounded-xl border border-slate-200 p-2.5 text-slate-500 hover:bg-slate-50 focus-within:ring-2 focus-within:ring-teal-500">
+                        <Paperclip className="h-4 w-4" aria-hidden="true" />
+                        <span className="sr-only">Lampirkan file</span>
                         <input
                           ref={fileInputRef}
                           type="file"
                           accept=".jpg,.jpeg,.png,.pdf"
                           className="sr-only"
-                          onChange={(e) => setAttachment(e.target.files?.[0] || null)}
+                          onChange={handleAttachmentChange}
                         />
                       </label>
                       <input
                         type="text"
                         aria-label="Tulis balasan konsultasi"
+                        maxLength={5000}
                         value={messageText}
                         onChange={(e) => setMessageText(e.target.value)}
                         placeholder={attachment ? `Lampiran: ${attachment.name}` : 'Tulis balasan konsultasi...'}

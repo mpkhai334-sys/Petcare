@@ -52,7 +52,7 @@ export function PortalLayout() {
             </div>
           </div>
 
-          <nav className="hidden items-center gap-1 md:flex">
+          <nav aria-label="Navigasi portal customer" className="hidden items-center gap-1 md:flex">
             {PORTAL_NAV.map((item) => {
               const Icon = item.icon
               return (
@@ -93,7 +93,7 @@ export function PortalLayout() {
         </div>
 
         {/* Mobile Nav */}
-        <nav className="flex gap-1 overflow-x-auto border-t border-slate-100 px-3 py-2 md:hidden">
+        <nav aria-label="Navigasi portal customer mobile" className="flex gap-1 overflow-x-auto border-t border-slate-100 px-3 py-2 md:hidden">
           {PORTAL_NAV.map((item) => {
             const Icon = item.icon
             return (

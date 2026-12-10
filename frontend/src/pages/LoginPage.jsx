@@ -28,8 +28,12 @@ const loginSchema = z.object({
     .string()
     .trim()
     .min(1, 'Email wajib diisi.')
+    .max(255, 'Email maksimal 255 karakter.')
     .email('Format email tidak valid.'),
-  password: z.string().min(1, 'Kata sandi wajib diisi.'),
+  password: z
+    .string()
+    .min(1, 'Kata sandi wajib diisi.')
+    .max(128, 'Kata sandi maksimal 128 karakter.'),
 })
 
 export function LoginPage() {
@@ -70,7 +74,7 @@ export function LoginPage() {
     try {
       const user = await login(values)
       const roleLabel =
-        user.role === 'admin' ? 'Admin Klinik' : user.role === 'doctor' ? 'Dokter Hewan' : 'Pemilik Hewan'
+        user.role === 'admin' ? 'Admin Klinik' : user.role === 'doctor' ? 'Dokter Hewan' : 'Customer'
       toast.success(`Selamat datang, ${user.name}`, `Masuk sebagai ${roleLabel}`)
       const target = resolvePostAuthTarget(from, user.role)
       navigate(target, { replace: true })
@@ -158,15 +162,15 @@ export function LoginPage() {
               <p className="text-lg font-extrabold text-slate-900">
                 Pet<span className="text-teal-600">Care</span>
               </p>
-              <p className="-mt-0.5 text-xs text-slate-500">Portal Staf & Dokter Hewan</p>
+              <p className="-mt-0.5 text-xs text-slate-500">Portal Klinik &amp; Customer</p>
             </div>
           </div>
 
           <div className="rounded-3xl border border-slate-200/80 bg-white p-7 shadow-sm sm:p-8">
             <div className="mb-6">
-              <h2 className="text-2xl font-extrabold tracking-tight text-slate-900">Masuk ke Portal</h2>
+              <h2 className="text-2xl font-extrabold tracking-tight text-slate-900">Masuk ke PetCare</h2>
               <p className="mt-1 text-sm text-slate-500">
-                Gunakan akun staf Admin atau Dokter yang terdaftar di sistem PetCare.
+                Gunakan akun Admin, Dokter, atau Customer yang terdaftar di sistem PetCare.
               </p>
             </div>
 
@@ -218,7 +222,7 @@ export function LoginPage() {
                 loading={isSubmitting}
                 className="mt-2 w-full"
               >
-                Masuk ke Dashboard
+                Masuk ke PetCare
               </Button>
             </form>
 
