@@ -26,8 +26,8 @@ function buildUserSchema(isEditing) {
     name: z.string().trim().min(1, 'Nama staf wajib diisi.').max(255),
     email: z.string().trim().email('Format email tidak valid.').max(255),
     password: isEditing
-      ? z.string().min(8, 'Password minimal 8 karakter.').or(z.literal('')).optional()
-      : z.string().min(8, 'Password minimal 8 karakter.').max(128),
+      ? z.string().min(8, 'Password minimal 8 karakter.').max(128, 'Password maksimal 128 karakter.').or(z.literal('')).optional()
+      : z.string().min(8, 'Password minimal 8 karakter.').max(128, 'Password maksimal 128 karakter.'),
     role: z.enum(['admin', 'doctor']),
     specialization: z.string().max(255).optional(),
     is_active: z.boolean(),

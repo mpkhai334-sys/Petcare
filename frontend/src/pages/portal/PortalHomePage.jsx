@@ -50,9 +50,10 @@ export function PortalHomePage() {
   }
 
   const profile = profileQuery.data
-  const petsCount = petsQuery.data?.meta?.total ?? petsQuery.data?.data?.length ?? 0
-  const bookingsCount = bookingsQuery.data?.meta?.total ?? bookingsQuery.data?.data?.length ?? 0
-  const recordsCount = recordsQuery.data?.meta?.total ?? recordsQuery.data?.data?.length ?? 0
+  const hasSummaryError = petsQuery.isError || bookingsQuery.isError || recordsQuery.isError
+  const petsCount = petsQuery.isError ? '—' : (petsQuery.data?.meta?.total ?? petsQuery.data?.data?.length ?? 0)
+  const bookingsCount = bookingsQuery.isError ? '—' : (bookingsQuery.data?.meta?.total ?? bookingsQuery.data?.data?.length ?? 0)
+  const recordsCount = recordsQuery.isError ? '—' : (recordsQuery.data?.meta?.total ?? recordsQuery.data?.data?.length ?? 0)
 
   return (
     <div className="space-y-6">
@@ -60,6 +61,26 @@ export function PortalHomePage() {
         title={`Halo, ${profile?.name || user?.name || 'Pemilik Hewan'}!`}
         subtitle="Kelola hewan peliharaan, buat janji temu dokter, pantau rekam medis, dan konsultasi langsung dengan klinik."
       />
+
+      {hasSummaryError ? (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+        >
+          <span>Sebagian ringkasan data portal gagal dimuat.</span>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              petsQuery.refetch()
+              bookingsQuery.refetch()
+              recordsQuery.refetch()
+            }}
+          >
+            Muat Ulang
+          </Button>
+        </div>
+      ) : null}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Card>

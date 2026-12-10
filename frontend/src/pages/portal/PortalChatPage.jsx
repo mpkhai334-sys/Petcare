@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
+import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { MessageSquareText, Paperclip, Plus, Send } from 'lucide-react'
+import { MessageSquareText, Paperclip, Plus, Send, X } from 'lucide-react'
+import { useForm } from 'react-hook-form'
+import { z } from 'zod'
 import { extractApiError, openProtectedFile } from '@/api/client'
 import { portalApi } from '@/api/portal'
 import { Badge } from '@/components/ui/Badge'
@@ -18,6 +21,15 @@ import { useToast } from '@/hooks/useToast'
 import { getEchoClient } from '@/lib/echo'
 import { formatDateTime } from '@/lib/format'
 
+const createConversationSchema = z.object({
+  subject: z.string().trim().max(255, 'Subjek maksimal 255 karakter.').optional(),
+  initial_message: z
+    .string()
+    .trim()
+    .min(1, 'Pesan pertama wajib diisi.')
+    .max(5000, 'Pesan maksimal 5000 karakter.'),
+})
+
 export function PortalChatPage() {
   const { user, token } = useAuth()
   const toast = useToast()
@@ -27,10 +39,20 @@ export function PortalChatPage() {
   const [messageText, setMessageText] = useState('')
   const [attachment, setAttachment] = useState(null)
   const fileInputRef = useRef(null)
+  const messagesEndRef = useRef(null)
 
   const [createOpen, setCreateOpen] = useState(false)
-  const [newSubject, setNewSubject] = useState('')
-  const [newMessage, setNewMessage] = useState('')
+
+  const {
+    register: registerConv,
+    handleSubmit: handleCreateSubmit,
+    reset: resetCreateForm,
+    setError: setCreateError,
+    formState: { errors: createErrors },
+  } = useForm({
+    resolver: zodResolver(createConversationSchema),
+    defaultValues: { subject: '', initial_message: '' },
+  })
 
   const conversationsQuery = useQuery({
     queryKey: ['portal-conversations'],
@@ -111,13 +133,18 @@ export function PortalChatPage() {
       queryClient.invalidateQueries({ queryKey: ['portal-conversations'] })
       toast.success(res?.message || 'Percakapan dimulai.')
       setCreateOpen(false)
-      setNewSubject('')
-      setNewMessage('')
+      resetCreateForm({ subject: '', initial_message: '' })
       if (res?.data?.id) {
         setSelectedId(res.data.id)
       }
     },
-    onError: (err) => toast.error('Gagal memulai percakapan', extractApiError(err).message),
+    onError: (err) => {
+      const parsed = extractApiError(err)
+      toast.error('Gagal memulai percakapan', parsed.message)
+      for (const [field, msg] of Object.entries(parsed.fieldErrors)) {
+        setCreateError(field, { type: 'server', message: msg })
+      }
+    },
   })
 
   const sendMutation = useMutation({
@@ -134,6 +161,18 @@ export function PortalChatPage() {
 
   const conversations = conversationsQuery.data?.data ?? []
   const activeConversation = detailQuery.data
+  const messageCount = activeConversation?.messages?.length ?? 0
+
+  useEffect(() => {
+    if (messageCount > 0) {
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+    }
+  }, [selectedId, messageCount])
+
+  function clearAttachment() {
+    setAttachment(null)
+    if (fileInputRef.current) fileInputRef.current.value = ''
+  }
 
   function handleSend(e) {
     e.preventDefault()
@@ -277,6 +316,7 @@ export function PortalChatPage() {
                     </div>
                   )
                 })}
+                <div ref={messagesEndRef} />
               </div>
 
               <form onSubmit={handleSend} className="border-t border-slate-100 bg-white p-3.5">
@@ -285,28 +325,46 @@ export function PortalChatPage() {
                     Percakapan ini telah ditutup oleh klinik. Mulai konsultasi baru jika perlu bantuan lagi.
                   </p>
                 ) : (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <label className="cursor-pointer rounded-xl border border-slate-200 p-2.5 text-slate-500 hover:bg-slate-50">
-                      <Paperclip className="h-4 w-4" />
+                  <div className="space-y-2">
+                    {attachment ? (
+                      <div className="flex items-center justify-between rounded-xl border border-teal-100 bg-teal-50/70 px-3 py-1.5 text-xs text-teal-800">
+                        <span className="truncate font-medium">Lampiran: {attachment.name}</span>
+                        <button
+                          type="button"
+                          onClick={clearAttachment}
+                          aria-label="Hapus lampiran"
+                          className="ml-2 rounded-lg p-0.5 text-teal-700 hover:bg-teal-100"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    ) : null}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label
+                        aria-label="Lampirkan file"
+                        className="cursor-pointer rounded-xl border border-slate-200 p-2.5 text-slate-500 hover:bg-slate-50"
+                      >
+                        <Paperclip className="h-4 w-4" />
+                        <input
+                          ref={fileInputRef}
+                          type="file"
+                          accept=".jpg,.jpeg,.png,.pdf"
+                          className="hidden"
+                          onChange={(e) => setAttachment(e.target.files?.[0] || null)}
+                        />
+                      </label>
                       <input
-                        ref={fileInputRef}
-                        type="file"
-                        accept=".jpg,.jpeg,.png,.pdf"
-                        className="hidden"
-                        onChange={(e) => setAttachment(e.target.files?.[0] || null)}
+                        type="text"
+                        value={messageText}
+                        onChange={(e) => setMessageText(e.target.value)}
+                        placeholder={attachment ? `Lampiran: ${attachment.name}` : 'Tulis pesan ke klinik...'}
+                        className="h-10 flex-1 rounded-xl border border-slate-200 px-3.5 text-sm focus:border-teal-500 focus:outline-none"
                       />
-                    </label>
-                    <input
-                      type="text"
-                      value={messageText}
-                      onChange={(e) => setMessageText(e.target.value)}
-                      placeholder={attachment ? `Lampiran: ${attachment.name}` : 'Tulis pesan ke klinik...'}
-                      className="h-10 flex-1 rounded-xl border border-slate-200 px-3.5 text-sm focus:border-teal-500 focus:outline-none"
-                    />
-                    <Button type="submit" size="md" loading={sendMutation.isPending}>
-                      <Send className="h-4 w-4" />
-                      Kirim
-                    </Button>
+                      <Button type="submit" size="md" loading={sendMutation.isPending}>
+                        <Send className="h-4 w-4" />
+                        Kirim
+                      </Button>
+                    </div>
                   </div>
                 )}
               </form>
@@ -315,34 +373,44 @@ export function PortalChatPage() {
         </Card>
       </div>
 
-      <Modal isOpen={createOpen} onClose={() => setCreateOpen(false)} title="Mulai Konsultasi Baru">
+      <Modal
+        isOpen={createOpen}
+        onClose={() => {
+          setCreateOpen(false)
+          resetCreateForm({ subject: '', initial_message: '' })
+        }}
+        title="Mulai Konsultasi Baru"
+      >
         <form
-          onSubmit={(e) => {
-            e.preventDefault()
-            if (!newMessage.trim()) return
+          onSubmit={handleCreateSubmit((vals) =>
             createMutation.mutate({
-              subject: newSubject.trim() || null,
-              initial_message: newMessage.trim(),
-            })
-          }}
+              subject: vals.subject || null,
+              initial_message: vals.initial_message,
+            }),
+          )}
           className="space-y-4"
         >
           <Input
             label="Topik / Subjek (Opsional)"
             placeholder="Mis. Kucing tidak mau makan"
-            value={newSubject}
-            onChange={(e) => setNewSubject(e.target.value)}
+            error={createErrors.subject?.message}
+            {...registerConv('subject')}
           />
           <Textarea
             label="Pesan Pertama"
             rows={3}
             placeholder="Ceritakan keluhan hewan peliharaan Anda..."
-            value={newMessage}
-            onChange={(e) => setNewMessage(e.target.value)}
-            required
+            error={createErrors.initial_message?.message}
+            {...registerConv('initial_message')}
           />
           <div className="flex justify-end gap-2 pt-2">
-            <Button variant="outline" onClick={() => setCreateOpen(false)}>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setCreateOpen(false)
+                resetCreateForm({ subject: '', initial_message: '' })
+              }}
+            >
               Batal
             </Button>
             <Button type="submit" loading={createMutation.isPending}>

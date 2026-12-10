@@ -94,7 +94,13 @@ function ServiceFormModal({ isOpen, onClose, initialData }) {
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={isEditing ? 'Ubah Layanan' : 'Tambah Layanan Baru'}>
       <form
-        onSubmit={handleSubmit((vals) => mutation.mutate(vals))}
+        onSubmit={handleSubmit((vals) =>
+          mutation.mutate({
+            ...vals,
+            price: Number(vals.price),
+            duration_minutes: Number(vals.duration_minutes),
+          }),
+        )}
         className="space-y-4"
       >
         <Input label="Nama Layanan" error={errors.name?.message} {...register('name')} />
@@ -172,10 +178,7 @@ function RoomFormModal({ isOpen, onClose, initialData }) {
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={isEditing ? 'Ubah Ruangan' : 'Tambah Ruangan Baru'}>
-      <form
-        onSubmit={handleSubmit((vals) => mutation.mutate(vals))}
-        className="space-y-4"
-      >
+      <form onSubmit={handleSubmit((vals) => mutation.mutate(vals))} className="space-y-4">
         <Input label="Nama Ruangan" error={errors.name?.message} {...register('name')} />
         <Input label="Tipe Ruangan (mis. Surgery, Dental, Examination)" error={errors.type?.message} {...register('type')} />
         <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
