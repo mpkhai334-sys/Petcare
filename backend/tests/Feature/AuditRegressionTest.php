@@ -28,7 +28,7 @@ class AuditRegressionTest extends TestCase
     {
         $token = $user->createToken('test')->plainTextToken;
 
-        return $this->withHeader('Authorization', 'Bearer ' . $token);
+        return $this->withHeader('Authorization', 'Bearer '.$token);
     }
 
     public function test_non_canonical_booking_date_format_cannot_bypass_doctor_conflict(): void
@@ -42,19 +42,19 @@ class AuditRegressionTest extends TestCase
         $nonCanonicalDate = now()->addDays(3)->format('d-m-Y');
 
         $this->authAs($admin)->postJson('/api/v1/bookings', [
-            'pet_id'       => $pet1->id,
-            'service_id'   => $service->id,
-            'doctor_id'    => $doctor->id,
+            'pet_id' => $pet1->id,
+            'service_id' => $service->id,
+            'doctor_id' => $doctor->id,
             'booking_date' => $futureDate,
-            'start_time'   => '10:00',
+            'start_time' => '10:00',
         ])->assertStatus(201);
 
         $this->authAs($admin)->postJson('/api/v1/bookings', [
-            'pet_id'       => $pet2->id,
-            'service_id'   => $service->id,
-            'doctor_id'    => $doctor->id,
+            'pet_id' => $pet2->id,
+            'service_id' => $service->id,
+            'doctor_id' => $doctor->id,
             'booking_date' => $nonCanonicalDate,
-            'start_time'   => '10:00',
+            'start_time' => '10:00',
         ])->assertStatus(422)->assertJsonValidationErrors(['booking_date']);
     }
 
@@ -68,19 +68,19 @@ class AuditRegressionTest extends TestCase
         $futureDate = now()->addDays(3)->format('Y-m-d');
 
         $this->authAs($admin)->postJson('/api/v1/bookings', [
-            'pet_id'       => $pet->id,
-            'service_id'   => $service->id,
-            'doctor_id'    => $doctorA->id,
+            'pet_id' => $pet->id,
+            'service_id' => $service->id,
+            'doctor_id' => $doctorA->id,
             'booking_date' => $futureDate,
-            'start_time'   => '09:00',
+            'start_time' => '09:00',
         ])->assertStatus(201);
 
         $this->authAs($admin)->postJson('/api/v1/bookings', [
-            'pet_id'       => $pet->id,
-            'service_id'   => $service->id,
-            'doctor_id'    => $doctorB->id,
+            'pet_id' => $pet->id,
+            'service_id' => $service->id,
+            'doctor_id' => $doctorB->id,
             'booking_date' => $futureDate,
-            'start_time'   => '09:30',
+            'start_time' => '09:30',
         ])->assertStatus(422)->assertJsonValidationErrors(['pet_id']);
     }
 
@@ -101,16 +101,16 @@ class AuditRegressionTest extends TestCase
 
         // 09:00-10:00 Asia/Jakarta (+07:00)
         $this->authAs($admin)->postJson('/api/v1/reservations', [
-            'room_id'  => $room->id,
+            'room_id' => $room->id,
             'start_at' => '2026-12-20T09:00:00+07:00',
-            'end_at'   => '2026-12-20T10:00:00+07:00',
+            'end_at' => '2026-12-20T10:00:00+07:00',
         ])->assertStatus(201);
 
         // 02:30-03:30 UTC == 09:30-10:30 Asia/Jakarta -> must conflict!
         $this->authAs($admin)->postJson('/api/v1/reservations', [
-            'room_id'  => $room->id,
+            'room_id' => $room->id,
             'start_at' => '2026-12-20T02:30:00Z',
-            'end_at'   => '2026-12-20T03:30:00Z',
+            'end_at' => '2026-12-20T03:30:00Z',
         ])->assertStatus(422)->assertJsonValidationErrors(['start_at']);
     }
 
@@ -119,9 +119,9 @@ class AuditRegressionTest extends TestCase
         $doctor = User::factory()->doctor()->create();
         $room = Room::factory()->create();
         $standalone = Reservation::factory()->create([
-            'room_id'    => $room->id,
+            'room_id' => $room->id,
             'booking_id' => null,
-            'status'     => 'reserved',
+            'status' => 'reserved',
         ]);
 
         $this->authAs($doctor)->patchJson("/api/v1/reservations/{$standalone->id}/status", [
@@ -141,9 +141,9 @@ class AuditRegressionTest extends TestCase
         $booking = Booking::factory()->create(['doctor_id' => $doctorA->id, 'status' => 'in_progress']);
         $emrFile = UploadedFile::fake()->create('lab.pdf', 50, 'application/pdf');
         $emrRes = $this->authAs($doctorA)->post('/api/v1/medical-records', [
-            'booking_id'       => $booking->id,
-            'diagnosis'        => 'Normal',
-            'treatment'        => 'Observasi',
+            'booking_id' => $booking->id,
+            'diagnosis' => 'Normal',
+            'treatment' => 'Observasi',
             'attachment_files' => [$emrFile],
         ], ['Accept' => 'application/json'])->assertStatus(201);
 
@@ -163,7 +163,7 @@ class AuditRegressionTest extends TestCase
         $conversation = Conversation::factory()->create(['doctor_id' => $doctorA->id, 'status' => 'open']);
         $chatFile = UploadedFile::fake()->image('ear.png');
         $msgRes = $this->authAs($doctorA)->post("/api/v1/conversations/{$conversation->id}/messages", [
-            'body'       => 'Lampiran foto',
+            'body' => 'Lampiran foto',
             'attachment' => $chatFile,
         ], ['Accept' => 'application/json'])->assertStatus(201);
 
@@ -186,16 +186,16 @@ class AuditRegressionTest extends TestCase
         $pastFollowUp = now()->subDays(10)->format('Y-m-d');
 
         $record = MedicalRecord::factory()->create([
-            'booking_id'     => $booking->id,
-            'pet_id'         => $booking->pet_id,
-            'doctor_id'      => $doctor->id,
+            'booking_id' => $booking->id,
+            'pet_id' => $booking->pet_id,
+            'doctor_id' => $doctor->id,
             'follow_up_date' => $pastFollowUp,
         ]);
 
         // Re-submitting unchanged historical follow_up_date succeeds
         $this->authAs($doctor)->putJson("/api/v1/medical-records/{$record->id}", [
-            'diagnosis'      => 'Diagnosis terkoreksi',
-            'treatment'      => 'Tindakan terkoreksi',
+            'diagnosis' => 'Diagnosis terkoreksi',
+            'treatment' => 'Tindakan terkoreksi',
             'follow_up_date' => $pastFollowUp,
         ])->assertStatus(200)->assertJsonPath('data.diagnosis', 'Diagnosis terkoreksi');
     }
@@ -208,7 +208,7 @@ class AuditRegressionTest extends TestCase
         $conversation = Conversation::factory()->create(['doctor_id' => $doctor->id, 'status' => 'open']);
 
         $res = $this->authAs($doctor)->postJson("/api/v1/conversations/{$conversation->id}/messages", [
-            'body'        => 'Coba spoof owner',
+            'body' => 'Coba spoof owner',
             'sender_type' => 'owner',
         ])->assertStatus(201);
 
@@ -243,7 +243,7 @@ class AuditRegressionTest extends TestCase
         $this->assertSame(0, $doctor->tokens()->count());
         $this->app['auth']->forgetGuards();
         $this->flushHeaders()
-            ->withHeader('Authorization', 'Bearer ' . $oldToken)
+            ->withHeader('Authorization', 'Bearer '.$oldToken)
             ->getJson('/api/v1/auth/me')
             ->assertStatus(401);
     }
@@ -267,11 +267,11 @@ class AuditRegressionTest extends TestCase
         $today = now()->format('Y-m-d');
 
         $createRes = $this->authAs($admin)->postJson('/api/v1/bookings', [
-            'pet_id'       => $pet->id,
-            'service_id'   => $service->id,
-            'doctor_id'    => $doctor->id,
+            'pet_id' => $pet->id,
+            'service_id' => $service->id,
+            'doctor_id' => $doctor->id,
             'booking_date' => $today,
-            'start_time'   => '09:00',
+            'start_time' => '09:00',
         ])->assertStatus(201);
 
         $booking = Booking::findOrFail($createRes->json('data.id'));
@@ -293,10 +293,10 @@ class AuditRegressionTest extends TestCase
         $room = Room::factory()->create(['is_active' => true]);
 
         $this->authAs($doctor)->postJson('/api/v1/reservations', [
-            'room_id'  => $room->id,
+            'room_id' => $room->id,
             'start_at' => '2026-12-22T09:00:00+07:00',
-            'end_at'   => '2026-12-22T10:00:00+07:00',
-            'notes'    => 'Standalone clinic block',
+            'end_at' => '2026-12-22T10:00:00+07:00',
+            'notes' => 'Standalone clinic block',
         ])->assertStatus(403);
     }
 
@@ -319,11 +319,11 @@ class AuditRegressionTest extends TestCase
             ->assertStatus(404);
 
         $this->assertDatabaseHas('users', [
-            'id'   => $ownerUser->id,
+            'id' => $ownerUser->id,
             'role' => 'owner',
         ]);
         $this->assertDatabaseHas('owners', [
-            'id'      => $ownerProfile->id,
+            'id' => $ownerProfile->id,
             'user_id' => $ownerUser->id,
         ]);
     }
@@ -334,14 +334,14 @@ class AuditRegressionTest extends TestCase
         $ownerUser = User::factory()->owner()->create();
         $owner = Owner::factory()->create(['user_id' => $ownerUser->id]);
         $conversation = Conversation::factory()->create([
-            'owner_id'  => $owner->id,
+            'owner_id' => $owner->id,
             'doctor_id' => $doctor->id,
-            'status'    => 'open',
+            'status' => 'open',
         ]);
         $message = Message::factory()->create([
             'conversation_id' => $conversation->id,
-            'sender_type'     => 'staff',
-            'sender_id'       => $doctor->id,
+            'sender_type' => 'staff',
+            'sender_id' => $doctor->id,
             'attachment_path' => 'chat-attachments/sample.png',
         ]);
         $message->load(['conversation', 'sender']);
@@ -363,9 +363,9 @@ class AuditRegressionTest extends TestCase
         $doctor = User::factory()->doctor()->create();
         $owner = Owner::factory()->create();
         $conversation = Conversation::factory()->create([
-            'owner_id'  => $owner->id,
+            'owner_id' => $owner->id,
             'doctor_id' => $doctor->id,
-            'status'    => 'open',
+            'status' => 'open',
         ]);
 
         foreach (['created', 'messages_read', 'status_changed', 'deleted'] as $action) {
@@ -385,5 +385,62 @@ class AuditRegressionTest extends TestCase
             (new ConversationUpdated($conversation, 'doctor_assigned', null))->broadcastOn(),
         );
         $this->assertContains('private-clinic.conversations.unassigned', $assignChannels);
+    }
+
+    public function test_api_and_attachment_responses_include_security_headers(): void
+    {
+        Storage::fake('local');
+
+        $doctor = User::factory()->doctor()->create();
+        $owner = Owner::factory()->create();
+        $conversation = Conversation::factory()->create([
+            'owner_id' => $owner->id,
+            'doctor_id' => $doctor->id,
+            'status' => 'open',
+        ]);
+        $path = 'chat-attachments/security-header-check.png';
+        Storage::disk('local')->put($path, 'fake-image-bytes');
+
+        $message = Message::factory()->create([
+            'conversation_id' => $conversation->id,
+            'sender_type' => 'staff',
+            'sender_id' => $doctor->id,
+            'attachment_path' => $path,
+        ]);
+
+        $this->authAs($doctor)
+            ->getJson('/api/v1/auth/me')
+            ->assertStatus(200)
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('X-Frame-Options', 'DENY')
+            ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+
+        $this->authAs($doctor)
+            ->get("/api/v1/conversations/{$conversation->id}/messages/{$message->id}/attachment")
+            ->assertStatus(200)
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+    }
+
+    public function test_pet_owner_cannot_be_reassigned_when_pet_has_medical_records(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $ownerA = Owner::factory()->create();
+        $ownerB = Owner::factory()->create();
+        $pet = Pet::factory()->create(['owner_id' => $ownerA->id]);
+        MedicalRecord::factory()->create(['pet_id' => $pet->id]);
+
+        $this->authAs($admin)
+            ->putJson("/api/v1/pets/{$pet->id}", [
+                'owner_id' => $ownerB->id,
+                'name' => $pet->name,
+                'species' => $pet->species,
+            ])
+            ->assertStatus(409);
+
+        $this->assertDatabaseHas('pets', [
+            'id' => $pet->id,
+            'owner_id' => $ownerA->id,
+        ]);
     }
 }

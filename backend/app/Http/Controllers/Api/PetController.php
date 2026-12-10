@@ -51,7 +51,7 @@ class PetController extends Controller
 
         return response()->json([
             'message' => 'Data hewan berhasil ditambahkan.',
-            'data'    => new PetResource($pet),
+            'data' => new PetResource($pet),
         ], 201);
     }
 
@@ -68,21 +68,31 @@ class PetController extends Controller
     {
         $data = $request->validated();
 
-        if (
-            isset($data['owner_id'])
-            && (int) $data['owner_id'] !== (int) $pet->owner_id
-            && $pet->bookings()->whereIn('status', ['pending', 'confirmed', 'in_progress'])->exists()
-        ) {
+        $updatedPet = DB::transaction(function () use ($pet, $data): ?Pet {
+            $lockedPet = Pet::whereKey($pet->id)->lockForUpdate()->firstOrFail();
+
+            if (
+                isset($data['owner_id'])
+                && (int) $data['owner_id'] !== (int) $lockedPet->owner_id
+                && ($lockedPet->bookings()->exists() || $lockedPet->medicalRecords()->exists())
+            ) {
+                return null;
+            }
+
+            $lockedPet->update($data);
+
+            return $lockedPet->fresh()->load('owner');
+        });
+
+        if ($updatedPet === null) {
             return response()->json([
-                'message' => 'Pemilik hewan tidak dapat diubah karena hewan masih memiliki booking aktif.',
+                'message' => 'Pemilik hewan tidak dapat diubah karena hewan sudah memiliki riwayat booking atau rekam medis.',
             ], 409);
         }
 
-        $pet->update($data);
-
         return response()->json([
             'message' => 'Data hewan berhasil diperbarui.',
-            'data'    => new PetResource($pet->fresh()->load('owner')),
+            'data' => new PetResource($updatedPet),
         ]);
     }
 

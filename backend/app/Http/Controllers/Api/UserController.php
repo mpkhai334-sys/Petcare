@@ -69,7 +69,7 @@ class UserController extends Controller
 
         return response()->json([
             'message' => 'Data staf berhasil ditambahkan.',
-            'data'    => new UserResource($user),
+            'data' => new UserResource($user),
         ], 201);
     }
 
@@ -102,39 +102,51 @@ class UserController extends Controller
             }
         }
 
-        if (
-            isset($data['role'])
-            && $user->role === 'doctor'
-            && $data['role'] !== 'doctor'
-            && $user->bookings()->whereIn('status', ['pending', 'confirmed', 'in_progress'])->exists()
-        ) {
-            return response()->json([
-                'message' => 'Peran dokter tidak dapat diubah karena masih memiliki booking aktif.',
-            ], 409);
-        }
-
         $passwordChanged = ! empty($data['password']);
         if (! $passwordChanged) {
             unset($data['password']);
         }
 
-        $user->update($data);
+        $currentActor = $request->user();
 
-        if (! $user->is_active) {
-            $user->tokens()->delete();
-        } elseif ($passwordChanged) {
-            $currentTokenId = $user->id === $request->user()->id
-                ? $request->user()->currentAccessToken()?->id
-                : null;
+        $updatedUser = DB::transaction(function () use ($user, $data, $passwordChanged, $currentActor): ?User {
+            $lockedUser = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
 
-            $user->tokens()
-                ->when($currentTokenId, fn ($q) => $q->where('id', '!=', $currentTokenId))
-                ->delete();
+            if (
+                isset($data['role'])
+                && $lockedUser->role === 'doctor'
+                && $data['role'] !== 'doctor'
+                && $lockedUser->bookings()->whereIn('status', ['pending', 'confirmed', 'in_progress'])->exists()
+            ) {
+                return null;
+            }
+
+            $lockedUser->update($data);
+
+            if (! $lockedUser->is_active) {
+                $lockedUser->tokens()->delete();
+            } elseif ($passwordChanged) {
+                $currentTokenId = $lockedUser->id === $currentActor->id
+                    ? $currentActor->currentAccessToken()?->id
+                    : null;
+
+                $lockedUser->tokens()
+                    ->when($currentTokenId, fn ($q) => $q->where('id', '!=', $currentTokenId))
+                    ->delete();
+            }
+
+            return $lockedUser->fresh();
+        });
+
+        if ($updatedUser === null) {
+            return response()->json([
+                'message' => 'Peran dokter tidak dapat diubah karena masih memiliki booking aktif.',
+            ], 409);
         }
 
         return response()->json([
             'message' => 'Data staf berhasil diperbarui.',
-            'data'    => new UserResource($user->fresh()),
+            'data' => new UserResource($updatedUser),
         ]);
     }
 

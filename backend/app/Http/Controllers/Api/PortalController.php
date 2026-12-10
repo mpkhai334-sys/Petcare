@@ -38,8 +38,7 @@ class PortalController extends Controller
 {
     public function __construct(
         private readonly BookingService $bookingService,
-    ) {
-    }
+    ) {}
 
     private function resolveOwner(Request $request): Owner
     {
@@ -63,15 +62,15 @@ class PortalController extends Controller
     {
         $owner = $this->resolveOwner($request);
         $validated = $request->validate([
-            'name'    => ['required', 'string', 'max:255'],
-            'phone'   => ['required', 'string', 'max:30'],
+            'name' => ['required', 'string', 'max:255'],
+            'phone' => ['required', 'string', 'max:30'],
             'address' => ['nullable', 'string', 'max:1000'],
         ]);
 
         DB::transaction(function () use ($request, $owner, $validated): void {
             $owner->update([
-                'name'    => trim($validated['name']),
-                'phone'   => trim($validated['phone']),
+                'name' => trim($validated['name']),
+                'phone' => trim($validated['phone']),
                 'address' => isset($validated['address']) && trim((string) $validated['address']) !== ''
                     ? trim((string) $validated['address'])
                     : null,
@@ -82,7 +81,7 @@ class PortalController extends Controller
 
         return response()->json([
             'message' => 'Profil berhasil diperbarui.',
-            'data'    => new OwnerResource($owner->fresh()),
+            'data' => new OwnerResource($owner->fresh()),
         ]);
     }
 
@@ -123,20 +122,20 @@ class PortalController extends Controller
     {
         $owner = $this->resolveOwner($request);
         $validated = $request->validate([
-            'name'       => ['required', 'string', 'max:255'],
-            'species'    => ['required', Rule::in(['dog', 'cat', 'other'])],
-            'breed'      => ['nullable', 'string', 'max:255'],
-            'gender'     => ['required', Rule::in(['male', 'female'])],
+            'name' => ['required', 'string', 'max:255'],
+            'species' => ['required', Rule::in(['dog', 'cat', 'other'])],
+            'breed' => ['nullable', 'string', 'max:255'],
+            'gender' => ['required', Rule::in(['male', 'female'])],
             'birth_date' => ['nullable', 'date', 'before_or_equal:today'],
-            'weight'     => ['nullable', 'numeric', 'min:0.01', 'max:9999.99'],
-            'notes'      => ['nullable', 'string', 'max:1000'],
+            'weight' => ['nullable', 'numeric', 'min:0.01', 'max:9999.99'],
+            'notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
         $pet = $owner->pets()->create($validated)->refresh();
 
         return response()->json([
             'message' => 'Hewan peliharaan berhasil ditambahkan.',
-            'data'    => new PetResource($pet),
+            'data' => new PetResource($pet),
         ], 201);
     }
 
@@ -148,20 +147,20 @@ class PortalController extends Controller
         }
 
         $validated = $request->validate([
-            'name'       => ['sometimes', 'required', 'string', 'max:255'],
-            'species'    => ['sometimes', 'required', Rule::in(['dog', 'cat', 'other'])],
-            'breed'      => ['sometimes', 'nullable', 'string', 'max:255'],
-            'gender'     => ['sometimes', 'required', Rule::in(['male', 'female'])],
+            'name' => ['sometimes', 'required', 'string', 'max:255'],
+            'species' => ['sometimes', 'required', Rule::in(['dog', 'cat', 'other'])],
+            'breed' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'gender' => ['sometimes', 'required', Rule::in(['male', 'female'])],
             'birth_date' => ['sometimes', 'nullable', 'date', 'before_or_equal:today'],
-            'weight'     => ['sometimes', 'nullable', 'numeric', 'min:0.01', 'max:9999.99'],
-            'notes'      => ['sometimes', 'nullable', 'string', 'max:1000'],
+            'weight' => ['sometimes', 'nullable', 'numeric', 'min:0.01', 'max:9999.99'],
+            'notes' => ['sometimes', 'nullable', 'string', 'max:1000'],
         ]);
 
         $pet->update($validated);
 
         return response()->json([
             'message' => 'Data hewan berhasil diperbarui.',
-            'data'    => new PetResource($pet->fresh()),
+            'data' => new PetResource($pet->fresh()),
         ]);
     }
 
@@ -233,7 +232,7 @@ class PortalController extends Controller
 
         return response()->json([
             'message' => 'Janji temu berhasil dibuat.',
-            'data'    => new BookingResource($booking),
+            'data' => new BookingResource($booking),
         ], 201);
     }
 
@@ -304,7 +303,10 @@ class PortalController extends Controller
             return response()->json(['message' => 'Lampiran rekam medis tidak ditemukan.'], 404);
         }
 
-        return Storage::disk('local')->response($attachments[$index]);
+        return Storage::disk('local')->response($attachments[$index], null, [
+            'X-Content-Type-Options' => 'nosniff',
+            'Content-Security-Policy' => "default-src 'none'; sandbox",
+        ]);
     }
 
     public function conversations(Request $request): AnonymousResourceCollection
@@ -326,7 +328,7 @@ class PortalController extends Controller
     {
         $owner = $this->resolveOwner($request);
         $validated = $request->validate([
-            'subject'         => ['nullable', 'string', 'max:255'],
+            'subject' => ['nullable', 'string', 'max:255'],
             'initial_message' => ['required', 'string', 'max:5000'],
         ]);
 
@@ -335,21 +337,21 @@ class PortalController extends Controller
         $result = DB::transaction(function () use ($owner, $validated, $initialBody): array {
             $now = now();
             $conversation = Conversation::create([
-                'owner_id'        => $owner->id,
-                'doctor_id'       => null,
-                'subject'         => isset($validated['subject']) && trim((string) $validated['subject']) !== ''
+                'owner_id' => $owner->id,
+                'doctor_id' => null,
+                'subject' => isset($validated['subject']) && trim((string) $validated['subject']) !== ''
                     ? trim((string) $validated['subject'])
                     : null,
-                'status'          => 'open',
+                'status' => 'open',
                 'last_message_at' => $now,
             ]);
 
             $message = $conversation->messages()->create([
-                'sender_type'     => 'owner',
-                'sender_id'       => null,
-                'body'            => $initialBody,
+                'sender_type' => 'owner',
+                'sender_id' => null,
+                'body' => $initialBody,
                 'attachment_path' => null,
-                'read_at'         => null,
+                'read_at' => null,
             ]);
 
             return ['conversation' => $conversation->refresh(), 'message' => $message];
@@ -363,7 +365,7 @@ class PortalController extends Controller
 
         return response()->json([
             'message' => 'Percakapan konsultasi berhasil dimulai.',
-            'data'    => new ConversationResource($result['conversation']),
+            'data' => new ConversationResource($result['conversation']),
         ], 201);
     }
 
@@ -419,15 +421,15 @@ class PortalController extends Controller
                 }
 
                 if ($attachment !== null) {
-                    $storedPath = Storage::disk('local')->putFile('chat-attachments/' . $locked->id, $attachment);
+                    $storedPath = Storage::disk('local')->putFile('chat-attachments/'.$locked->id, $attachment);
                 }
 
                 $createdMessage = $locked->messages()->create([
-                    'sender_type'     => 'owner',
-                    'sender_id'       => null,
-                    'body'            => $body,
+                    'sender_type' => 'owner',
+                    'sender_id' => null,
+                    'body' => $body,
                     'attachment_path' => is_string($storedPath) && $storedPath !== '' ? $storedPath : null,
-                    'read_at'         => null,
+                    'read_at' => null,
                 ]);
 
                 $locked->update([
@@ -449,7 +451,7 @@ class PortalController extends Controller
 
         return response()->json([
             'message' => 'Pesan berhasil dikirim.',
-            'data'    => new MessageResource($message),
+            'data' => new MessageResource($message),
         ], 201);
     }
 
@@ -472,6 +474,9 @@ class PortalController extends Controller
             return response()->json(['message' => 'File lampiran tidak ditemukan.'], 404);
         }
 
-        return Storage::disk('local')->response($path);
+        return Storage::disk('local')->response($path, null, [
+            'X-Content-Type-Options' => 'nosniff',
+            'Content-Security-Policy' => "default-src 'none'; sandbox",
+        ]);
     }
 }

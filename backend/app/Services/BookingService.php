@@ -8,6 +8,7 @@ use App\Models\Service;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -18,11 +19,11 @@ class BookingService
      * State transition matrix for booking lifecycle.
      */
     public const ALLOWED_TRANSITIONS = [
-        'pending'     => ['confirmed', 'cancelled'],
-        'confirmed'   => ['in_progress', 'cancelled'],
+        'pending' => ['confirmed', 'cancelled'],
+        'confirmed' => ['in_progress', 'cancelled'],
         'in_progress' => ['done'],
-        'done'        => [],
-        'cancelled'   => [],
+        'done' => [],
+        'cancelled' => [],
     ];
 
     /**
@@ -43,7 +44,7 @@ class BookingService
             ->when($excludeBookingId, fn ($q) => $q->where('id', '!=', $excludeBookingId))
             ->where(function ($query) use ($startTime, $endTime) {
                 $query->where('start_time', '<', $endTime)
-                      ->where('end_time', '>', $startTime);
+                    ->where('end_time', '>', $startTime);
             })
             ->exists();
     }
@@ -66,7 +67,7 @@ class BookingService
             ->when($excludeBookingId, fn ($q) => $q->where('id', '!=', $excludeBookingId))
             ->where(function ($query) use ($startTime, $endTime) {
                 $query->where('start_time', '<', $endTime)
-                      ->where('end_time', '>', $startTime);
+                    ->where('end_time', '>', $startTime);
             })
             ->exists();
     }
@@ -87,9 +88,9 @@ class BookingService
     public function generateBookingCode(string $date, int $offset = 0): string
     {
         $dateKey = Carbon::parse($date)->format('Ymd');
-        $prefix = 'BK-' . $dateKey . '-';
+        $prefix = 'BK-'.$dateKey.'-';
 
-        $lastBooking = Booking::where('code', 'like', $prefix . '%')
+        $lastBooking = Booking::where('code', 'like', $prefix.'%')
             ->orderByDesc('id')
             ->lockForUpdate()
             ->first();
@@ -171,22 +172,26 @@ class BookingService
                     $code = $this->generateBookingCode($normalizedDate, $attempt);
 
                     return Booking::create([
-                        'code'         => $code,
-                        'pet_id'       => $pet->id,
-                        'owner_id'     => $pet->owner_id,
-                        'service_id'   => $service->id,
-                        'doctor_id'    => $doctor->id,
+                        'code' => $code,
+                        'pet_id' => $pet->id,
+                        'owner_id' => $pet->owner_id,
+                        'service_id' => $service->id,
+                        'doctor_id' => $doctor->id,
                         'booking_date' => $normalizedDate,
-                        'start_time'   => $formattedStartTime,
-                        'end_time'     => $endTime,
-                        'price'        => $service->price,
-                        'status'       => 'pending',
-                        'complaint'    => $data['complaint'] ?? null,
-                        'notes'        => $data['notes'] ?? null,
-                        'created_by'   => $user->id,
+                        'start_time' => $formattedStartTime,
+                        'end_time' => $endTime,
+                        'price' => $service->price,
+                        'status' => 'pending',
+                        'complaint' => $data['complaint'] ?? null,
+                        'notes' => $data['notes'] ?? null,
+                        'created_by' => $user->id,
                     ]);
                 });
-            } catch (UniqueConstraintViolationException $e) {
+            } catch (UniqueConstraintViolationException|QueryException $e) {
+                if ($e instanceof QueryException && ! $this->isDeadlockException($e)) {
+                    throw $e;
+                }
+
                 if ($attempt === $maxAttempts - 1) {
                     throw $e;
                 }
@@ -242,6 +247,14 @@ class BookingService
             }
 
             return $lockedBooking->fresh();
-        });
+        }, 3);
+    }
+
+    private function isDeadlockException(QueryException $e): bool
+    {
+        $sqlState = (string) ($e->errorInfo[0] ?? $e->getCode());
+        $driverCode = (int) ($e->errorInfo[1] ?? 0);
+
+        return $sqlState === '40001' || in_array($driverCode, [1213, 1205], true);
     }
 }

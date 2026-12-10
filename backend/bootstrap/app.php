@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\RoleMiddleware;
+use App\Http\Middleware\SecurityHeadersMiddleware;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -17,7 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withBroadcasting(
         channels: __DIR__.'/../routes/channels.php',
         attributes: [
-            'prefix'     => 'api/v1',
+            'prefix' => 'api/v1',
             'middleware' => ['api', 'auth:sanctum', 'active'],
         ],
     )
@@ -27,6 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'active' => EnsureUserIsActive::class,
         ]);
 
+        $middleware->appendToGroup('api', SecurityHeadersMiddleware::class);
         $middleware->throttleApi();
         $middleware->redirectGuestsTo(fn (Request $request) => null);
     })

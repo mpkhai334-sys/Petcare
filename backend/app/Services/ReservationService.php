@@ -18,9 +18,9 @@ class ReservationService
     private const ACTIVE_STATUSES = ['reserved', 'in_use'];
 
     private const ALLOWED_TRANSITIONS = [
-        'reserved'  => ['in_use', 'cancelled'],
-        'in_use'    => ['finished', 'cancelled'],
-        'finished'  => [],
+        'reserved' => ['in_use', 'cancelled'],
+        'in_use' => ['finished', 'cancelled'],
+        'finished' => [],
         'cancelled' => [],
     ];
 
@@ -93,16 +93,16 @@ class ReservationService
             }
 
             $reservation = Reservation::create([
-                'room_id'    => $room->id,
+                'room_id' => $room->id,
                 'booking_id' => $bookingId,
-                'start_at'   => $startAt,
-                'end_at'     => $endAt,
-                'status'     => 'reserved',
-                'notes'      => $data['notes'] ?? null,
+                'start_at' => $startAt,
+                'end_at' => $endAt,
+                'status' => 'reserved',
+                'notes' => $data['notes'] ?? null,
             ]);
 
             return $reservation->refresh();
-        });
+        }, 3);
     }
 
     public function update(Reservation $reservation, array $data, User $actor): Reservation
@@ -162,15 +162,15 @@ class ReservationService
             }
 
             $lockedReservation->update([
-                'room_id'    => $roomId,
+                'room_id' => $roomId,
                 'booking_id' => $bookingId,
-                'start_at'   => $startAt,
-                'end_at'     => $endAt,
-                'notes'      => array_key_exists('notes', $data) ? $data['notes'] : $lockedReservation->notes,
+                'start_at' => $startAt,
+                'end_at' => $endAt,
+                'notes' => array_key_exists('notes', $data) ? $data['notes'] : $lockedReservation->notes,
             ]);
 
             return $lockedReservation->fresh();
-        });
+        }, 3);
     }
 
     public function transitionStatus(Reservation $reservation, string $newStatus, User $actor): Reservation
@@ -193,7 +193,7 @@ class ReservationService
             $lockedReservation->update(['status' => $newStatus]);
 
             return $lockedReservation->fresh();
-        });
+        }, 3);
     }
 
     private function ensureActorCanManageReservation(Reservation $reservation, User $actor): void

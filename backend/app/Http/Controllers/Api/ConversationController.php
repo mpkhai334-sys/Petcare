@@ -24,8 +24,7 @@ class ConversationController extends Controller
 
     public function __construct(
         private readonly ChatService $chatService,
-    ) {
-    }
+    ) {}
 
     public function index(Request $request): AnonymousResourceCollection
     {
@@ -91,7 +90,7 @@ class ConversationController extends Controller
 
         return response()->json([
             'message' => 'Percakapan berhasil dibuat.',
-            'data'    => new ConversationResource($conversation),
+            'data' => new ConversationResource($conversation),
         ], 201);
     }
 
@@ -148,7 +147,10 @@ class ConversationController extends Controller
             return response()->json(['message' => 'File lampiran tidak ditemukan.'], 404);
         }
 
-        return Storage::disk('local')->response($path);
+        return Storage::disk('local')->response($path, null, [
+            'X-Content-Type-Options' => 'nosniff',
+            'Content-Security-Policy' => "default-src 'none'; sandbox",
+        ]);
     }
 
     public function sendMessage(StoreMessageRequest $request, Conversation $conversation): JsonResponse
@@ -162,7 +164,7 @@ class ConversationController extends Controller
 
         return response()->json([
             'message' => 'Pesan berhasil dikirim.',
-            'data'    => new MessageResource($message),
+            'data' => new MessageResource($message),
         ], 201);
     }
 
@@ -172,9 +174,9 @@ class ConversationController extends Controller
         $conversation->refresh()->load(self::SUMMARY_RELATIONS)->loadCount('unreadMessages');
 
         return response()->json([
-            'message'      => 'Pesan berhasil ditandai sudah dibaca.',
+            'message' => 'Pesan berhasil ditandai sudah dibaca.',
             'marked_count' => $markedCount,
-            'data'         => new ConversationResource($conversation),
+            'data' => new ConversationResource($conversation),
         ]);
     }
 
@@ -189,7 +191,7 @@ class ConversationController extends Controller
 
         return response()->json([
             'message' => 'Status percakapan berhasil diperbarui.',
-            'data'    => new ConversationResource($updated),
+            'data' => new ConversationResource($updated),
         ]);
     }
 
@@ -206,7 +208,7 @@ class ConversationController extends Controller
 
         return response()->json([
             'message' => 'Dokter penanggung jawab percakapan berhasil diperbarui.',
-            'data'    => new ConversationResource($updated),
+            'data' => new ConversationResource($updated),
         ]);
     }
 

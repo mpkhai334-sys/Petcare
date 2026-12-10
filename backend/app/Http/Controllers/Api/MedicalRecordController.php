@@ -23,8 +23,7 @@ class MedicalRecordController extends Controller
 
     public function __construct(
         private readonly MedicalRecordService $medicalRecordService,
-    ) {
-    }
+    ) {}
 
     public function index(Request $request): AnonymousResourceCollection
     {
@@ -111,7 +110,7 @@ class MedicalRecordController extends Controller
 
         return response()->json([
             'message' => 'Rekam medis berhasil disimpan.',
-            'data'    => new MedicalRecordResource($record),
+            'data' => new MedicalRecordResource($record),
         ], 201);
     }
 
@@ -130,7 +129,7 @@ class MedicalRecordController extends Controller
 
         return response()->json([
             'message' => 'Rekam medis berhasil diperbarui.',
-            'data'    => new MedicalRecordResource($record),
+            'data' => new MedicalRecordResource($record),
         ]);
     }
 
@@ -150,7 +149,10 @@ class MedicalRecordController extends Controller
             return response()->json(['message' => 'File lampiran tidak ditemukan di penyimpanan.'], 404);
         }
 
-        return Storage::disk('local')->response($path);
+        return Storage::disk('local')->response($path, null, [
+            'X-Content-Type-Options' => 'nosniff',
+            'Content-Security-Policy' => "default-src 'none'; sandbox",
+        ]);
     }
 
     private function parseDateTimeParam(mixed $value, bool $endOfDayIfDateOnly): ?Carbon
