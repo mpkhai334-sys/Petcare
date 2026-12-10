@@ -26,8 +26,14 @@ class ConversationResource extends JsonResource
                 fn () => (int) $this->unread_messages_count,
             ),
             'owner' => new OwnerResource($this->whenLoaded('owner')),
-            'doctor' => $this->whenLoaded('doctor', function () {
-                return $this->doctor !== null ? new UserResource($this->doctor) : null;
+            'doctor' => $this->whenLoaded('doctor', function () use ($request) {
+                if ($this->doctor === null) {
+                    return null;
+                }
+
+                return $request->user()?->isOwner()
+                    ? new PublicStaffResource($this->doctor)
+                    : new UserResource($this->doctor);
             }),
             'latest_message' => $this->whenLoaded('latestMessage', function () {
                 return $this->latestMessage !== null ? new MessageResource($this->latestMessage) : null;

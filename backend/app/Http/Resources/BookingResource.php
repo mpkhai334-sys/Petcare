@@ -14,6 +14,8 @@ class BookingResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        $isOwner = (bool) $request->user()?->isOwner();
+
         return [
             'id' => $this->id,
             'code' => $this->code,
@@ -23,7 +25,7 @@ class BookingResource extends JsonResource
             'price' => $this->price !== null ? (float) $this->price : null,
             'status' => $this->status,
             'complaint' => $this->complaint,
-            'notes' => $this->notes,
+            'notes' => $this->when(! $isOwner, $this->notes),
             'pet' => $this->whenLoaded('pet', fn () => [
                 'id' => $this->pet->id,
                 'name' => $this->pet->name,
@@ -46,12 +48,19 @@ class BookingResource extends JsonResource
                 'price' => (float) $this->service->price,
                 'duration_minutes' => (int) $this->service->duration_minutes,
             ]),
-            'doctor' => $this->whenLoaded('doctor', fn () => [
-                'id' => $this->doctor->id,
-                'name' => $this->doctor->name,
-                'email' => $this->doctor->email,
-                'specialization' => $this->doctor->specialization,
-            ]),
+            'doctor' => $this->whenLoaded('doctor', fn () => $isOwner
+                ? [
+                    'id' => $this->doctor->id,
+                    'name' => $this->doctor->name,
+                    'specialization' => $this->doctor->specialization,
+                    'avatar' => PublicStaffResource::normalizeAvatar($this->doctor->avatar),
+                ]
+                : [
+                    'id' => $this->doctor->id,
+                    'name' => $this->doctor->name,
+                    'email' => $this->doctor->email,
+                    'specialization' => $this->doctor->specialization,
+                ]),
             'created_by' => $this->whenLoaded('createdBy', fn () => [
                 'id' => $this->createdBy->id,
                 'name' => $this->createdBy->name,

@@ -41,7 +41,15 @@ class MedicalRecordResource extends JsonResource
             'follow_up_date' => $this->follow_up_date?->format('Y-m-d'),
             'attachments' => $attachments,
             'pet' => new PetResource($this->whenLoaded('pet')),
-            'doctor' => new UserResource($this->whenLoaded('doctor')),
+            'doctor' => $this->whenLoaded('doctor', function () use ($request) {
+                if ($this->doctor === null) {
+                    return null;
+                }
+
+                return $request->user()?->isOwner()
+                    ? new PublicStaffResource($this->doctor)
+                    : new UserResource($this->doctor);
+            }),
             'booking' => $this->whenLoaded('booking', function () {
                 if ($this->booking === null) {
                     return null;

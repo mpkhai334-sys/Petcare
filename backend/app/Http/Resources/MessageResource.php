@@ -39,8 +39,14 @@ class MessageResource extends JsonResource
             'conversation_id' => $this->conversation_id,
             'sender_type' => $this->sender_type,
             'sender_id' => $this->sender_id,
-            'sender' => $this->whenLoaded('sender', function () {
-                return $this->sender !== null ? new UserResource($this->sender) : null;
+            'sender' => $this->whenLoaded('sender', function () use ($request) {
+                if ($this->sender_type !== 'staff' || $this->sender === null) {
+                    return null;
+                }
+
+                return $request->user()?->isOwner()
+                    ? new PublicStaffResource($this->sender)
+                    : new UserResource($this->sender);
             }),
             'body' => $this->body,
             'attachment_url' => self::resolveAttachmentUrl(

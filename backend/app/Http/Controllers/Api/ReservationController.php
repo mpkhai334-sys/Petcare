@@ -11,6 +11,7 @@ use App\Http\Resources\ReservationResource;
 use App\Http\Resources\RoomResource;
 use App\Models\Reservation;
 use App\Models\Room;
+use App\Models\User;
 use App\Services\ReservationService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -37,7 +38,12 @@ class ReservationController extends Controller
     public function index(Request $request): AnonymousResourceCollection
     {
         $perPage = min(max((int) $request->integer('per_page', 15), 1), 100);
+        $user = $request->user();
         $query = Reservation::query()->with(self::RELATIONS);
+
+        if ($user->isDoctor()) {
+            $query->whereHas('booking', fn ($b) => $b->where('doctor_id', $user->id));
+        }
 
         if ($request->filled('room_id') && is_numeric($request->query('room_id'))) {
             $query->where('room_id', $request->integer('room_id'));
@@ -118,9 +124,12 @@ class ReservationController extends Controller
                 ->orderBy('name')
                 ->get();
 
+            $user = $request->user();
             $timeline = $rooms->map(fn (Room $room) => [
                 'room' => new RoomResource($room),
-                'slots' => ReservationResource::collection($room->reservations),
+                'slots' => $room->reservations->map(
+                    fn (Reservation $slot) => $this->formatAvailabilitySlot($slot, $user, $request),
+                )->values(),
             ])->values();
 
             return response()->json([
@@ -147,12 +156,15 @@ class ReservationController extends Controller
         $conflicts = $this->reservationService->findConflicts($room->id, $startAt, $endAt, $excludeId);
         $conflicts->load(['booking.pet', 'booking.doctor', 'booking.service']);
         $available = $conflicts->isEmpty();
+        $user = $request->user();
 
         return response()->json([
             'available' => $available,
             'reason' => $available ? null : 'Ruangan sudah direservasi pada rentang waktu tersebut.',
             'room' => new RoomResource($room),
-            'conflicts' => ReservationResource::collection($conflicts),
+            'conflicts' => $conflicts->map(
+                fn (Reservation $slot) => $this->formatAvailabilitySlot($slot, $user, $request),
+            )->values(),
         ]);
     }
 
@@ -167,9 +179,18 @@ class ReservationController extends Controller
         ], 201);
     }
 
-    public function show(Reservation $reservation): JsonResponse
+    public function show(Request $request, Reservation $reservation): JsonResponse
     {
         $reservation->load(self::RELATIONS);
+
+        if (
+            $request->user()->isDoctor()
+            && ($reservation->booking === null || (int) $reservation->booking->doctor_id !== (int) $request->user()->id)
+        ) {
+            return response()->json([
+                'message' => 'Dokter hanya dapat melihat detail reservasi ruangan untuk booking miliknya sendiri.',
+            ], 403);
+        }
 
         return response()->json([
             'data' => new ReservationResource($reservation),
@@ -225,6 +246,28 @@ class ReservationController extends Controller
         return response()->json([
             'message' => 'Reservasi ruangan berhasil dihapus.',
         ]);
+    }
+
+    private function formatAvailabilitySlot(Reservation $slot, User $user, Request $request): array
+    {
+        if (
+            $user->isDoctor()
+            && ($slot->booking === null || (int) $slot->booking->doctor_id !== (int) $user->id)
+        ) {
+            return [
+                'id' => $slot->id,
+                'room_id' => $slot->room_id,
+                'booking_id' => null,
+                'start_at' => $slot->start_at?->toISOString(),
+                'end_at' => $slot->end_at?->toISOString(),
+                'status' => $slot->status,
+                'notes' => null,
+                'booking' => null,
+                'is_own_booking' => false,
+            ];
+        }
+
+        return (new ReservationResource($slot))->resolve($request);
     }
 
     private function parseDateParam(mixed $value): ?Carbon

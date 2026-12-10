@@ -152,6 +152,8 @@ class MedicalRecordController extends Controller
         return Storage::disk('local')->response($path, null, [
             'X-Content-Type-Options' => 'nosniff',
             'Content-Security-Policy' => "default-src 'none'; sandbox",
+            'Cache-Control' => 'private, no-store, no-cache, must-revalidate, max-age=0',
+            'Pragma' => 'no-cache',
         ]);
     }
 
@@ -162,7 +164,8 @@ class MedicalRecordController extends Controller
         }
 
         try {
-            $parsed = Carbon::parse($trimmed);
+            $appTimezone = (string) config('app.timezone', 'Asia/Jakarta');
+            $parsed = Carbon::parse($trimmed)->timezone($appTimezone);
 
             if ($endOfDayIfDateOnly && preg_match('/^\d{4}-\d{2}-\d{2}$/', $trimmed) === 1) {
                 return $parsed->endOfDay();
