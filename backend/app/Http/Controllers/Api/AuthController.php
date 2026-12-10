@@ -74,6 +74,7 @@ class AuthController extends Controller
 
         if (! $user->is_active) {
             return response()->json([
+                'code' => 'ACCOUNT_DEACTIVATED',
                 'message' => 'Akun Anda dinonaktifkan. Silakan hubungi administrator.',
             ], 403);
         }

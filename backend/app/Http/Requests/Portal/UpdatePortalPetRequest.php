@@ -1,0 +1,31 @@
+<?php
+
+namespace App\Http\Requests\Portal;
+
+use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class UpdatePortalPetRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    /**
+     * @return array<string, ValidationRule|array<mixed>|string>
+     */
+    public function rules(): array
+    {
+        return [
+            'name' => ['sometimes', 'required', 'string', 'max:255'],
+            'species' => ['sometimes', 'required', Rule::in(['dog', 'cat', 'other'])],
+            'breed' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'gender' => ['sometimes', 'required', Rule::in(['male', 'female'])],
+            'birth_date' => ['sometimes', 'nullable', 'date', 'before_or_equal:today'],
+            'weight' => ['sometimes', 'nullable', 'numeric', 'min:0.01', 'max:9999.99'],
+            'notes' => ['sometimes', 'nullable', 'string', 'max:1000'],
+        ];
+    }
+}

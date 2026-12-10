@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Events\ConversationUpdated;
-use App\Events\MessageSent;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Booking\StoreBookingRequest;
 use App\Http\Requests\Chat\StoreMessageRequest;
+use App\Http\Requests\Portal\StorePortalConversationRequest;
+use App\Http\Requests\Portal\StorePortalPetRequest;
+use App\Http\Requests\Portal\UpdatePortalPetRequest;
+use App\Http\Requests\Portal\UpdatePortalProfileRequest;
 use App\Http\Resources\BookingResource;
 use App\Http\Resources\ConversationResource;
 use App\Http\Resources\MedicalRecordResource;
@@ -14,7 +16,6 @@ use App\Http\Resources\MessageResource;
 use App\Http\Resources\OwnerResource;
 use App\Http\Resources\PetResource;
 use App\Http\Resources\ServiceResource;
-use App\Http\Resources\UserResource;
 use App\Models\Booking;
 use App\Models\Conversation;
 use App\Models\MedicalRecord;
@@ -24,20 +25,19 @@ use App\Models\Pet;
 use App\Models\Service;
 use App\Models\User;
 use App\Services\BookingService;
+use App\Services\ChatService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
-use Throwable;
 
 class PortalController extends Controller
 {
     public function __construct(
         private readonly BookingService $bookingService,
+        private readonly ChatService $chatService,
     ) {}
 
     private function resolveOwner(Request $request): Owner
@@ -51,21 +51,17 @@ class PortalController extends Controller
     public function profile(Request $request): JsonResponse
     {
         $owner = $this->resolveOwner($request);
-        $owner->loadCount(['pets', 'bookings', 'conversations']);
+        $owner->loadCount(['pets']);
 
         return response()->json([
             'data' => new OwnerResource($owner),
         ]);
     }
 
-    public function updateProfile(Request $request): JsonResponse
+    public function updateProfile(UpdatePortalProfileRequest $request): JsonResponse
     {
         $owner = $this->resolveOwner($request);
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'phone' => ['required', 'string', 'max:30'],
-            'address' => ['nullable', 'string', 'max:1000'],
-        ]);
+        $validated = $request->validated();
 
         DB::transaction(function () use ($request, $owner, $validated): void {
             $owner->update([
@@ -95,15 +91,22 @@ class PortalController extends Controller
         return ServiceResource::collection($services);
     }
 
-    public function catalogDoctors(): AnonymousResourceCollection
+    public function catalogDoctors(): JsonResponse
     {
         $doctors = User::query()
             ->where('role', 'doctor')
             ->where('is_active', true)
             ->orderBy('name')
-            ->get();
+            ->get(['id', 'name', 'specialization', 'avatar']);
 
-        return UserResource::collection($doctors);
+        return response()->json([
+            'data' => $doctors->map(fn (User $doctor): array => [
+                'id' => $doctor->id,
+                'name' => $doctor->name,
+                'specialization' => $doctor->specialization,
+                'avatar' => $doctor->avatar,
+            ])->values(),
+        ]);
     }
 
     public function pets(Request $request): AnonymousResourceCollection
@@ -118,18 +121,10 @@ class PortalController extends Controller
         return PetResource::collection($pets);
     }
 
-    public function storePet(Request $request): JsonResponse
+    public function storePet(StorePortalPetRequest $request): JsonResponse
     {
         $owner = $this->resolveOwner($request);
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'species' => ['required', Rule::in(['dog', 'cat', 'other'])],
-            'breed' => ['nullable', 'string', 'max:255'],
-            'gender' => ['required', Rule::in(['male', 'female'])],
-            'birth_date' => ['nullable', 'date', 'before_or_equal:today'],
-            'weight' => ['nullable', 'numeric', 'min:0.01', 'max:9999.99'],
-            'notes' => ['nullable', 'string', 'max:1000'],
-        ]);
+        $validated = $request->validated();
 
         $pet = $owner->pets()->create($validated)->refresh();
 
@@ -139,22 +134,14 @@ class PortalController extends Controller
         ], 201);
     }
 
-    public function updatePet(Request $request, Pet $pet): JsonResponse
+    public function updatePet(UpdatePortalPetRequest $request, Pet $pet): JsonResponse
     {
         $owner = $this->resolveOwner($request);
         if ((int) $pet->owner_id !== (int) $owner->id) {
             return response()->json(['message' => 'Anda tidak memiliki akses ke data hewan ini.'], 403);
         }
 
-        $validated = $request->validate([
-            'name' => ['sometimes', 'required', 'string', 'max:255'],
-            'species' => ['sometimes', 'required', Rule::in(['dog', 'cat', 'other'])],
-            'breed' => ['sometimes', 'nullable', 'string', 'max:255'],
-            'gender' => ['sometimes', 'required', Rule::in(['male', 'female'])],
-            'birth_date' => ['sometimes', 'nullable', 'date', 'before_or_equal:today'],
-            'weight' => ['sometimes', 'nullable', 'numeric', 'min:0.01', 'max:9999.99'],
-            'notes' => ['sometimes', 'nullable', 'string', 'max:1000'],
-        ]);
+        $validated = $request->validated();
 
         $pet->update($validated);
 
@@ -324,48 +311,15 @@ class PortalController extends Controller
         return ConversationResource::collection($conversations);
     }
 
-    public function storeConversation(Request $request): JsonResponse
+    public function storeConversation(StorePortalConversationRequest $request): JsonResponse
     {
         $owner = $this->resolveOwner($request);
-        $validated = $request->validate([
-            'subject' => ['nullable', 'string', 'max:255'],
-            'initial_message' => ['required', 'string', 'max:5000'],
-        ]);
-
-        $initialBody = trim($validated['initial_message']);
-
-        $result = DB::transaction(function () use ($owner, $validated, $initialBody): array {
-            $now = now();
-            $conversation = Conversation::create([
-                'owner_id' => $owner->id,
-                'doctor_id' => null,
-                'subject' => isset($validated['subject']) && trim((string) $validated['subject']) !== ''
-                    ? trim((string) $validated['subject'])
-                    : null,
-                'status' => 'open',
-                'last_message_at' => $now,
-            ]);
-
-            $message = $conversation->messages()->create([
-                'sender_type' => 'owner',
-                'sender_id' => null,
-                'body' => $initialBody,
-                'attachment_path' => null,
-                'read_at' => null,
-            ]);
-
-            return ['conversation' => $conversation->refresh(), 'message' => $message];
-        });
-
-        ConversationUpdated::dispatch($result['conversation'], 'created');
-        $result['message']->load(['sender', 'conversation']);
-        MessageSent::dispatch($result['message']);
-
-        $result['conversation']->load(['owner', 'doctor', 'latestMessage.sender']);
+        $conversation = $this->chatService->createOwnerConversation($owner, $request->validated());
+        $conversation->load(['owner', 'doctor', 'latestMessage.sender']);
 
         return response()->json([
             'message' => 'Percakapan konsultasi berhasil dimulai.',
-            'data' => new ConversationResource($result['conversation']),
+            'data' => new ConversationResource($conversation),
         ], 201);
     }
 
@@ -399,55 +353,11 @@ class PortalController extends Controller
             return response()->json(['message' => 'Anda tidak memiliki akses ke percakapan ini.'], 403);
         }
 
-        $body = trim((string) ($request->validated('body') ?? ''));
-        $attachment = $request->file('attachment');
-
-        if ($body === '' && $attachment === null) {
-            throw ValidationException::withMessages([
-                'body' => ['Pesan atau lampiran wajib diisi.'],
-            ]);
-        }
-
-        $storedPath = null;
-
-        try {
-            $message = DB::transaction(function () use ($conversation, $body, $attachment, &$storedPath): Message {
-                $locked = Conversation::whereKey($conversation->id)->lockForUpdate()->firstOrFail();
-
-                if ($locked->status === 'closed') {
-                    throw ValidationException::withMessages([
-                        'conversation' => ['Percakapan sudah ditutup oleh klinik. Silakan buat percakapan baru jika perlu bantuan lagi.'],
-                    ]);
-                }
-
-                if ($attachment !== null) {
-                    $storedPath = Storage::disk('local')->putFile('chat-attachments/'.$locked->id, $attachment);
-                }
-
-                $createdMessage = $locked->messages()->create([
-                    'sender_type' => 'owner',
-                    'sender_id' => null,
-                    'body' => $body,
-                    'attachment_path' => is_string($storedPath) && $storedPath !== '' ? $storedPath : null,
-                    'read_at' => null,
-                ]);
-
-                $locked->update([
-                    'last_message_at' => $createdMessage->created_at ?? now(),
-                ]);
-
-                return $createdMessage;
-            });
-        } catch (Throwable $exception) {
-            if (is_string($storedPath) && $storedPath !== '') {
-                Storage::disk('local')->delete($storedPath);
-            }
-
-            throw $exception;
-        }
-
-        $message->load(['sender', 'conversation']);
-        MessageSent::dispatch($message);
+        $message = $this->chatService->sendOwnerMessage(
+            $conversation,
+            $request->validated(),
+            $request->file('attachment'),
+        );
 
         return response()->json([
             'message' => 'Pesan berhasil dikirim.',

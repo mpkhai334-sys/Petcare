@@ -6,6 +6,7 @@ use App\Events\ConversationUpdated;
 use App\Events\MessageSent;
 use App\Models\Conversation;
 use App\Models\Message;
+use App\Models\Owner;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
@@ -111,6 +112,102 @@ class ChatService
         }
 
         return $result['conversation'];
+    }
+
+    public function createOwnerConversation(Owner $owner, array $data): Conversation
+    {
+        $initialBody = trim((string) ($data['initial_message'] ?? ''));
+
+        /** @var array{conversation: Conversation, message: Message} $result */
+        $result = DB::transaction(function () use ($owner, $data, $initialBody): array {
+            $now = now();
+
+            $conversation = Conversation::create([
+                'owner_id' => $owner->id,
+                'doctor_id' => null,
+                'subject' => isset($data['subject']) && trim((string) $data['subject']) !== ''
+                    ? trim((string) $data['subject'])
+                    : null,
+                'status' => 'open',
+                'last_message_at' => $now,
+            ]);
+
+            $message = $conversation->messages()->create([
+                'sender_type' => 'owner',
+                'sender_id' => null,
+                'body' => $initialBody,
+                'attachment_path' => null,
+                'read_at' => null,
+            ]);
+
+            return [
+                'conversation' => $conversation->refresh(),
+                'message' => $message,
+            ];
+        });
+
+        ConversationUpdated::dispatch($result['conversation'], 'created');
+        $result['message']->load(['sender', 'conversation']);
+        MessageSent::dispatch($result['message']);
+
+        return $result['conversation'];
+    }
+
+    public function sendOwnerMessage(
+        Conversation $conversation,
+        array $data,
+        ?UploadedFile $attachment = null,
+    ): Message {
+        $body = trim((string) ($data['body'] ?? ''));
+
+        if ($body === '' && $attachment === null) {
+            throw ValidationException::withMessages([
+                'body' => ['Pesan atau lampiran wajib diisi.'],
+            ]);
+        }
+
+        $storedPath = null;
+
+        try {
+            $message = DB::transaction(function () use ($conversation, $body, $attachment, &$storedPath): Message {
+                $locked = Conversation::whereKey($conversation->id)->lockForUpdate()->firstOrFail();
+
+                if ($locked->status === 'closed') {
+                    throw ValidationException::withMessages([
+                        'conversation' => ['Percakapan sudah ditutup oleh klinik. Silakan buat percakapan baru jika perlu bantuan lagi.'],
+                    ]);
+                }
+
+                if ($attachment !== null) {
+                    $storedPath = Storage::disk('local')->putFile('chat-attachments/'.$locked->id, $attachment);
+                }
+
+                $createdMessage = $locked->messages()->create([
+                    'sender_type' => 'owner',
+                    'sender_id' => null,
+                    'body' => $body,
+                    'attachment_path' => is_string($storedPath) && $storedPath !== '' ? $storedPath : null,
+                    'read_at' => null,
+                ]);
+
+                $locked->update([
+                    'last_message_at' => $createdMessage->created_at ?? now(),
+                ]);
+
+                return $createdMessage;
+            });
+        } catch (Throwable $exception) {
+            if (is_string($storedPath) && $storedPath !== '') {
+                Storage::disk('local')->delete($storedPath);
+            }
+
+            throw $exception;
+        }
+
+        $message->load(['sender', 'conversation']);
+        MessageSent::dispatch($message);
+
+        return $message;
     }
 
     public function sendMessage(

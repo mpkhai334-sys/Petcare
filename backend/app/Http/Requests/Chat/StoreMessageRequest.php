@@ -32,8 +32,6 @@ class StoreMessageRequest extends FormRequest
             'body.required_without' => 'Pesan atau lampiran wajib diisi.',
             'body.string' => 'Isi pesan harus berupa teks.',
             'body.max' => 'Isi pesan maksimal 5000 karakter.',
-            'sender_type.string' => 'Tipe pengirim harus berupa teks.',
-            'sender_type.in' => 'Tipe pengirim harus staff atau owner.',
             'attachment.file' => 'Lampiran harus berupa file yang valid.',
             'attachment.mimes' => 'Format file lampiran harus jpg, jpeg, png, atau pdf.',
             'attachment.max' => 'Ukuran file lampiran maksimal 5 MB.',

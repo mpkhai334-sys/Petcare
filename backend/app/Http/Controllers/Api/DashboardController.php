@@ -5,12 +5,11 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Dashboard\DashboardScheduleRequest;
 use App\Http\Requests\Dashboard\DashboardSummaryRequest;
+use App\Http\Requests\Dashboard\SpeciesDistributionRequest;
 use App\Http\Requests\Dashboard\TopTreatmentsRequest;
 use App\Http\Requests\Dashboard\VisitsTrendRequest;
 use App\Services\DashboardService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 class DashboardController extends Controller
 {
@@ -77,14 +76,9 @@ class DashboardController extends Controller
         return response()->json(['data' => $data]);
     }
 
-    public function speciesDistribution(Request $request): JsonResponse
+    public function speciesDistribution(SpeciesDistributionRequest $request): JsonResponse
     {
-        $validated = $request->validate([
-            'doctor_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where('role', 'doctor')],
-        ], [
-            'doctor_id.integer' => 'ID dokter tidak valid.',
-            'doctor_id.exists' => 'Data dokter tidak ditemukan.',
-        ]);
+        $validated = $request->validated();
 
         $data = $this->dashboardService->getSpeciesDistribution(
             $request->user(),
