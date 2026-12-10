@@ -20,7 +20,7 @@ class Pet extends Model
     {
         return [
             'birth_date' => 'date',
-            'weight'     => 'decimal:2',
+            'weight' => 'decimal:2',
         ];
     }
 

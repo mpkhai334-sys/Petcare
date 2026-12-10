@@ -20,11 +20,11 @@ class ReservationFactory extends Factory
     {
         return [
             'booking_id' => null,
-            'room_id'    => Room::factory(),
-            'start_at'   => now()->addHour(),
-            'end_at'     => now()->addHours(2),
-            'status'     => 'reserved',
-            'notes'      => null,
+            'room_id' => Room::factory(),
+            'start_at' => now()->addHour(),
+            'end_at' => now()->addHours(2),
+            'status' => 'reserved',
+            'notes' => null,
         ];
     }
 }

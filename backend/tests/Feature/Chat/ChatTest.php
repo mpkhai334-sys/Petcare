@@ -24,7 +24,7 @@ class ChatTest extends TestCase
         $this->app['auth']->forgetGuards();
         $token = $user->createToken('web')->plainTextToken;
 
-        return $this->withHeader('Authorization', 'Bearer ' . $token);
+        return $this->withHeader('Authorization', 'Bearer '.$token);
     }
 
     public function test_unauthenticated_and_inactive_users_cannot_access_chat_or_broadcast_auth(): void
@@ -32,7 +32,7 @@ class ChatTest extends TestCase
         $this->getJson('/api/v1/conversations')->assertStatus(401);
         $this->postJson('/api/v1/broadcasting/auth', [
             'channel_name' => 'private-conversations.1',
-            'socket_id'    => '1234.5678',
+            'socket_id' => '1234.5678',
         ])->assertStatus(401);
 
         $inactiveUser = User::factory()->doctor()->inactive()->create();
@@ -40,7 +40,7 @@ class ChatTest extends TestCase
         $this->authAs($inactiveUser)->getJson('/api/v1/conversations')->assertStatus(403);
         $this->authAs($inactiveUser)->postJson('/api/v1/broadcasting/auth', [
             'channel_name' => 'private-conversations.1',
-            'socket_id'    => '1234.5678',
+            'socket_id' => '1234.5678',
         ])->assertStatus(403);
     }
 
@@ -54,32 +54,32 @@ class ChatTest extends TestCase
         $ownerB = Owner::factory()->create(['name' => 'Citra Lestari']);
 
         $convDoctorA = Conversation::factory()->create([
-            'owner_id'        => $ownerA->id,
-            'doctor_id'       => $doctorA->id,
-            'subject'         => 'Konsultasi vaksin kucing',
-            'status'          => 'open',
+            'owner_id' => $ownerA->id,
+            'doctor_id' => $doctorA->id,
+            'subject' => 'Konsultasi vaksin kucing',
+            'status' => 'open',
             'last_message_at' => now()->subMinutes(10),
         ]);
         Message::factory()->create([
             'conversation_id' => $convDoctorA->id,
-            'sender_type'     => 'owner',
-            'body'            => 'Dokter, kapan jadwal vaksin berikutnya?',
-            'read_at'         => null,
+            'sender_type' => 'owner',
+            'body' => 'Dokter, kapan jadwal vaksin berikutnya?',
+            'read_at' => null,
         ]);
 
         $convUnassigned = Conversation::factory()->create([
-            'owner_id'        => $ownerB->id,
-            'doctor_id'       => null,
-            'subject'         => 'Tanya jam buka klinik',
-            'status'          => 'closed',
+            'owner_id' => $ownerB->id,
+            'doctor_id' => null,
+            'subject' => 'Tanya jam buka klinik',
+            'status' => 'closed',
             'last_message_at' => now()->subMinutes(5),
         ]);
 
         $convDoctorB = Conversation::factory()->create([
-            'owner_id'        => $ownerB->id,
-            'doctor_id'       => $doctorB->id,
-            'subject'         => 'Kontrol pasca operasi',
-            'status'          => 'open',
+            'owner_id' => $ownerB->id,
+            'doctor_id' => $doctorB->id,
+            'subject' => 'Kontrol pasca operasi',
+            'status' => 'open',
             'last_message_at' => now(),
         ]);
 
@@ -146,23 +146,23 @@ class ChatTest extends TestCase
 
         // Admin creates conversation with initial_message
         $response = $this->authAs($admin)->postJson('/api/v1/conversations', [
-            'owner_id'        => $owner->id,
-            'doctor_id'       => $doctorA->id,
-            'subject'         => 'Keluhan nafsu makan anjing',
+            'owner_id' => $owner->id,
+            'doctor_id' => $doctorA->id,
+            'subject' => 'Keluhan nafsu makan anjing',
             'initial_message' => 'Halo Bapak/Ibu, ada yang bisa kami bantu?',
         ]);
 
         $response->assertStatus(201)
             ->assertJson([
                 'data' => [
-                    'owner_id'       => $owner->id,
-                    'doctor_id'      => $doctorA->id,
-                    'status'         => 'open',
-                    'unread_count'   => 0,
+                    'owner_id' => $owner->id,
+                    'doctor_id' => $doctorA->id,
+                    'status' => 'open',
+                    'unread_count' => 0,
                     'latest_message' => [
                         'sender_type' => 'staff',
-                        'sender_id'   => $admin->id,
-                        'body'        => 'Halo Bapak/Ibu, ada yang bisa kami bantu?',
+                        'sender_id' => $admin->id,
+                        'body' => 'Halo Bapak/Ibu, ada yang bisa kami bantu?',
                     ],
                 ],
             ]);
@@ -175,23 +175,23 @@ class ChatTest extends TestCase
         // Doctor omits doctor_id -> defaults to self
         $this->authAs($doctorA)->postJson('/api/v1/conversations', [
             'owner_id' => $owner->id,
-            'subject'  => 'Konsultasi mandiri',
+            'subject' => 'Konsultasi mandiri',
         ])->assertStatus(201)->assertJson(['data' => ['doctor_id' => $doctorA->id]]);
 
         // Doctor cannot create conversation for another doctor -> 403
         $this->authAs($doctorA)->postJson('/api/v1/conversations', [
-            'owner_id'  => $owner->id,
+            'owner_id' => $owner->id,
             'doctor_id' => $doctorB->id,
         ])->assertStatus(403);
 
         // Admin cannot assign inactive doctor or admin user as doctor_id -> 422
         $this->authAs($admin)->postJson('/api/v1/conversations', [
-            'owner_id'  => $owner->id,
+            'owner_id' => $owner->id,
             'doctor_id' => $inactiveDoctor->id,
         ])->assertStatus(422)->assertJsonValidationErrors(['doctor_id']);
 
         $this->authAs($admin)->postJson('/api/v1/conversations', [
-            'owner_id'  => $owner->id,
+            'owner_id' => $owner->id,
             'doctor_id' => $admin->id,
         ])->assertStatus(422)->assertJsonValidationErrors(['doctor_id']);
     }
@@ -205,13 +205,13 @@ class ChatTest extends TestCase
         $doctorB = User::factory()->doctor()->create();
         $conversation = Conversation::factory()->create([
             'doctor_id' => $doctorA->id,
-            'status'    => 'open',
+            'status' => 'open',
         ]);
 
         $file = UploadedFile::fake()->image('hasil-lab.png');
 
         $response = $this->authAs($doctorA)->post("/api/v1/conversations/{$conversation->id}/messages", [
-            'body'       => 'Berikut hasil foto kondisi telinga pasien.',
+            'body' => 'Berikut hasil foto kondisi telinga pasien.',
             'attachment' => $file,
         ], ['Accept' => 'application/json']);
 
@@ -219,15 +219,15 @@ class ChatTest extends TestCase
             ->assertJson([
                 'data' => [
                     'conversation_id' => $conversation->id,
-                    'sender_type'     => 'staff',
-                    'sender_id'       => $doctorA->id,
-                    'body'            => 'Berikut hasil foto kondisi telinga pasien.',
+                    'sender_type' => 'staff',
+                    'sender_id' => $doctorA->id,
+                    'body' => 'Berikut hasil foto kondisi telinga pasien.',
                 ],
             ]);
 
         $storedMessage = Message::findOrFail($response->json('data.id'));
         $this->assertStringContainsString(
-            '/api/v1/conversations/' . $conversation->id . '/messages/' . $storedMessage->id . '/attachment',
+            '/api/v1/conversations/'.$conversation->id.'/messages/'.$storedMessage->id.'/attachment',
             (string) $response->json('data.attachment_url')
         );
         Storage::disk('local')->assertExists($storedMessage->attachment_path);
@@ -237,9 +237,9 @@ class ChatTest extends TestCase
 
             return $event->message->id === $storedMessage->id
                 && $event->broadcastAs() === 'message.sent'
-                && in_array('private-conversations.' . $conversation->id, $channelNames, true)
+                && in_array('private-conversations.'.$conversation->id, $channelNames, true)
                 && in_array('private-clinic.conversations', $channelNames, true)
-                && in_array('private-doctors.' . $doctorA->id . '.conversations', $channelNames, true);
+                && in_array('private-doctors.'.$doctorA->id.'.conversations', $channelNames, true);
         });
 
         // Empty body without attachment or whitespace-only body -> 422
@@ -293,16 +293,16 @@ class ChatTest extends TestCase
 
         Message::factory()->count(2)->create([
             'conversation_id' => $conversation->id,
-            'sender_type'     => 'owner',
-            'read_at'         => null,
+            'sender_type' => 'owner',
+            'read_at' => null,
         ]);
 
         $this->authAs($doctor)->patchJson("/api/v1/conversations/{$conversation->id}/read")
             ->assertStatus(200)
             ->assertJson([
                 'marked_count' => 2,
-                'data'         => [
-                    'id'           => $conversation->id,
+                'data' => [
+                    'id' => $conversation->id,
                     'unread_count' => 0,
                 ],
             ]);
@@ -327,7 +327,7 @@ class ChatTest extends TestCase
         $doctorB = User::factory()->doctor()->create();
         $conversation = Conversation::factory()->create([
             'doctor_id' => $doctorA->id,
-            'status'    => 'open',
+            'status' => 'open',
         ]);
 
         $this->authAs($doctorB)->patchJson("/api/v1/conversations/{$conversation->id}/status", [
@@ -360,11 +360,11 @@ class ChatTest extends TestCase
             'doctor_id' => $doctorA->id,
         ]);
 
-        $attachmentPath = UploadedFile::fake()->image('foto.jpg')->store('chat-attachments/' . $conversation->id, 'public');
+        $attachmentPath = UploadedFile::fake()->image('foto.jpg')->store('chat-attachments/'.$conversation->id, 'public');
         Message::factory()->create([
             'conversation_id' => $conversation->id,
-            'sender_type'     => 'staff',
-            'sender_id'       => $doctorA->id,
+            'sender_type' => 'staff',
+            'sender_id' => $doctorA->id,
             'attachment_path' => $attachmentPath,
         ]);
 
@@ -383,8 +383,8 @@ class ChatTest extends TestCase
             $channelNames = array_map(fn ($channel) => $channel->name, $event->broadcastOn());
 
             return $event->action === 'doctor_assigned'
-                && in_array('private-doctors.' . $doctorA->id . '.conversations', $channelNames, true)
-                && in_array('private-doctors.' . $doctorB->id . '.conversations', $channelNames, true);
+                && in_array('private-doctors.'.$doctorA->id.'.conversations', $channelNames, true)
+                && in_array('private-doctors.'.$doctorB->id.'.conversations', $channelNames, true);
         });
 
         // Admin cannot assign inactive doctor -> 422

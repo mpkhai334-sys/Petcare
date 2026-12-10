@@ -18,8 +18,8 @@ class RoomFactory extends Factory
     public function definition(): array
     {
         return [
-            'name'      => 'Room ' . fake()->unique()->numberBetween(1, 999),
-            'type'      => fake()->randomElement(['Umum', 'Bedah', 'Dental']),
+            'name' => 'Room '.fake()->unique()->numberBetween(1, 999),
+            'type' => fake()->randomElement(['Umum', 'Bedah', 'Dental']),
             'is_active' => true,
         ];
     }

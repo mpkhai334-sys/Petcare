@@ -31,8 +31,7 @@ class ReservationController extends Controller
 
     public function __construct(
         private readonly ReservationService $reservationService,
-    ) {
-    }
+    ) {}
 
     public function index(Request $request): AnonymousResourceCollection
     {
@@ -109,7 +108,7 @@ class ReservationController extends Controller
                 ->get();
 
             $timeline = $rooms->map(fn (Room $room) => [
-                'room'  => new RoomResource($room),
+                'room' => new RoomResource($room),
                 'slots' => ReservationResource::collection($room->reservations),
             ])->values();
 
@@ -128,8 +127,8 @@ class ReservationController extends Controller
         if (! $room->is_active) {
             return response()->json([
                 'available' => false,
-                'reason'    => 'Ruangan sedang tidak aktif.',
-                'room'      => new RoomResource($room),
+                'reason' => 'Ruangan sedang tidak aktif.',
+                'room' => new RoomResource($room),
                 'conflicts' => [],
             ]);
         }
@@ -140,8 +139,8 @@ class ReservationController extends Controller
 
         return response()->json([
             'available' => $available,
-            'reason'    => $available ? null : 'Ruangan sudah direservasi pada rentang waktu tersebut.',
-            'room'      => new RoomResource($room),
+            'reason' => $available ? null : 'Ruangan sudah direservasi pada rentang waktu tersebut.',
+            'room' => new RoomResource($room),
             'conflicts' => ReservationResource::collection($conflicts),
         ]);
     }
@@ -153,7 +152,7 @@ class ReservationController extends Controller
 
         return response()->json([
             'message' => 'Reservasi ruangan berhasil ditambahkan.',
-            'data'    => new ReservationResource($reservation),
+            'data' => new ReservationResource($reservation),
         ], 201);
     }
 
@@ -173,7 +172,7 @@ class ReservationController extends Controller
 
         return response()->json([
             'message' => 'Reservasi ruangan berhasil diperbarui.',
-            'data'    => new ReservationResource($updated),
+            'data' => new ReservationResource($updated),
         ]);
     }
 
@@ -188,7 +187,7 @@ class ReservationController extends Controller
 
         return response()->json([
             'message' => 'Status reservasi ruangan berhasil diperbarui.',
-            'data'    => new ReservationResource($updated),
+            'data' => new ReservationResource($updated),
         ]);
     }
 

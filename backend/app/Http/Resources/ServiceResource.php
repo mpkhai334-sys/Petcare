@@ -15,14 +15,14 @@ class ServiceResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'id'               => $this->id,
-            'name'             => $this->name,
-            'category'         => $this->category,
-            'price'            => (float) $this->price,
+            'id' => $this->id,
+            'name' => $this->name,
+            'category' => $this->category,
+            'price' => (float) $this->price,
             'duration_minutes' => (int) $this->duration_minutes,
-            'is_active'        => (bool) $this->is_active,
-            'created_at'       => $this->created_at?->toISOString(),
-            'updated_at'       => $this->updated_at?->toISOString(),
+            'is_active' => (bool) $this->is_active,
+            'created_at' => $this->created_at?->toISOString(),
+            'updated_at' => $this->updated_at?->toISOString(),
         ];
     }
 }

@@ -64,11 +64,11 @@ class BookingController extends Controller
 
         if (is_string($request->query('search')) && ($searchTerm = trim($request->query('search'))) !== '') {
             $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $searchTerm);
-            $search = '%' . $escaped . '%';
+            $search = '%'.$escaped.'%';
             $query->where(function ($q) use ($search) {
                 $q->where('code', 'like', $search)
-                  ->orWhereHas('pet', fn ($p) => $p->where('name', 'like', $search))
-                  ->orWhereHas('owner', fn ($o) => $o->where('name', 'like', $search));
+                    ->orWhereHas('pet', fn ($p) => $p->where('name', 'like', $search))
+                    ->orWhereHas('owner', fn ($o) => $o->where('name', 'like', $search));
             });
         }
 
@@ -100,7 +100,7 @@ class BookingController extends Controller
 
         return response()->json([
             'message' => 'Booking berhasil dibuat.',
-            'data'    => new BookingResource($booking),
+            'data' => new BookingResource($booking),
         ], 201);
     }
 
@@ -148,7 +148,7 @@ class BookingController extends Controller
 
         return response()->json([
             'message' => 'Status booking berhasil diperbarui.',
-            'data'    => new BookingResource($updated),
+            'data' => new BookingResource($updated),
         ]);
     }
 

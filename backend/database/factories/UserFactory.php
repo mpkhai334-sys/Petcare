@@ -25,15 +25,15 @@ class UserFactory extends Factory
     public function definition(): array
     {
         return [
-            'name'              => fake()->name(),
-            'email'             => fake()->unique()->safeEmail(),
+            'name' => fake()->name(),
+            'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),
-            'password'          => static::$password ??= Hash::make('password'),
-            'role'              => 'doctor',
-            'specialization'    => null,
-            'avatar'            => null,
-            'is_active'         => true,
-            'remember_token'    => Str::random(10),
+            'password' => static::$password ??= Hash::make('password'),
+            'role' => 'doctor',
+            'specialization' => null,
+            'avatar' => null,
+            'is_active' => true,
+            'remember_token' => Str::random(10),
         ];
     }
 
@@ -43,7 +43,7 @@ class UserFactory extends Factory
     public function admin(): static
     {
         return $this->state(fn (array $attributes) => [
-            'role'           => 'admin',
+            'role' => 'admin',
             'specialization' => null,
         ]);
     }
@@ -54,7 +54,7 @@ class UserFactory extends Factory
     public function doctor(?string $specialization = null): static
     {
         return $this->state(fn (array $attributes) => [
-            'role'           => 'doctor',
+            'role' => 'doctor',
             'specialization' => $specialization ?? fake()->randomElement(['Bedah Hewan', 'Dermatologi Hewan', 'Gigi & Mulut Hewan']),
         ]);
     }
@@ -65,7 +65,7 @@ class UserFactory extends Factory
     public function owner(): static
     {
         return $this->state(fn (array $attributes) => [
-            'role'           => 'owner',
+            'role' => 'owner',
             'specialization' => null,
         ]);
     }

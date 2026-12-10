@@ -19,7 +19,7 @@ class EnsureUserIsActive
         if (! $request->user()->is_active) {
             return response()->json([
                 'message' => 'Akun Anda dinonaktifkan. Silakan hubungi administrator.',
-                'code'    => 'ACCOUNT_DEACTIVATED',
+                'code' => 'ACCOUNT_DEACTIVATED',
             ], 403);
         }
 

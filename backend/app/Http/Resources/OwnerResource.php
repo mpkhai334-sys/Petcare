@@ -15,13 +15,13 @@ class OwnerResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'id'         => $this->id,
-            'name'       => $this->name,
-            'phone'      => $this->phone,
-            'email'      => $this->email,
-            'address'    => $this->address,
+            'id' => $this->id,
+            'name' => $this->name,
+            'phone' => $this->phone,
+            'email' => $this->email,
+            'address' => $this->address,
             'pets_count' => $this->whenCounted('pets'),
-            'pets'       => PetResource::collection($this->whenLoaded('pets')),
+            'pets' => PetResource::collection($this->whenLoaded('pets')),
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),
         ];

@@ -24,12 +24,12 @@ class AppServiceProvider extends ServiceProvider
     {
         RateLimiter::for('api', function (Request $request) {
             return Limit::perMinute(120)->by(
-                $request->user()?->id ? 'user:' . $request->user()->id : 'ip:' . $request->ip()
+                $request->user()?->id ? 'user:'.$request->user()->id : 'ip:'.$request->ip()
             );
         });
 
         RateLimiter::for('register', function (Request $request) {
-            return Limit::perMinute(5)->by('register:' . $request->ip());
+            return Limit::perMinute(5)->by('register:'.$request->ip());
         });
 
         RateLimiter::for('login', function (Request $request) {
@@ -38,7 +38,7 @@ class AppServiceProvider extends ServiceProvider
                 : '';
 
             return [
-                Limit::perMinute(10)->by($email . '|' . $request->ip()),
+                Limit::perMinute(10)->by($email.'|'.$request->ip()),
                 Limit::perMinute(60)->by($request->ip()),
             ];
         });

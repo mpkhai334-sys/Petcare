@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Reservation;
 
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -13,7 +14,7 @@ class UpdateReservationStatusRequest extends FormRequest
     }
 
     /**
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
@@ -29,8 +30,8 @@ class UpdateReservationStatusRequest extends FormRequest
     {
         return [
             'status.required' => 'Status reservasi wajib dipilih.',
-            'status.string'   => 'Status reservasi harus berupa teks.',
-            'status.in'       => 'Status reservasi harus reserved, in_use, finished, atau cancelled.',
+            'status.string' => 'Status reservasi harus berupa teks.',
+            'status.in' => 'Status reservasi harus reserved, in_use, finished, atau cancelled.',
         ];
     }
 }

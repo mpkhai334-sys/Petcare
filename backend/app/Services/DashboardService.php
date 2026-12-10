@@ -141,36 +141,36 @@ class DashboardService
             ->count();
 
         return [
-            'scope'          => $scope,
+            'scope' => $scope,
             'reference_date' => $todayStr,
-            'period'         => [
+            'period' => [
                 'from' => $periodFrom,
-                'to'   => $periodTo,
+                'to' => $periodTo,
             ],
-            'totals'         => [
-                'total_owners'    => $totalOwners,
-                'total_pets'      => $totalPets,
-                'active_doctors'  => $activeDoctors,
-                'active_rooms'    => Room::where('is_active', true)->count(),
+            'totals' => [
+                'total_owners' => $totalOwners,
+                'total_pets' => $totalPets,
+                'active_doctors' => $activeDoctors,
+                'active_rooms' => Room::where('is_active', true)->count(),
                 'active_services' => Service::where('is_active', true)->count(),
             ],
-            'bookings'       => [
-                'today'                   => $todayBookingsCount,
-                'period_total'            => array_sum($byStatus),
-                'by_status'               => $byStatus,
-                'current_month'           => $currentMonthCount,
+            'bookings' => [
+                'today' => $todayBookingsCount,
+                'period_total' => array_sum($byStatus),
+                'by_status' => $byStatus,
+                'current_month' => $currentMonthCount,
                 'completed_current_month' => $completedCurrentMonth,
-                'previous_month'          => $previousMonthCount,
+                'previous_month' => $previousMonthCount,
                 'month_over_month_growth' => $growth,
             ],
-            'revenue'        => [
+            'revenue' => [
                 'period_completed' => round($periodRevenue, 2),
-                'today_completed'  => round($todayRevenue, 2),
+                'today_completed' => round($todayRevenue, 2),
             ],
-            'operations'     => [
+            'operations' => [
                 'active_room_reservations' => $activeReservations,
-                'medical_records_period'   => $medicalRecordsPeriod,
-                'upcoming_follow_ups'      => $upcomingFollowUps,
+                'medical_records_period' => $medicalRecordsPeriod,
+                'upcoming_follow_ups' => $upcomingFollowUps,
             ],
         ];
     }
@@ -221,23 +221,23 @@ class DashboardService
             $bookingsCount = (int) $row->bookings_count;
 
             return [
-                'service_id'        => (int) $row->service_id,
-                'name'              => $row->service_name,
-                'category'          => $row->service_category,
-                'unit_price'        => (float) $row->service_price,
-                'bookings_count'    => $bookingsCount,
-                'completed_count'   => (int) $row->completed_count,
+                'service_id' => (int) $row->service_id,
+                'name' => $row->service_name,
+                'category' => $row->service_category,
+                'unit_price' => (float) $row->service_price,
+                'bookings_count' => $bookingsCount,
+                'completed_count' => (int) $row->completed_count,
                 'estimated_revenue' => round((float) $row->estimated_revenue, 2),
-                'percentage'        => $totalBookings > 0
+                'percentage' => $totalBookings > 0
                     ? round(($bookingsCount / $totalBookings) * 100, 2)
                     : 0.0,
             ];
         })->values()->all();
 
         return [
-            'scope'          => $this->resolveScopeLabel($actor, $scopedDoctorId),
+            'scope' => $this->resolveScopeLabel($actor, $scopedDoctorId),
             'total_bookings' => $totalBookings,
-            'items'          => $items,
+            'items' => $items,
         ];
     }
 
@@ -281,39 +281,39 @@ class DashboardService
             $doctorBookings = $bookingsByDoctor->get($doctor->id, collect());
 
             return [
-                'doctor'         => [
-                    'id'             => $doctor->id,
-                    'name'           => $doctor->name,
-                    'email'          => $doctor->email,
+                'doctor' => [
+                    'id' => $doctor->id,
+                    'name' => $doctor->name,
+                    'email' => $doctor->email,
                     'specialization' => $doctor->specialization,
-                    'is_active'      => (bool) $doctor->is_active,
+                    'is_active' => (bool) $doctor->is_active,
                 ],
                 'total_bookings' => $doctorBookings->count(),
-                'bookings'       => $doctorBookings->map(fn (Booking $booking): array => [
-                    'id'           => $booking->id,
-                    'code'         => $booking->code,
+                'bookings' => $doctorBookings->map(fn (Booking $booking): array => [
+                    'id' => $booking->id,
+                    'code' => $booking->code,
                     'booking_date' => $booking->booking_date?->format('Y-m-d'),
-                    'start_time'   => $booking->start_time,
-                    'end_time'     => $booking->end_time,
-                    'status'       => $booking->status,
-                    'complaint'    => $booking->complaint,
-                    'pet'          => $booking->pet ? [
-                        'id'      => $booking->pet->id,
-                        'name'    => $booking->pet->name,
+                    'start_time' => $booking->start_time,
+                    'end_time' => $booking->end_time,
+                    'status' => $booking->status,
+                    'complaint' => $booking->complaint,
+                    'pet' => $booking->pet ? [
+                        'id' => $booking->pet->id,
+                        'name' => $booking->pet->name,
                         'species' => $booking->pet->species,
                     ] : null,
-                    'owner'        => $booking->owner ? [
-                        'id'    => $booking->owner->id,
-                        'name'  => $booking->owner->name,
+                    'owner' => $booking->owner ? [
+                        'id' => $booking->owner->id,
+                        'name' => $booking->owner->name,
                         'phone' => $booking->owner->phone,
                     ] : null,
-                    'service'      => $booking->service ? [
-                        'id'               => $booking->service->id,
-                        'name'             => $booking->service->name,
+                    'service' => $booking->service ? [
+                        'id' => $booking->service->id,
+                        'name' => $booking->service->name,
                         'duration_minutes' => (int) $booking->service->duration_minutes,
                     ] : null,
-                    'room'         => $booking->reservation?->room ? [
-                        'id'   => $booking->reservation->room->id,
+                    'room' => $booking->reservation?->room ? [
+                        'id' => $booking->reservation->room->id,
                         'name' => $booking->reservation->room->name,
                         'type' => $booking->reservation->room->type,
                     ] : null,
@@ -336,28 +336,28 @@ class DashboardService
             ->orderBy('start_at')
             ->get()
             ->map(fn (Reservation $reservation): array => [
-                'id'         => $reservation->id,
-                'room_id'    => $reservation->room_id,
+                'id' => $reservation->id,
+                'room_id' => $reservation->room_id,
                 'booking_id' => $reservation->booking_id,
-                'start_at'   => $reservation->start_at?->toISOString(),
-                'end_at'     => $reservation->end_at?->toISOString(),
-                'status'     => $reservation->status,
-                'notes'      => $reservation->notes,
-                'room'       => $reservation->room ? [
-                    'id'   => $reservation->room->id,
+                'start_at' => $reservation->start_at?->toISOString(),
+                'end_at' => $reservation->end_at?->toISOString(),
+                'status' => $reservation->status,
+                'notes' => $reservation->notes,
+                'room' => $reservation->room ? [
+                    'id' => $reservation->room->id,
                     'name' => $reservation->room->name,
                     'type' => $reservation->room->type,
                 ] : null,
-                'booking'    => $reservation->booking ? [
-                    'id'     => $reservation->booking->id,
-                    'code'   => $reservation->booking->code,
+                'booking' => $reservation->booking ? [
+                    'id' => $reservation->booking->id,
+                    'code' => $reservation->booking->code,
                     'status' => $reservation->booking->status,
-                    'pet'    => $reservation->booking->pet ? [
-                        'id'   => $reservation->booking->pet->id,
+                    'pet' => $reservation->booking->pet ? [
+                        'id' => $reservation->booking->pet->id,
                         'name' => $reservation->booking->pet->name,
                     ] : null,
                     'doctor' => $reservation->booking->doctor ? [
-                        'id'   => $reservation->booking->doctor->id,
+                        'id' => $reservation->booking->doctor->id,
                         'name' => $reservation->booking->doctor->name,
                     ] : null,
                 ] : null,
@@ -366,9 +366,9 @@ class DashboardService
             ->all();
 
         return [
-            'date'              => $dateStr,
-            'scope'             => $this->resolveScopeLabel($actor, $scopedDoctorId),
-            'staff_schedules'   => $staffSchedules,
+            'date' => $dateStr,
+            'scope' => $this->resolveScopeLabel($actor, $scopedDoctorId),
+            'staff_schedules' => $staffSchedules,
             'room_reservations' => $roomReservations,
         ];
     }
@@ -397,12 +397,12 @@ class DashboardService
                 $cursor = $start->copy()->addDays($i);
                 $key = $cursor->format('Y-m-d');
                 $buckets[$key] = [
-                    'key'       => $key,
-                    'label'     => $cursor->format('d M'),
-                    'total'     => 0,
+                    'key' => $key,
+                    'label' => $cursor->format('d M'),
+                    'total' => 0,
                     'completed' => 0,
                     'cancelled' => 0,
-                    'revenue'   => 0.0,
+                    'revenue' => 0.0,
                 ];
             }
         } else {
@@ -414,12 +414,12 @@ class DashboardService
                 $cursor = $start->copy()->addMonthsNoOverflow($i);
                 $key = $cursor->format('Y-m');
                 $buckets[$key] = [
-                    'key'       => $key,
-                    'label'     => $cursor->format('M Y'),
-                    'total'     => 0,
+                    'key' => $key,
+                    'label' => $cursor->format('M Y'),
+                    'total' => 0,
                     'completed' => 0,
                     'cancelled' => 0,
-                    'revenue'   => 0.0,
+                    'revenue' => 0.0,
                 ];
             }
         }
@@ -466,13 +466,13 @@ class DashboardService
         }, array_values($buckets));
 
         return [
-            'scope'  => $this->resolveScopeLabel($actor, $scopedDoctorId),
+            'scope' => $this->resolveScopeLabel($actor, $scopedDoctorId),
             'period' => $period,
-            'range'  => [
+            'range' => [
                 'from' => $startStr,
-                'to'   => $endStr,
+                'to' => $endStr,
             ],
-            'items'  => $items,
+            'items' => $items,
         ];
     }
 
@@ -498,16 +498,16 @@ class DashboardService
         foreach (self::PET_SPECIES as $species) {
             $count = (int) ($counts[$species] ?? 0);
             $items[] = [
-                'species'    => $species,
-                'count'      => $count,
+                'species' => $species,
+                'count' => $count,
                 'percentage' => $totalPets > 0 ? round(($count / $totalPets) * 100, 2) : 0.0,
             ];
         }
 
         return [
-            'scope'      => $this->resolveScopeLabel($actor, $scopedDoctorId),
+            'scope' => $this->resolveScopeLabel($actor, $scopedDoctorId),
             'total_pets' => $totalPets,
-            'items'      => $items,
+            'items' => $items,
         ];
     }
 

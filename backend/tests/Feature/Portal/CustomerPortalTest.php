@@ -25,7 +25,7 @@ class CustomerPortalTest extends TestCase
     {
         $token = $user->createToken('test')->plainTextToken;
 
-        return $this->withHeader('Authorization', 'Bearer ' . $token);
+        return $this->withHeader('Authorization', 'Bearer '.$token);
     }
 
     public function test_customer_can_register_and_does_not_appear_in_admin_staff_list(): void
@@ -33,11 +33,11 @@ class CustomerPortalTest extends TestCase
         $admin = User::factory()->admin()->create();
 
         $res = $this->postJson('/api/v1/auth/register', [
-            'name'                  => 'Budi Customer',
-            'email'                 => 'BUDI.Customer@Example.com',
-            'phone'                 => '081234567890',
-            'address'               => 'Jl. Mawar No. 5',
-            'password'              => 'secret1234',
+            'name' => 'Budi Customer',
+            'email' => 'BUDI.Customer@Example.com',
+            'phone' => '081234567890',
+            'address' => 'Jl. Mawar No. 5',
+            'password' => 'secret1234',
             'password_confirmation' => 'secret1234',
         ]);
 
@@ -50,7 +50,7 @@ class CustomerPortalTest extends TestCase
 
         $this->assertDatabaseHas('users', [
             'email' => 'budi.customer@example.com',
-            'role'  => 'owner',
+            'role' => 'owner',
         ]);
         $this->assertDatabaseHas('owners', [
             'email' => 'budi.customer@example.com',
@@ -59,10 +59,10 @@ class CustomerPortalTest extends TestCase
 
         // Duplicate registration -> 422
         $this->postJson('/api/v1/auth/register', [
-            'name'                  => 'Budi Lagi',
-            'email'                 => 'budi.customer@example.com',
-            'phone'                 => '081299999999',
-            'password'              => 'secret1234',
+            'name' => 'Budi Lagi',
+            'email' => 'budi.customer@example.com',
+            'phone' => '081299999999',
+            'password' => 'secret1234',
             'password_confirmation' => 'secret1234',
         ])->assertStatus(422)->assertJsonValidationErrors(['email']);
 
@@ -82,18 +82,18 @@ class CustomerPortalTest extends TestCase
         $petB = Pet::factory()->create(['owner_id' => $ownerB->id]);
         $doctor = User::factory()->doctor()->create();
         $bookingB = Booking::factory()->create([
-            'pet_id'    => $petB->id,
-            'owner_id'  => $ownerB->id,
+            'pet_id' => $petB->id,
+            'owner_id' => $ownerB->id,
             'doctor_id' => $doctor->id,
-            'status'    => 'done',
+            'status' => 'done',
         ]);
         $emrB = MedicalRecord::factory()->create([
             'booking_id' => $bookingB->id,
-            'pet_id'     => $petB->id,
-            'doctor_id'  => $doctor->id,
+            'pet_id' => $petB->id,
+            'doctor_id' => $doctor->id,
         ]);
         $convB = Conversation::factory()->create([
-            'owner_id'  => $ownerB->id,
+            'owner_id' => $ownerB->id,
             'doctor_id' => $doctor->id,
         ]);
 
@@ -120,47 +120,47 @@ class CustomerPortalTest extends TestCase
 
         // 1. Register
         $regRes = $this->postJson('/api/v1/auth/register', [
-            'name'                  => 'Sinta Pemilik',
-            'email'                 => 'sinta.owner@example.com',
-            'phone'                 => '081355556666',
-            'password'              => 'password123',
+            'name' => 'Sinta Pemilik',
+            'email' => 'sinta.owner@example.com',
+            'phone' => '081355556666',
+            'password' => 'password123',
             'password_confirmation' => 'password123',
         ])->assertStatus(201);
 
         $token = $regRes->json('token');
-        $headers = ['Authorization' => 'Bearer ' . $token];
+        $headers = ['Authorization' => 'Bearer '.$token];
 
         // 2. Add pet
         $petRes = $this->withHeaders($headers)->postJson('/api/v1/portal/pets', [
-            'name'    => 'Mochi',
+            'name' => 'Mochi',
             'species' => 'cat',
-            'gender'  => 'female',
-            'weight'  => 3.5,
+            'gender' => 'female',
+            'weight' => 3.5,
         ])->assertStatus(201);
         $petId = $petRes->json('data.id');
 
         // 3. Create self-service booking
         $futureDate = now()->addDays(2)->format('Y-m-d');
         $bookingRes = $this->withHeaders($headers)->postJson('/api/v1/portal/bookings', [
-            'pet_id'       => $petId,
-            'service_id'   => $service->id,
-            'doctor_id'    => $doctor->id,
+            'pet_id' => $petId,
+            'service_id' => $service->id,
+            'doctor_id' => $doctor->id,
             'booking_date' => $futureDate,
-            'start_time'   => '10:00',
-            'complaint'    => 'Vaksin tahunan',
+            'start_time' => '10:00',
+            'complaint' => 'Vaksin tahunan',
         ])->assertStatus(201);
         $bookingId = $bookingRes->json('data.id');
 
         // 4. Start consultation conversation & send attachment as owner
         $convRes = $this->withHeaders($headers)->postJson('/api/v1/portal/conversations', [
-            'subject'         => 'Tanya persiapan vaksin',
+            'subject' => 'Tanya persiapan vaksin',
             'initial_message' => 'Apakah Mochi perlu puasa sebelum vaksin?',
         ])->assertStatus(201);
         $convId = $convRes->json('data.id');
 
         $photo = UploadedFile::fake()->image('mochi.png');
         $msgRes = $this->withHeaders($headers)->post("/api/v1/portal/conversations/{$convId}/messages", [
-            'body'       => 'Ini foto kondisi Mochi hari ini.',
+            'body' => 'Ini foto kondisi Mochi hari ini.',
             'attachment' => $photo,
         ], ['Accept' => 'application/json'])->assertStatus(201);
 
@@ -171,11 +171,11 @@ class CustomerPortalTest extends TestCase
             ->assertStatus(200);
 
         // 5. Doctor completes EMR with private attachment -> owner can read & download via portal
-        $storedPath = Storage::disk('local')->putFile('medical-records/' . $petId, UploadedFile::fake()->create('lab.pdf', 40, 'application/pdf'));
+        $storedPath = Storage::disk('local')->putFile('medical-records/'.$petId, UploadedFile::fake()->create('lab.pdf', 40, 'application/pdf'));
         $record = MedicalRecord::factory()->create([
-            'booking_id'  => $bookingId,
-            'pet_id'      => $petId,
-            'doctor_id'   => $doctor->id,
+            'booking_id' => $bookingId,
+            'pet_id' => $petId,
+            'doctor_id' => $doctor->id,
             'attachments' => [$storedPath],
         ]);
 
@@ -184,7 +184,7 @@ class CustomerPortalTest extends TestCase
             ->assertStatus(200)
             ->assertJsonPath('data.attachments.0', route('portal.medical-records.attachments.show', [
                 'medicalRecord' => $record->id,
-                'index'         => 0,
+                'index' => 0,
             ]));
 
         $this->withHeaders($headers)

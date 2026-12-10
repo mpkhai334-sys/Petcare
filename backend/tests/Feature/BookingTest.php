@@ -17,9 +17,13 @@ class BookingTest extends TestCase
     use RefreshDatabase;
 
     private User $admin;
+
     private User $doctor;
+
     private User $otherDoctor;
+
     private Pet $pet;
+
     private Service $service;
 
     protected function setUp(): void
@@ -35,7 +39,7 @@ class BookingTest extends TestCase
 
         $this->service = Service::factory()->create([
             'duration_minutes' => 60,
-            'price'            => 150000,
+            'price' => 150000,
         ]);
     }
 
@@ -43,14 +47,14 @@ class BookingTest extends TestCase
     {
         $token = $this->admin->createToken('web')->plainTextToken;
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$token)
             ->postJson('/api/v1/bookings', [
-                'pet_id'       => $this->pet->id,
-                'service_id'   => $this->service->id,
-                'doctor_id'    => $this->doctor->id,
+                'pet_id' => $this->pet->id,
+                'service_id' => $this->service->id,
+                'doctor_id' => $this->doctor->id,
                 'booking_date' => '2026-12-20',
-                'start_time'   => '10:00',
-                'complaint'    => 'Kucing batuk dan lemas sejak kemarin',
+                'start_time' => '10:00',
+                'complaint' => 'Kucing batuk dan lemas sejak kemarin',
             ]);
 
         $response->assertStatus(201)
@@ -62,12 +66,12 @@ class BookingTest extends TestCase
             ->assertJsonPath('data.doctor.id', $this->doctor->id);
 
         $this->assertDatabaseHas('bookings', [
-            'pet_id'     => $this->pet->id,
-            'owner_id'   => $this->pet->owner_id,
-            'doctor_id'  => $this->doctor->id,
+            'pet_id' => $this->pet->id,
+            'owner_id' => $this->pet->owner_id,
+            'doctor_id' => $this->doctor->id,
             'start_time' => '10:00:00',
-            'end_time'   => '11:00:00',
-            'status'     => 'pending',
+            'end_time' => '11:00:00',
+            'status' => 'pending',
             'created_by' => $this->admin->id,
         ]);
     }
@@ -76,28 +80,28 @@ class BookingTest extends TestCase
     {
         // Existing booking 10:00 - 11:00
         Booking::create([
-            'code'         => 'BK-20261201-001',
-            'pet_id'       => $this->pet->id,
-            'owner_id'     => $this->pet->owner_id,
-            'service_id'   => $this->service->id,
-            'doctor_id'    => $this->doctor->id,
+            'code' => 'BK-20261201-001',
+            'pet_id' => $this->pet->id,
+            'owner_id' => $this->pet->owner_id,
+            'service_id' => $this->service->id,
+            'doctor_id' => $this->doctor->id,
             'booking_date' => '2026-12-20',
-            'start_time'   => '10:00:00',
-            'end_time'     => '11:00:00',
-            'status'       => 'pending',
-            'created_by'   => $this->admin->id,
+            'start_time' => '10:00:00',
+            'end_time' => '11:00:00',
+            'status' => 'pending',
+            'created_by' => $this->admin->id,
         ]);
 
         $token = $this->admin->createToken('web')->plainTextToken;
 
         // Attempt overlapping booking at 10:30 (service is 60 min -> 10:30 - 11:30)
-        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$token)
             ->postJson('/api/v1/bookings', [
-                'pet_id'       => $this->pet->id,
-                'service_id'   => $this->service->id,
-                'doctor_id'    => $this->doctor->id,
+                'pet_id' => $this->pet->id,
+                'service_id' => $this->service->id,
+                'doctor_id' => $this->doctor->id,
                 'booking_date' => '2026-12-20',
-                'start_time'   => '10:30',
+                'start_time' => '10:30',
             ]);
 
         $response->assertStatus(422)
@@ -108,16 +112,16 @@ class BookingTest extends TestCase
     {
         // Existing booking for Doctor A
         Booking::create([
-            'code'         => 'BK-20261201-001',
-            'pet_id'       => $this->pet->id,
-            'owner_id'     => $this->pet->owner_id,
-            'service_id'   => $this->service->id,
-            'doctor_id'    => $this->doctor->id,
+            'code' => 'BK-20261201-001',
+            'pet_id' => $this->pet->id,
+            'owner_id' => $this->pet->owner_id,
+            'service_id' => $this->service->id,
+            'doctor_id' => $this->doctor->id,
             'booking_date' => '2026-12-20',
-            'start_time'   => '10:00:00',
-            'end_time'     => '11:00:00',
-            'status'       => 'pending',
-            'created_by'   => $this->admin->id,
+            'start_time' => '10:00:00',
+            'end_time' => '11:00:00',
+            'status' => 'pending',
+            'created_by' => $this->admin->id,
         ]);
 
         $token = $this->admin->createToken('web')->plainTextToken;
@@ -125,13 +129,13 @@ class BookingTest extends TestCase
         $otherPet = Pet::factory()->create(['owner_id' => $this->pet->owner_id]);
 
         // Booking for Doctor B at exact same time slot for another pet
-        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$token)
             ->postJson('/api/v1/bookings', [
-                'pet_id'       => $otherPet->id,
-                'service_id'   => $this->service->id,
-                'doctor_id'    => $this->otherDoctor->id,
+                'pet_id' => $otherPet->id,
+                'service_id' => $this->service->id,
+                'doctor_id' => $this->otherDoctor->id,
                 'booking_date' => '2026-12-20',
-                'start_time'   => '10:00',
+                'start_time' => '10:00',
             ]);
 
         $response->assertStatus(201);
@@ -141,28 +145,28 @@ class BookingTest extends TestCase
     {
         // Cancelled booking 10:00 - 11:00
         Booking::create([
-            'code'         => 'BK-20261201-001',
-            'pet_id'       => $this->pet->id,
-            'owner_id'     => $this->pet->owner_id,
-            'service_id'   => $this->service->id,
-            'doctor_id'    => $this->doctor->id,
+            'code' => 'BK-20261201-001',
+            'pet_id' => $this->pet->id,
+            'owner_id' => $this->pet->owner_id,
+            'service_id' => $this->service->id,
+            'doctor_id' => $this->doctor->id,
             'booking_date' => '2026-12-20',
-            'start_time'   => '10:00:00',
-            'end_time'     => '11:00:00',
-            'status'       => 'cancelled',
-            'created_by'   => $this->admin->id,
+            'start_time' => '10:00:00',
+            'end_time' => '11:00:00',
+            'status' => 'cancelled',
+            'created_by' => $this->admin->id,
         ]);
 
         $token = $this->admin->createToken('web')->plainTextToken;
 
         // New booking at same time should pass because previous one is cancelled
-        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$token)
             ->postJson('/api/v1/bookings', [
-                'pet_id'       => $this->pet->id,
-                'service_id'   => $this->service->id,
-                'doctor_id'    => $this->doctor->id,
+                'pet_id' => $this->pet->id,
+                'service_id' => $this->service->id,
+                'doctor_id' => $this->doctor->id,
                 'booking_date' => '2026-12-20',
-                'start_time'   => '10:00',
+                'start_time' => '10:00',
             ]);
 
         $response->assertStatus(201);
@@ -172,35 +176,35 @@ class BookingTest extends TestCase
     {
         // Booking for this->doctor
         Booking::create([
-            'code'         => 'BK-20261201-001',
-            'pet_id'       => $this->pet->id,
-            'owner_id'     => $this->pet->owner_id,
-            'service_id'   => $this->service->id,
-            'doctor_id'    => $this->doctor->id,
+            'code' => 'BK-20261201-001',
+            'pet_id' => $this->pet->id,
+            'owner_id' => $this->pet->owner_id,
+            'service_id' => $this->service->id,
+            'doctor_id' => $this->doctor->id,
             'booking_date' => '2026-12-20',
-            'start_time'   => '09:00:00',
-            'end_time'     => '10:00:00',
-            'status'       => 'pending',
-            'created_by'   => $this->admin->id,
+            'start_time' => '09:00:00',
+            'end_time' => '10:00:00',
+            'status' => 'pending',
+            'created_by' => $this->admin->id,
         ]);
 
         // Booking for this->otherDoctor
         Booking::create([
-            'code'         => 'BK-20261201-002',
-            'pet_id'       => $this->pet->id,
-            'owner_id'     => $this->pet->owner_id,
-            'service_id'   => $this->service->id,
-            'doctor_id'    => $this->otherDoctor->id,
+            'code' => 'BK-20261201-002',
+            'pet_id' => $this->pet->id,
+            'owner_id' => $this->pet->owner_id,
+            'service_id' => $this->service->id,
+            'doctor_id' => $this->otherDoctor->id,
             'booking_date' => '2026-12-20',
-            'start_time'   => '11:00:00',
-            'end_time'     => '12:00:00',
-            'status'       => 'pending',
-            'created_by'   => $this->admin->id,
+            'start_time' => '11:00:00',
+            'end_time' => '12:00:00',
+            'status' => 'pending',
+            'created_by' => $this->admin->id,
         ]);
 
         $doctorToken = $this->doctor->createToken('web')->plainTextToken;
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $doctorToken)
+        $response = $this->withHeader('Authorization', 'Bearer '.$doctorToken)
             ->getJson('/api/v1/bookings');
 
         $response->assertStatus(200);
@@ -213,34 +217,34 @@ class BookingTest extends TestCase
     public function test_admin_can_view_all_bookings_in_index(): void
     {
         Booking::create([
-            'code'         => 'BK-20261201-001',
-            'pet_id'       => $this->pet->id,
-            'owner_id'     => $this->pet->owner_id,
-            'service_id'   => $this->service->id,
-            'doctor_id'    => $this->doctor->id,
+            'code' => 'BK-20261201-001',
+            'pet_id' => $this->pet->id,
+            'owner_id' => $this->pet->owner_id,
+            'service_id' => $this->service->id,
+            'doctor_id' => $this->doctor->id,
             'booking_date' => '2026-12-20',
-            'start_time'   => '09:00:00',
-            'end_time'     => '10:00:00',
-            'status'       => 'pending',
-            'created_by'   => $this->admin->id,
+            'start_time' => '09:00:00',
+            'end_time' => '10:00:00',
+            'status' => 'pending',
+            'created_by' => $this->admin->id,
         ]);
 
         Booking::create([
-            'code'         => 'BK-20261201-002',
-            'pet_id'       => $this->pet->id,
-            'owner_id'     => $this->pet->owner_id,
-            'service_id'   => $this->service->id,
-            'doctor_id'    => $this->otherDoctor->id,
+            'code' => 'BK-20261201-002',
+            'pet_id' => $this->pet->id,
+            'owner_id' => $this->pet->owner_id,
+            'service_id' => $this->service->id,
+            'doctor_id' => $this->otherDoctor->id,
             'booking_date' => '2026-12-20',
-            'start_time'   => '11:00:00',
-            'end_time'     => '12:00:00',
-            'status'       => 'pending',
-            'created_by'   => $this->admin->id,
+            'start_time' => '11:00:00',
+            'end_time' => '12:00:00',
+            'status' => 'pending',
+            'created_by' => $this->admin->id,
         ]);
 
         $adminToken = $this->admin->createToken('web')->plainTextToken;
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $adminToken)
+        $response = $this->withHeader('Authorization', 'Bearer '.$adminToken)
             ->getJson('/api/v1/bookings');
 
         $response->assertStatus(200);
@@ -250,22 +254,22 @@ class BookingTest extends TestCase
     public function test_doctor_cannot_view_another_doctor_booking_detail(): void
     {
         $otherBooking = Booking::create([
-            'code'         => 'BK-20261201-002',
-            'pet_id'       => $this->pet->id,
-            'owner_id'     => $this->pet->owner_id,
-            'service_id'   => $this->service->id,
-            'doctor_id'    => $this->otherDoctor->id,
+            'code' => 'BK-20261201-002',
+            'pet_id' => $this->pet->id,
+            'owner_id' => $this->pet->owner_id,
+            'service_id' => $this->service->id,
+            'doctor_id' => $this->otherDoctor->id,
             'booking_date' => '2026-12-20',
-            'start_time'   => '11:00:00',
-            'end_time'     => '12:00:00',
-            'status'       => 'pending',
-            'created_by'   => $this->admin->id,
+            'start_time' => '11:00:00',
+            'end_time' => '12:00:00',
+            'status' => 'pending',
+            'created_by' => $this->admin->id,
         ]);
 
         $doctorToken = $this->doctor->createToken('web')->plainTextToken;
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $doctorToken)
-            ->getJson('/api/v1/bookings/' . $otherBooking->id);
+        $response = $this->withHeader('Authorization', 'Bearer '.$doctorToken)
+            ->getJson('/api/v1/bookings/'.$otherBooking->id);
 
         $response->assertStatus(403);
     }
@@ -273,60 +277,60 @@ class BookingTest extends TestCase
     public function test_valid_status_transition_lifecycle(): void
     {
         $booking = Booking::create([
-            'code'         => 'BK-20261201-001',
-            'pet_id'       => $this->pet->id,
-            'owner_id'     => $this->pet->owner_id,
-            'service_id'   => $this->service->id,
-            'doctor_id'    => $this->doctor->id,
+            'code' => 'BK-20261201-001',
+            'pet_id' => $this->pet->id,
+            'owner_id' => $this->pet->owner_id,
+            'service_id' => $this->service->id,
+            'doctor_id' => $this->doctor->id,
             'booking_date' => '2026-12-20',
-            'start_time'   => '09:00:00',
-            'end_time'     => '10:00:00',
-            'status'       => 'pending',
-            'created_by'   => $this->admin->id,
+            'start_time' => '09:00:00',
+            'end_time' => '10:00:00',
+            'status' => 'pending',
+            'created_by' => $this->admin->id,
         ]);
 
         $adminToken = $this->admin->createToken('web')->plainTextToken;
         $doctorToken = $this->doctor->createToken('web')->plainTextToken;
 
         // 1. pending -> confirmed (by Admin)
-        $res1 = $this->withHeader('Authorization', 'Bearer ' . $adminToken)
-            ->patchJson('/api/v1/bookings/' . $booking->id . '/status', ['status' => 'confirmed']);
+        $res1 = $this->withHeader('Authorization', 'Bearer '.$adminToken)
+            ->patchJson('/api/v1/bookings/'.$booking->id.'/status', ['status' => 'confirmed']);
         $res1->assertStatus(200)->assertJsonPath('data.status', 'confirmed');
 
         // Reset auth guard cache between different user tokens in same test
         $this->app['auth']->forgetGuards();
 
         // 2. confirmed -> in_progress (by Doctor)
-        $res2 = $this->withHeader('Authorization', 'Bearer ' . $doctorToken)
-            ->patchJson('/api/v1/bookings/' . $booking->id . '/status', ['status' => 'in_progress']);
+        $res2 = $this->withHeader('Authorization', 'Bearer '.$doctorToken)
+            ->patchJson('/api/v1/bookings/'.$booking->id.'/status', ['status' => 'in_progress']);
         $res2->assertStatus(200)->assertJsonPath('data.status', 'in_progress');
 
         // 3. in_progress -> done (by Doctor)
-        $res3 = $this->withHeader('Authorization', 'Bearer ' . $doctorToken)
-            ->patchJson('/api/v1/bookings/' . $booking->id . '/status', ['status' => 'done']);
+        $res3 = $this->withHeader('Authorization', 'Bearer '.$doctorToken)
+            ->patchJson('/api/v1/bookings/'.$booking->id.'/status', ['status' => 'done']);
         $res3->assertStatus(200)->assertJsonPath('data.status', 'done');
     }
 
     public function test_illegal_status_transition_is_rejected(): void
     {
         $booking = Booking::create([
-            'code'         => 'BK-20261201-001',
-            'pet_id'       => $this->pet->id,
-            'owner_id'     => $this->pet->owner_id,
-            'service_id'   => $this->service->id,
-            'doctor_id'    => $this->doctor->id,
+            'code' => 'BK-20261201-001',
+            'pet_id' => $this->pet->id,
+            'owner_id' => $this->pet->owner_id,
+            'service_id' => $this->service->id,
+            'doctor_id' => $this->doctor->id,
             'booking_date' => '2026-12-20',
-            'start_time'   => '09:00:00',
-            'end_time'     => '10:00:00',
-            'status'       => 'pending',
-            'created_by'   => $this->admin->id,
+            'start_time' => '09:00:00',
+            'end_time' => '10:00:00',
+            'status' => 'pending',
+            'created_by' => $this->admin->id,
         ]);
 
         $doctorToken = $this->doctor->createToken('web')->plainTextToken;
 
         // Direct skip from pending to done is forbidden by state machine
-        $response = $this->withHeader('Authorization', 'Bearer ' . $doctorToken)
-            ->patchJson('/api/v1/bookings/' . $booking->id . '/status', ['status' => 'done']);
+        $response = $this->withHeader('Authorization', 'Bearer '.$doctorToken)
+            ->patchJson('/api/v1/bookings/'.$booking->id.'/status', ['status' => 'done']);
 
         $response->assertStatus(422)
             ->assertJsonValidationErrors(['status']);
@@ -335,23 +339,23 @@ class BookingTest extends TestCase
     public function test_only_doctor_can_complete_examination(): void
     {
         $booking = Booking::create([
-            'code'         => 'BK-20261201-001',
-            'pet_id'       => $this->pet->id,
-            'owner_id'     => $this->pet->owner_id,
-            'service_id'   => $this->service->id,
-            'doctor_id'    => $this->doctor->id,
+            'code' => 'BK-20261201-001',
+            'pet_id' => $this->pet->id,
+            'owner_id' => $this->pet->owner_id,
+            'service_id' => $this->service->id,
+            'doctor_id' => $this->doctor->id,
             'booking_date' => '2026-12-20',
-            'start_time'   => '09:00:00',
-            'end_time'     => '10:00:00',
-            'status'       => 'in_progress',
-            'created_by'   => $this->admin->id,
+            'start_time' => '09:00:00',
+            'end_time' => '10:00:00',
+            'status' => 'in_progress',
+            'created_by' => $this->admin->id,
         ]);
 
         $adminToken = $this->admin->createToken('web')->plainTextToken;
 
         // Admin cannot finish medical examination
-        $response = $this->withHeader('Authorization', 'Bearer ' . $adminToken)
-            ->patchJson('/api/v1/bookings/' . $booking->id . '/status', ['status' => 'done']);
+        $response = $this->withHeader('Authorization', 'Bearer '.$adminToken)
+            ->patchJson('/api/v1/bookings/'.$booking->id.'/status', ['status' => 'done']);
 
         $response->assertStatus(403);
     }
@@ -359,22 +363,22 @@ class BookingTest extends TestCase
     public function test_booking_can_be_cancelled(): void
     {
         $booking = Booking::create([
-            'code'         => 'BK-20261201-001',
-            'pet_id'       => $this->pet->id,
-            'owner_id'     => $this->pet->owner_id,
-            'service_id'   => $this->service->id,
-            'doctor_id'    => $this->doctor->id,
+            'code' => 'BK-20261201-001',
+            'pet_id' => $this->pet->id,
+            'owner_id' => $this->pet->owner_id,
+            'service_id' => $this->service->id,
+            'doctor_id' => $this->doctor->id,
             'booking_date' => '2026-12-20',
-            'start_time'   => '09:00:00',
-            'end_time'     => '10:00:00',
-            'status'       => 'pending',
-            'created_by'   => $this->admin->id,
+            'start_time' => '09:00:00',
+            'end_time' => '10:00:00',
+            'status' => 'pending',
+            'created_by' => $this->admin->id,
         ]);
 
         $adminToken = $this->admin->createToken('web')->plainTextToken;
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $adminToken)
-            ->deleteJson('/api/v1/bookings/' . $booking->id);
+        $response = $this->withHeader('Authorization', 'Bearer '.$adminToken)
+            ->deleteJson('/api/v1/bookings/'.$booking->id);
 
         $response->assertStatus(200);
         $this->assertEquals('cancelled', $booking->fresh()->status);
@@ -385,13 +389,13 @@ class BookingTest extends TestCase
         $inactiveService = Service::factory()->inactive()->create(['duration_minutes' => 30]);
         $token = $this->admin->createToken('web')->plainTextToken;
 
-        $this->withHeader('Authorization', 'Bearer ' . $token)
+        $this->withHeader('Authorization', 'Bearer '.$token)
             ->postJson('/api/v1/bookings', [
-                'pet_id'       => $this->pet->id,
-                'service_id'   => $inactiveService->id,
-                'doctor_id'    => $this->doctor->id,
+                'pet_id' => $this->pet->id,
+                'service_id' => $inactiveService->id,
+                'doctor_id' => $this->doctor->id,
                 'booking_date' => '2026-12-20',
-                'start_time'   => '10:00',
+                'start_time' => '10:00',
             ])
             ->assertStatus(422)
             ->assertJsonValidationErrors(['service_id']);
@@ -401,13 +405,13 @@ class BookingTest extends TestCase
     {
         $token = $this->admin->createToken('web')->plainTextToken;
 
-        $this->withHeader('Authorization', 'Bearer ' . $token)
+        $this->withHeader('Authorization', 'Bearer '.$token)
             ->postJson('/api/v1/bookings', [
-                'pet_id'       => $this->pet->id,
-                'service_id'   => $this->service->id,
-                'doctor_id'    => $this->doctor->id,
+                'pet_id' => $this->pet->id,
+                'service_id' => $this->service->id,
+                'doctor_id' => $this->doctor->id,
                 'booking_date' => '2026-12-20',
-                'start_time'   => '23:30',
+                'start_time' => '23:30',
             ])
             ->assertStatus(422)
             ->assertJsonValidationErrors(['start_time']);
@@ -417,25 +421,25 @@ class BookingTest extends TestCase
     {
         $doctorToken = $this->doctor->createToken('web')->plainTextToken;
 
-        $this->withHeader('Authorization', 'Bearer ' . $doctorToken)
+        $this->withHeader('Authorization', 'Bearer '.$doctorToken)
             ->postJson('/api/v1/bookings', [
-                'pet_id'       => $this->pet->id,
-                'service_id'   => $this->service->id,
-                'doctor_id'    => $this->otherDoctor->id,
+                'pet_id' => $this->pet->id,
+                'service_id' => $this->service->id,
+                'doctor_id' => $this->otherDoctor->id,
                 'booking_date' => '2026-12-20',
-                'start_time'   => '10:00',
+                'start_time' => '10:00',
             ])
             ->assertStatus(403);
 
         $this->app['auth']->forgetGuards();
 
-        $this->withHeader('Authorization', 'Bearer ' . $doctorToken)
+        $this->withHeader('Authorization', 'Bearer '.$doctorToken)
             ->postJson('/api/v1/bookings', [
-                'pet_id'       => $this->pet->id,
-                'service_id'   => $this->service->id,
-                'doctor_id'    => $this->doctor->id,
+                'pet_id' => $this->pet->id,
+                'service_id' => $this->service->id,
+                'doctor_id' => $this->doctor->id,
                 'booking_date' => '2026-12-20',
-                'start_time'   => '10:00',
+                'start_time' => '10:00',
             ])
             ->assertStatus(201);
     }
@@ -444,46 +448,46 @@ class BookingTest extends TestCase
     {
         $room = Room::factory()->create();
         $inProgressBooking = Booking::create([
-            'code'         => 'BK-20261202-001',
-            'pet_id'       => $this->pet->id,
-            'owner_id'     => $this->pet->owner_id,
-            'service_id'   => $this->service->id,
-            'doctor_id'    => $this->doctor->id,
+            'code' => 'BK-20261202-001',
+            'pet_id' => $this->pet->id,
+            'owner_id' => $this->pet->owner_id,
+            'service_id' => $this->service->id,
+            'doctor_id' => $this->doctor->id,
             'booking_date' => '2026-12-02',
-            'start_time'   => '09:00:00',
-            'end_time'     => '10:00:00',
-            'status'       => 'in_progress',
-            'created_by'   => $this->admin->id,
+            'start_time' => '09:00:00',
+            'end_time' => '10:00:00',
+            'status' => 'in_progress',
+            'created_by' => $this->admin->id,
         ]);
 
         $confirmedBooking = Booking::create([
-            'code'         => 'BK-20261202-002',
-            'pet_id'       => $this->pet->id,
-            'owner_id'     => $this->pet->owner_id,
-            'service_id'   => $this->service->id,
-            'doctor_id'    => $this->doctor->id,
+            'code' => 'BK-20261202-002',
+            'pet_id' => $this->pet->id,
+            'owner_id' => $this->pet->owner_id,
+            'service_id' => $this->service->id,
+            'doctor_id' => $this->doctor->id,
             'booking_date' => '2026-12-02',
-            'start_time'   => '11:00:00',
-            'end_time'     => '12:00:00',
-            'status'       => 'confirmed',
-            'created_by'   => $this->admin->id,
+            'start_time' => '11:00:00',
+            'end_time' => '12:00:00',
+            'status' => 'confirmed',
+            'created_by' => $this->admin->id,
         ]);
 
         $reservation = Reservation::factory()->create([
             'booking_id' => $confirmedBooking->id,
-            'room_id'    => $room->id,
-            'status'     => 'reserved',
+            'room_id' => $room->id,
+            'status' => 'reserved',
         ]);
 
         $adminToken = $this->admin->createToken('web')->plainTextToken;
 
-        $this->withHeader('Authorization', 'Bearer ' . $adminToken)
-            ->deleteJson('/api/v1/bookings/' . $inProgressBooking->id)
+        $this->withHeader('Authorization', 'Bearer '.$adminToken)
+            ->deleteJson('/api/v1/bookings/'.$inProgressBooking->id)
             ->assertStatus(422)
             ->assertJsonValidationErrors(['status']);
 
-        $this->withHeader('Authorization', 'Bearer ' . $adminToken)
-            ->deleteJson('/api/v1/bookings/' . $confirmedBooking->id)
+        $this->withHeader('Authorization', 'Bearer '.$adminToken)
+            ->deleteJson('/api/v1/bookings/'.$confirmedBooking->id)
             ->assertStatus(200);
 
         $this->assertSame('cancelled', $confirmedBooking->fresh()->status);
@@ -494,28 +498,28 @@ class BookingTest extends TestCase
     {
         $room = Room::factory()->create();
         $booking = Booking::create([
-            'code'         => 'BK-20261203-001',
-            'pet_id'       => $this->pet->id,
-            'owner_id'     => $this->pet->owner_id,
-            'service_id'   => $this->service->id,
-            'doctor_id'    => $this->doctor->id,
+            'code' => 'BK-20261203-001',
+            'pet_id' => $this->pet->id,
+            'owner_id' => $this->pet->owner_id,
+            'service_id' => $this->service->id,
+            'doctor_id' => $this->doctor->id,
             'booking_date' => '2026-12-03',
-            'start_time'   => '09:00:00',
-            'end_time'     => '10:00:00',
-            'status'       => 'in_progress',
-            'created_by'   => $this->admin->id,
+            'start_time' => '09:00:00',
+            'end_time' => '10:00:00',
+            'status' => 'in_progress',
+            'created_by' => $this->admin->id,
         ]);
 
         $reservation = Reservation::factory()->create([
             'booking_id' => $booking->id,
-            'room_id'    => $room->id,
-            'status'     => 'in_use',
+            'room_id' => $room->id,
+            'status' => 'in_use',
         ]);
 
         $doctorToken = $this->doctor->createToken('web')->plainTextToken;
 
-        $this->withHeader('Authorization', 'Bearer ' . $doctorToken)
-            ->patchJson('/api/v1/bookings/' . $booking->id . '/status', ['status' => 'done'])
+        $this->withHeader('Authorization', 'Bearer '.$doctorToken)
+            ->patchJson('/api/v1/bookings/'.$booking->id.'/status', ['status' => 'done'])
             ->assertStatus(200)
             ->assertJsonPath('data.status', 'done');
 
@@ -526,7 +530,7 @@ class BookingTest extends TestCase
     {
         $adminToken = $this->admin->createToken('web')->plainTextToken;
 
-        $this->withHeader('Authorization', 'Bearer ' . $adminToken)
+        $this->withHeader('Authorization', 'Bearer '.$adminToken)
             ->getJson('/api/v1/bookings?search[]=bad&status[]=pending&date[]=2026')
             ->assertStatus(200);
     }

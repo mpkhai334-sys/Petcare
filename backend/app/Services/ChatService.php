@@ -76,12 +76,12 @@ class ChatService
             $now = now();
 
             $conversation = Conversation::create([
-                'owner_id'        => (int) $data['owner_id'],
-                'doctor_id'       => $doctorId,
-                'subject'         => isset($data['subject']) && trim((string) $data['subject']) !== ''
+                'owner_id' => (int) $data['owner_id'],
+                'doctor_id' => $doctorId,
+                'subject' => isset($data['subject']) && trim((string) $data['subject']) !== ''
                     ? trim((string) $data['subject'])
                     : null,
-                'status'          => 'open',
+                'status' => 'open',
                 'last_message_at' => $initialBody !== '' ? $now : null,
             ]);
 
@@ -89,17 +89,17 @@ class ChatService
 
             if ($initialBody !== '') {
                 $initialMessage = $conversation->messages()->create([
-                    'sender_type'     => 'staff',
-                    'sender_id'       => $actor->id,
-                    'body'            => $initialBody,
+                    'sender_type' => 'staff',
+                    'sender_id' => $actor->id,
+                    'body' => $initialBody,
                     'attachment_path' => null,
-                    'read_at'         => $now,
+                    'read_at' => $now,
                 ]);
             }
 
             return [
                 'conversation' => $conversation->refresh(),
-                'message'      => $initialMessage,
+                'message' => $initialMessage,
             ];
         });
 
@@ -150,15 +150,15 @@ class ChatService
                 }
 
                 if ($attachment !== null) {
-                    $storedPath = Storage::disk('local')->putFile('chat-attachments/' . $locked->id, $attachment);
+                    $storedPath = Storage::disk('local')->putFile('chat-attachments/'.$locked->id, $attachment);
                 }
 
                 $createdMessage = $locked->messages()->create([
-                    'sender_type'     => 'staff',
-                    'sender_id'       => $actor->id,
-                    'body'            => $body,
+                    'sender_type' => 'staff',
+                    'sender_id' => $actor->id,
+                    'body' => $body,
                     'attachment_path' => is_string($storedPath) && $storedPath !== '' ? $storedPath : null,
-                    'read_at'         => now(),
+                    'read_at' => now(),
                 ]);
 
                 $locked->update([

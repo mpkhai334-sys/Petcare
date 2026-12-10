@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Reservation;
 
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class CheckAvailabilityRequest extends FormRequest
@@ -12,15 +13,15 @@ class CheckAvailabilityRequest extends FormRequest
     }
 
     /**
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
         return [
-            'date'       => ['nullable', 'date_format:Y-m-d', 'prohibits:start_at,end_at'],
-            'room_id'    => ['required_without:date', 'required_with:start_at,end_at', 'nullable', 'integer', 'exists:rooms,id'],
-            'start_at'   => ['required_without:date', 'required_with:end_at', 'nullable', 'date'],
-            'end_at'     => array_merge(
+            'date' => ['nullable', 'date_format:Y-m-d', 'prohibits:start_at,end_at'],
+            'room_id' => ['required_without:date', 'required_with:start_at,end_at', 'nullable', 'integer', 'exists:rooms,id'],
+            'start_at' => ['required_without:date', 'required_with:end_at', 'nullable', 'date'],
+            'end_at' => array_merge(
                 ['required_without:date', 'required_with:start_at', 'nullable', 'date'],
                 $this->filled('start_at') ? ['after:start_at'] : [],
             ),
@@ -34,19 +35,19 @@ class CheckAvailabilityRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'date.date_format'         => 'Format tanggal harus YYYY-MM-DD.',
-            'date.prohibits'           => 'Parameter date tidak dapat digabung dengan start_at atau end_at.',
+            'date.date_format' => 'Format tanggal harus YYYY-MM-DD.',
+            'date.prohibits' => 'Parameter date tidak dapat digabung dengan start_at atau end_at.',
             'room_id.required_without' => 'Ruangan wajib dipilih jika tanggal timeline tidak diisi.',
-            'room_id.required_with'    => 'Ruangan wajib dipilih saat mengecek ketersediaan rentang waktu.',
-            'room_id.integer'          => 'ID ruangan tidak valid.',
-            'room_id.exists'           => 'Data ruangan tidak ditemukan.',
-            'start_at.required_without'=> 'Waktu mulai wajib diisi jika tanggal timeline tidak diisi.',
-            'start_at.date'            => 'Format waktu mulai tidak valid.',
-            'end_at.required_without'  => 'Waktu selesai wajib diisi jika tanggal timeline tidak diisi.',
-            'end_at.date'              => 'Format waktu selesai tidak valid.',
-            'end_at.after'             => 'Waktu selesai harus lebih besar dari waktu mulai.',
-            'exclude_id.integer'       => 'ID pengecualian reservasi tidak valid.',
-            'exclude_id.exists'        => 'Data reservasi pengecualian tidak ditemukan.',
+            'room_id.required_with' => 'Ruangan wajib dipilih saat mengecek ketersediaan rentang waktu.',
+            'room_id.integer' => 'ID ruangan tidak valid.',
+            'room_id.exists' => 'Data ruangan tidak ditemukan.',
+            'start_at.required_without' => 'Waktu mulai wajib diisi jika tanggal timeline tidak diisi.',
+            'start_at.date' => 'Format waktu mulai tidak valid.',
+            'end_at.required_without' => 'Waktu selesai wajib diisi jika tanggal timeline tidak diisi.',
+            'end_at.date' => 'Format waktu selesai tidak valid.',
+            'end_at.after' => 'Waktu selesai harus lebih besar dari waktu mulai.',
+            'exclude_id.integer' => 'ID pengecualian reservasi tidak valid.',
+            'exclude_id.exists' => 'Data reservasi pengecualian tidak ditemukan.',
         ];
     }
 }

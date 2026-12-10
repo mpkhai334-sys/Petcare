@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 class AuthTest extends TestCase
@@ -14,14 +15,14 @@ class AuthTest extends TestCase
     public function test_admin_can_login_with_valid_credentials(): void
     {
         $admin = User::factory()->create([
-            'email'     => 'admin@petcare.id',
-            'password'  => Hash::make('password'),
-            'role'      => 'admin',
+            'email' => 'admin@petcare.id',
+            'password' => Hash::make('password'),
+            'role' => 'admin',
             'is_active' => true,
         ]);
 
         $response = $this->postJson('/api/v1/auth/login', [
-            'email'    => 'admin@petcare.id',
+            'email' => 'admin@petcare.id',
             'password' => 'password',
         ]);
 
@@ -42,7 +43,7 @@ class AuthTest extends TestCase
             ->assertJson([
                 'user' => [
                     'email' => 'admin@petcare.id',
-                    'role'  => 'admin',
+                    'role' => 'admin',
                 ],
             ]);
     }
@@ -50,23 +51,23 @@ class AuthTest extends TestCase
     public function test_doctor_can_login_with_valid_credentials(): void
     {
         $doctor = User::factory()->create([
-            'email'          => 'doctor@petcare.id',
-            'password'       => Hash::make('password'),
-            'role'           => 'doctor',
+            'email' => 'doctor@petcare.id',
+            'password' => Hash::make('password'),
+            'role' => 'doctor',
             'specialization' => 'Bedah Hewan',
-            'is_active'      => true,
+            'is_active' => true,
         ]);
 
         $response = $this->postJson('/api/v1/auth/login', [
-            'email'    => 'doctor@petcare.id',
+            'email' => 'doctor@petcare.id',
             'password' => 'password',
         ]);
 
         $response->assertStatus(200)
             ->assertJson([
                 'user' => [
-                    'email'          => 'doctor@petcare.id',
-                    'role'           => 'doctor',
+                    'email' => 'doctor@petcare.id',
+                    'role' => 'doctor',
                     'specialization' => 'Bedah Hewan',
                 ],
             ]);
@@ -75,13 +76,13 @@ class AuthTest extends TestCase
     public function test_user_cannot_login_with_wrong_password(): void
     {
         User::factory()->create([
-            'email'     => 'admin@petcare.id',
-            'password'  => Hash::make('password'),
+            'email' => 'admin@petcare.id',
+            'password' => Hash::make('password'),
             'is_active' => true,
         ]);
 
         $response = $this->postJson('/api/v1/auth/login', [
-            'email'    => 'admin@petcare.id',
+            'email' => 'admin@petcare.id',
             'password' => 'wrong-password',
         ]);
 
@@ -92,13 +93,13 @@ class AuthTest extends TestCase
     public function test_inactive_user_cannot_login(): void
     {
         User::factory()->create([
-            'email'     => 'inactive@petcare.id',
-            'password'  => Hash::make('password'),
+            'email' => 'inactive@petcare.id',
+            'password' => Hash::make('password'),
             'is_active' => false,
         ]);
 
         $response = $this->postJson('/api/v1/auth/login', [
-            'email'    => 'inactive@petcare.id',
+            'email' => 'inactive@petcare.id',
             'password' => 'password',
         ]);
 
@@ -126,22 +127,22 @@ class AuthTest extends TestCase
     public function test_authenticated_user_can_access_me_profile(): void
     {
         $user = User::factory()->create([
-            'email'     => 'doctor@petcare.id',
-            'role'      => 'doctor',
+            'email' => 'doctor@petcare.id',
+            'role' => 'doctor',
             'is_active' => true,
         ]);
 
         $token = $user->createToken('web')->plainTextToken;
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$token)
             ->getJson('/api/v1/auth/me');
 
         $response->assertStatus(200)
             ->assertJson([
                 'user' => [
-                    'id'    => $user->id,
+                    'id' => $user->id,
                     'email' => $user->email,
-                    'role'  => 'doctor',
+                    'role' => 'doctor',
                 ],
             ]);
     }
@@ -149,14 +150,14 @@ class AuthTest extends TestCase
     public function test_authenticated_user_can_logout(): void
     {
         $user = User::factory()->create([
-            'email'     => 'doctor@petcare.id',
-            'role'      => 'doctor',
+            'email' => 'doctor@petcare.id',
+            'role' => 'doctor',
             'is_active' => true,
         ]);
 
         $token = $user->createToken('web')->plainTextToken;
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$token)
             ->postJson('/api/v1/auth/logout');
 
         $response->assertStatus(200)
@@ -167,7 +168,7 @@ class AuthTest extends TestCase
         // Reset auth guard state for subsequent request in same test cycle
         $this->app['auth']->forgetGuards();
 
-        $profileResponse = $this->withHeader('Authorization', 'Bearer ' . $token)
+        $profileResponse = $this->withHeader('Authorization', 'Bearer '.$token)
             ->getJson('/api/v1/auth/me');
 
         $profileResponse->assertStatus(401);
@@ -178,10 +179,10 @@ class AuthTest extends TestCase
         $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
         $token = $admin->createToken('web')->plainTextToken;
 
-        \Illuminate\Support\Facades\Route::get('/api/v1/test-admin-only', fn () => response()->json(['message' => 'ok']))
+        Route::get('/api/v1/test-admin-only', fn () => response()->json(['message' => 'ok']))
             ->middleware(['auth:sanctum', 'role:admin']);
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$token)
             ->getJson('/api/v1/test-admin-only');
 
         $response->assertStatus(200)
@@ -193,10 +194,10 @@ class AuthTest extends TestCase
         $doctor = User::factory()->create(['role' => 'doctor', 'is_active' => true]);
         $token = $doctor->createToken('web')->plainTextToken;
 
-        \Illuminate\Support\Facades\Route::get('/api/v1/test-admin-only', fn () => response()->json(['message' => 'ok']))
+        Route::get('/api/v1/test-admin-only', fn () => response()->json(['message' => 'ok']))
             ->middleware(['auth:sanctum', 'role:admin']);
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$token)
             ->getJson('/api/v1/test-admin-only');
 
         $response->assertStatus(403)
@@ -206,13 +207,13 @@ class AuthTest extends TestCase
     public function test_user_can_login_with_case_insensitive_email(): void
     {
         User::factory()->create([
-            'email'     => 'andi@petcare.id',
-            'password'  => Hash::make('password'),
+            'email' => 'andi@petcare.id',
+            'password' => Hash::make('password'),
             'is_active' => true,
         ]);
 
         $response = $this->postJson('/api/v1/auth/login', [
-            'email'    => '  ANDI@PETCARE.ID  ',
+            'email' => '  ANDI@PETCARE.ID  ',
             'password' => 'password',
         ]);
 
@@ -226,7 +227,7 @@ class AuthTest extends TestCase
 
     public function test_role_middleware_returns_401_if_request_has_no_authenticated_user(): void
     {
-        \Illuminate\Support\Facades\Route::get('/api/v1/test-direct-role', fn () => response()->json(['message' => 'ok']))
+        Route::get('/api/v1/test-direct-role', fn () => response()->json(['message' => 'ok']))
             ->middleware('role:admin');
 
         $response = $this->getJson('/api/v1/test-direct-role');
@@ -238,7 +239,7 @@ class AuthTest extends TestCase
     public function test_login_rejects_non_string_email_payload_with_422(): void
     {
         $response = $this->postJson('/api/v1/auth/login', [
-            'email'    => ['admin@petcare.id'],
+            'email' => ['admin@petcare.id'],
             'password' => 'password',
         ]);
 
@@ -249,7 +250,7 @@ class AuthTest extends TestCase
     public function test_user_cannot_login_with_nonexistent_email(): void
     {
         $response = $this->postJson('/api/v1/auth/login', [
-            'email'    => 'tidakada@petcare.id',
+            'email' => 'tidakada@petcare.id',
             'password' => 'password',
         ]);
 
@@ -264,7 +265,7 @@ class AuthTest extends TestCase
 
         $user->update(['is_active' => false]);
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$token)
             ->getJson('/api/v1/auth/me');
 
         $response->assertStatus(403)
@@ -282,7 +283,7 @@ class AuthTest extends TestCase
             'created_at' => now()->subDays(2),
         ])->save();
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . $newToken->plainTextToken)
+        $response = $this->withHeader('Authorization', 'Bearer '.$newToken->plainTextToken)
             ->getJson('/api/v1/auth/me');
 
         $response->assertStatus(401);
@@ -303,7 +304,7 @@ class AuthTest extends TestCase
         $httpNamedUser = User::factory()->doctor()->create(['avatar' => 'http_avatar.jpg']);
         $externalUser = User::factory()->doctor()->create(['avatar' => 'https://cdn.example.com/avatar.png']);
 
-        $res1 = $this->withHeader('Authorization', 'Bearer ' . $relativeUser->createToken('web')->plainTextToken)
+        $res1 = $this->withHeader('Authorization', 'Bearer '.$relativeUser->createToken('web')->plainTextToken)
             ->getJson('/api/v1/auth/me');
         $res1->assertStatus(200)
             ->assertJsonMissingPath('user.password')
@@ -312,14 +313,14 @@ class AuthTest extends TestCase
 
         $this->app['auth']->forgetGuards();
 
-        $res2 = $this->withHeader('Authorization', 'Bearer ' . $httpNamedUser->createToken('web')->plainTextToken)
+        $res2 = $this->withHeader('Authorization', 'Bearer '.$httpNamedUser->createToken('web')->plainTextToken)
             ->getJson('/api/v1/auth/me');
         $res2->assertStatus(200);
         $this->assertStringEndsWith('/storage/http_avatar.jpg', $res2->json('user.avatar'));
 
         $this->app['auth']->forgetGuards();
 
-        $res3 = $this->withHeader('Authorization', 'Bearer ' . $externalUser->createToken('web')->plainTextToken)
+        $res3 = $this->withHeader('Authorization', 'Bearer '.$externalUser->createToken('web')->plainTextToken)
             ->getJson('/api/v1/auth/me');
         $res3->assertStatus(200)
             ->assertJson([
@@ -331,19 +332,19 @@ class AuthTest extends TestCase
 
     public function test_role_middleware_allows_multiple_permitted_roles(): void
     {
-        \Illuminate\Support\Facades\Route::get('/api/v1/test-multi-role', fn () => response()->json(['message' => 'ok']))
+        Route::get('/api/v1/test-multi-role', fn () => response()->json(['message' => 'ok']))
             ->middleware(['auth:sanctum', 'active', 'role:admin,doctor']);
 
         $admin = User::factory()->admin()->create();
         $doctor = User::factory()->doctor()->create();
 
-        $this->withHeader('Authorization', 'Bearer ' . $admin->createToken('web')->plainTextToken)
+        $this->withHeader('Authorization', 'Bearer '.$admin->createToken('web')->plainTextToken)
             ->getJson('/api/v1/test-multi-role')
             ->assertStatus(200);
 
         $this->app['auth']->forgetGuards();
 
-        $this->withHeader('Authorization', 'Bearer ' . $doctor->createToken('web')->plainTextToken)
+        $this->withHeader('Authorization', 'Bearer '.$doctor->createToken('web')->plainTextToken)
             ->getJson('/api/v1/test-multi-role')
             ->assertStatus(200);
     }
@@ -352,13 +353,13 @@ class AuthTest extends TestCase
     {
         for ($i = 0; $i < 10; $i++) {
             $this->postJson('/api/v1/auth/login', [
-                'email'    => 'ratelimit@petcare.id',
+                'email' => 'ratelimit@petcare.id',
                 'password' => 'wrong-password',
             ])->assertStatus(422);
         }
 
         $this->postJson('/api/v1/auth/login', [
-            'email'    => 'ratelimit@petcare.id',
+            'email' => 'ratelimit@petcare.id',
             'password' => 'wrong-password',
         ])->assertStatus(429);
     }

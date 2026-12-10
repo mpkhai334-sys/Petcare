@@ -15,7 +15,7 @@ class UpdateBookingStatusRequest extends FormRequest
     {
         return [
             'status' => ['required', 'string', 'in:pending,confirmed,in_progress,done,cancelled'],
-            'notes'  => ['nullable', 'string', 'max:1000'],
+            'notes' => ['nullable', 'string', 'max:1000'],
         ];
     }
 
@@ -23,7 +23,7 @@ class UpdateBookingStatusRequest extends FormRequest
     {
         return [
             'status.required' => 'Status baru wajib disertakan.',
-            'status.in'       => 'Pilihan status tidak valid. Status yang diizinkan: pending, confirmed, in_progress, done, cancelled.',
+            'status.in' => 'Pilihan status tidak valid. Status yang diizinkan: pending, confirmed, in_progress, done, cancelled.',
         ];
     }
 }

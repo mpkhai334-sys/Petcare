@@ -44,7 +44,7 @@ class RoomController extends Controller
 
         return response()->json([
             'message' => 'Data ruangan berhasil ditambahkan.',
-            'data'    => new RoomResource($room),
+            'data' => new RoomResource($room),
         ], 201);
     }
 
@@ -61,7 +61,7 @@ class RoomController extends Controller
 
         return response()->json([
             'message' => 'Data ruangan berhasil diperbarui.',
-            'data'    => new RoomResource($room->fresh()),
+            'data' => new RoomResource($room->fresh()),
         ]);
     }
 

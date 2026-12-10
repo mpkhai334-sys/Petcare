@@ -17,7 +17,7 @@ class ServiceTest extends TestCase
         $this->app['auth']->forgetGuards();
         $token = $user->createToken('web')->plainTextToken;
 
-        return $this->withHeader('Authorization', 'Bearer ' . $token);
+        return $this->withHeader('Authorization', 'Bearer '.$token);
     }
 
     public function test_unauthenticated_user_cannot_access_services(): void
@@ -29,12 +29,12 @@ class ServiceTest extends TestCase
     {
         $doctor = User::factory()->doctor()->create();
         $activeService = Service::factory()->create([
-            'name'      => 'Vaksinasi Rabies',
-            'category'  => 'Preventif',
+            'name' => 'Vaksinasi Rabies',
+            'category' => 'Preventif',
             'is_active' => true,
         ]);
         Service::factory()->inactive()->create([
-            'name'     => 'Layanan Nonaktif',
+            'name' => 'Layanan Nonaktif',
             'category' => 'Bedah',
         ]);
 
@@ -52,9 +52,9 @@ class ServiceTest extends TestCase
             ->assertJson(['data' => ['id' => $activeService->id]]);
 
         $this->authAs($doctor)->postJson('/api/v1/services', [
-            'name'             => 'Grooming Medis',
-            'category'         => 'Umum',
-            'price'            => 120000,
+            'name' => 'Grooming Medis',
+            'category' => 'Umum',
+            'price' => 120000,
             'duration_minutes' => 45,
         ])->assertStatus(403);
 
@@ -71,33 +71,33 @@ class ServiceTest extends TestCase
         $admin = User::factory()->admin()->create();
 
         $createResponse = $this->authAs($admin)->postJson('/api/v1/services', [
-            'name'             => 'Sterilisasi Kucing',
-            'category'         => 'Bedah',
-            'price'            => 750000,
+            'name' => 'Sterilisasi Kucing',
+            'category' => 'Bedah',
+            'price' => 750000,
             'duration_minutes' => 90,
         ]);
 
         $createResponse->assertStatus(201)
             ->assertJson([
                 'message' => 'Data layanan berhasil ditambahkan.',
-                'data'    => [
-                    'name'             => 'Sterilisasi Kucing',
-                    'price'            => 750000.0,
+                'data' => [
+                    'name' => 'Sterilisasi Kucing',
+                    'price' => 750000.0,
                     'duration_minutes' => 90,
-                    'is_active'        => true,
+                    'is_active' => true,
                 ],
             ]);
 
         $serviceId = $createResponse->json('data.id');
 
         $this->authAs($admin)->patchJson("/api/v1/services/{$serviceId}", [
-            'price'     => 800000,
+            'price' => 800000,
             'is_active' => false,
         ])
             ->assertStatus(200)
             ->assertJson([
                 'data' => [
-                    'price'     => 800000.0,
+                    'price' => 800000.0,
                     'is_active' => false,
                 ],
             ]);
@@ -108,9 +108,9 @@ class ServiceTest extends TestCase
         $admin = User::factory()->admin()->create();
 
         $this->authAs($admin)->postJson('/api/v1/services', [
-            'name'             => '',
-            'category'         => '',
-            'price'            => -100,
+            'name' => '',
+            'category' => '',
+            'price' => -100,
             'duration_minutes' => 2,
         ])
             ->assertStatus(422)

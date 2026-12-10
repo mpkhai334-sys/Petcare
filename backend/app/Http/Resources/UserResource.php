@@ -15,20 +15,20 @@ class UserResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'id'             => $this->id,
-            'name'           => $this->name,
-            'email'          => $this->email,
-            'role'           => $this->role,
-            'owner_id'       => $this->when($this->role === 'owner', fn () => $this->ownerProfile?->id),
+            'id' => $this->id,
+            'name' => $this->name,
+            'email' => $this->email,
+            'role' => $this->role,
+            'owner_id' => $this->when($this->role === 'owner', fn () => $this->ownerProfile?->id),
             'specialization' => $this->specialization,
-            'avatar'         => $this->avatar
+            'avatar' => $this->avatar
                 ? ((str_starts_with($this->avatar, 'http://') || str_starts_with($this->avatar, 'https://'))
                     ? $this->avatar
-                    : asset('storage/' . ltrim($this->avatar, '/')))
+                    : asset('storage/'.ltrim($this->avatar, '/')))
                 : null,
-            'is_active'      => (bool) $this->is_active,
-            'created_at'     => $this->created_at?->toISOString(),
-            'updated_at'     => $this->updated_at?->toISOString(),
+            'is_active' => (bool) $this->is_active,
+            'created_at' => $this->created_at?->toISOString(),
+            'updated_at' => $this->updated_at?->toISOString(),
         ];
     }
 }

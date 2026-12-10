@@ -15,9 +15,9 @@ class Service extends Model
     protected function casts(): array
     {
         return [
-            'price'            => 'decimal:2',
+            'price' => 'decimal:2',
             'duration_minutes' => 'integer',
-            'is_active'        => 'boolean',
+            'is_active' => 'boolean',
         ];
     }
 

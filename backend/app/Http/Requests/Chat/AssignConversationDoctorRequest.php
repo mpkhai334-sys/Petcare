@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Chat;
 
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class AssignConversationDoctorRequest extends FormRequest
@@ -12,7 +13,7 @@ class AssignConversationDoctorRequest extends FormRequest
     }
 
     /**
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
@@ -28,7 +29,7 @@ class AssignConversationDoctorRequest extends FormRequest
     {
         return [
             'doctor_id.integer' => 'ID dokter tidak valid.',
-            'doctor_id.exists'  => 'Data dokter tidak ditemukan.',
+            'doctor_id.exists' => 'Data dokter tidak ditemukan.',
         ];
     }
 }

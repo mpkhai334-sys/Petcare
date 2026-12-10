@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Dashboard;
 
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -13,12 +14,12 @@ class DashboardScheduleRequest extends FormRequest
     }
 
     /**
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
         return [
-            'date'      => ['nullable', 'date_format:Y-m-d'],
+            'date' => ['nullable', 'date_format:Y-m-d'],
             'doctor_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where('role', 'doctor')],
         ];
     }
@@ -29,9 +30,9 @@ class DashboardScheduleRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'date.date_format'  => 'Format tanggal jadwal harus YYYY-MM-DD.',
+            'date.date_format' => 'Format tanggal jadwal harus YYYY-MM-DD.',
             'doctor_id.integer' => 'ID dokter tidak valid.',
-            'doctor_id.exists'  => 'Data dokter tidak ditemukan.',
+            'doctor_id.exists' => 'Data dokter tidak ditemukan.',
         ];
     }
 }

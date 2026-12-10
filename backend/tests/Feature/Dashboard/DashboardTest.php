@@ -23,7 +23,7 @@ class DashboardTest extends TestCase
         $this->app['auth']->forgetGuards();
         $token = $user->createToken('web')->plainTextToken;
 
-        return $this->withHeader('Authorization', 'Bearer ' . $token);
+        return $this->withHeader('Authorization', 'Bearer '.$token);
     }
 
     public function test_unauthenticated_and_inactive_users_cannot_access_dashboard_endpoints(): void
@@ -55,38 +55,38 @@ class DashboardTest extends TestCase
             ->assertStatus(200)
             ->assertJson([
                 'data' => [
-                    'scope'          => 'clinic',
+                    'scope' => 'clinic',
                     'reference_date' => '2026-11-23',
-                    'totals'         => [
-                        'total_owners'    => 0,
-                        'total_pets'      => 0,
-                        'active_doctors'  => 0,
-                        'active_rooms'    => 0,
+                    'totals' => [
+                        'total_owners' => 0,
+                        'total_pets' => 0,
+                        'active_doctors' => 0,
+                        'active_rooms' => 0,
                         'active_services' => 0,
                     ],
-                    'bookings'       => [
-                        'today'                   => 0,
-                        'period_total'            => 0,
-                        'current_month'           => 0,
+                    'bookings' => [
+                        'today' => 0,
+                        'period_total' => 0,
+                        'current_month' => 0,
                         'completed_current_month' => 0,
-                        'previous_month'          => 0,
+                        'previous_month' => 0,
                         'month_over_month_growth' => 0.0,
-                        'by_status'               => [
-                            'pending'     => 0,
-                            'confirmed'   => 0,
+                        'by_status' => [
+                            'pending' => 0,
+                            'confirmed' => 0,
                             'in_progress' => 0,
-                            'done'        => 0,
-                            'cancelled'   => 0,
+                            'done' => 0,
+                            'cancelled' => 0,
                         ],
                     ],
-                    'revenue'        => [
+                    'revenue' => [
                         'period_completed' => 0.0,
-                        'today_completed'  => 0.0,
+                        'today_completed' => 0.0,
                     ],
-                    'operations'     => [
+                    'operations' => [
                         'active_room_reservations' => 0,
-                        'medical_records_period'   => 0,
-                        'upcoming_follow_ups'      => 0,
+                        'medical_records_period' => 0,
+                        'upcoming_follow_ups' => 0,
                     ],
                 ],
             ]);
@@ -116,78 +116,78 @@ class DashboardTest extends TestCase
 
         // Doctor A: 2 bookings in Nov 2026 (1 done on 2026-11-23, 1 pending on 2026-11-20), 1 in Oct 2026
         $doneA = Booking::factory()->create([
-            'pet_id'       => $pet1->id,
-            'owner_id'     => $owner1->id,
-            'service_id'   => $serviceA->id,
-            'doctor_id'    => $doctorA->id,
+            'pet_id' => $pet1->id,
+            'owner_id' => $owner1->id,
+            'service_id' => $serviceA->id,
+            'doctor_id' => $doctorA->id,
             'booking_date' => '2026-11-23',
-            'status'       => 'done',
-            'created_by'   => $admin->id,
+            'status' => 'done',
+            'created_by' => $admin->id,
         ]);
         $pendingA = Booking::factory()->create([
-            'pet_id'       => $pet1->id,
-            'owner_id'     => $owner1->id,
-            'service_id'   => $serviceB->id,
-            'doctor_id'    => $doctorA->id,
+            'pet_id' => $pet1->id,
+            'owner_id' => $owner1->id,
+            'service_id' => $serviceB->id,
+            'doctor_id' => $doctorA->id,
             'booking_date' => '2026-11-20',
-            'status'       => 'pending',
-            'created_by'   => $admin->id,
+            'status' => 'pending',
+            'created_by' => $admin->id,
         ]);
         Booking::factory()->create([
-            'pet_id'       => $pet1->id,
-            'owner_id'     => $owner1->id,
-            'service_id'   => $serviceA->id,
-            'doctor_id'    => $doctorA->id,
+            'pet_id' => $pet1->id,
+            'owner_id' => $owner1->id,
+            'service_id' => $serviceA->id,
+            'doctor_id' => $doctorA->id,
             'booking_date' => '2026-10-15',
-            'status'       => 'done',
-            'created_by'   => $admin->id,
+            'status' => 'done',
+            'created_by' => $admin->id,
         ]);
 
         // Doctor B: 2 bookings in Nov 2026 (1 done, 1 cancelled)
         $doneB = Booking::factory()->create([
-            'pet_id'       => $pet2->id,
-            'owner_id'     => $owner2->id,
-            'service_id'   => $serviceB->id,
-            'doctor_id'    => $doctorB->id,
+            'pet_id' => $pet2->id,
+            'owner_id' => $owner2->id,
+            'service_id' => $serviceB->id,
+            'doctor_id' => $doctorB->id,
             'booking_date' => '2026-11-23',
-            'status'       => 'done',
-            'created_by'   => $admin->id,
+            'status' => 'done',
+            'created_by' => $admin->id,
         ]);
         Booking::factory()->create([
-            'pet_id'       => $pet2->id,
-            'owner_id'     => $owner2->id,
-            'service_id'   => $serviceA->id,
-            'doctor_id'    => $doctorB->id,
+            'pet_id' => $pet2->id,
+            'owner_id' => $owner2->id,
+            'service_id' => $serviceA->id,
+            'doctor_id' => $doctorB->id,
             'booking_date' => '2026-11-22',
-            'status'       => 'cancelled',
-            'created_by'   => $admin->id,
+            'status' => 'cancelled',
+            'created_by' => $admin->id,
         ]);
 
         // Active room reservations: 1 linked to Doctor A, 1 standalone
         Reservation::factory()->create([
-            'room_id'    => $room1->id,
+            'room_id' => $room1->id,
             'booking_id' => $pendingA->id,
-            'status'     => 'reserved',
+            'status' => 'reserved',
         ]);
         Reservation::factory()->create([
-            'room_id'    => $room1->id,
+            'room_id' => $room1->id,
             'booking_id' => null,
-            'status'     => 'in_use',
+            'status' => 'in_use',
         ]);
 
         // Medical records in Nov 2026
         $recA = MedicalRecord::factory()->create([
-            'booking_id'     => $doneA->id,
-            'pet_id'         => $pet1->id,
-            'doctor_id'      => $doctorA->id,
+            'booking_id' => $doneA->id,
+            'pet_id' => $pet1->id,
+            'doctor_id' => $doctorA->id,
             'follow_up_date' => '2026-11-30',
         ]);
         $recA->forceFill(['created_at' => '2026-11-23 10:00:00'])->save();
 
         $recB = MedicalRecord::factory()->create([
-            'booking_id'     => $doneB->id,
-            'pet_id'         => $pet2->id,
-            'doctor_id'      => $doctorB->id,
+            'booking_id' => $doneB->id,
+            'pet_id' => $pet2->id,
+            'doctor_id' => $doctorB->id,
             'follow_up_date' => '2026-11-20', // past relative to 2026-11-23
         ]);
         $recB->forceFill(['created_at' => '2026-11-23 11:00:00'])->save();
@@ -198,37 +198,37 @@ class DashboardTest extends TestCase
             ->assertStatus(200)
             ->assertJson([
                 'data' => [
-                    'scope'    => 'clinic',
-                    'totals'   => [
-                        'total_owners'    => 3,
-                        'total_pets'      => 3,
-                        'active_doctors'  => 2,
-                        'active_rooms'    => 1,
+                    'scope' => 'clinic',
+                    'totals' => [
+                        'total_owners' => 3,
+                        'total_pets' => 3,
+                        'active_doctors' => 2,
+                        'active_rooms' => 1,
                         'active_services' => 2,
                     ],
                     'bookings' => [
-                        'today'                   => 2,
-                        'period_total'            => 4,
-                        'current_month'           => 4,
+                        'today' => 2,
+                        'period_total' => 4,
+                        'current_month' => 4,
                         'completed_current_month' => 2,
-                        'previous_month'          => 1,
+                        'previous_month' => 1,
                         'month_over_month_growth' => 300.0,
-                        'by_status'               => [
-                            'pending'     => 1,
-                            'confirmed'   => 0,
+                        'by_status' => [
+                            'pending' => 1,
+                            'confirmed' => 0,
                             'in_progress' => 0,
-                            'done'        => 2,
-                            'cancelled'   => 1,
+                            'done' => 2,
+                            'cancelled' => 1,
                         ],
                     ],
-                    'revenue'  => [
+                    'revenue' => [
                         'period_completed' => 350000.0,
-                        'today_completed'  => 350000.0,
+                        'today_completed' => 350000.0,
                     ],
                     'operations' => [
                         'active_room_reservations' => 2,
-                        'medical_records_period'   => 2,
-                        'upcoming_follow_ups'      => 1,
+                        'medical_records_period' => 2,
+                        'upcoming_follow_ups' => 1,
                     ],
                 ],
             ]);
@@ -239,11 +239,11 @@ class DashboardTest extends TestCase
             ->assertStatus(200)
             ->assertJson([
                 'data' => [
-                    'scope'    => 'doctor_filtered',
+                    'scope' => 'doctor_filtered',
                     'bookings' => [
                         'period_total' => 2,
                     ],
-                    'revenue'  => [
+                    'revenue' => [
                         'period_completed' => 100000.0,
                     ],
                 ],
@@ -255,26 +255,26 @@ class DashboardTest extends TestCase
             ->assertStatus(200)
             ->assertJson([
                 'data' => [
-                    'scope'    => 'doctor',
-                    'totals'   => [
-                        'total_owners'   => 1,
-                        'total_pets'     => 1,
+                    'scope' => 'doctor',
+                    'totals' => [
+                        'total_owners' => 1,
+                        'total_pets' => 1,
                         'active_doctors' => 1,
                     ],
                     'bookings' => [
-                        'today'                   => 1,
-                        'period_total'            => 2,
-                        'previous_month'          => 1,
+                        'today' => 1,
+                        'period_total' => 2,
+                        'previous_month' => 1,
                         'month_over_month_growth' => 100.0,
                     ],
-                    'revenue'  => [
+                    'revenue' => [
                         'period_completed' => 250000.0,
-                        'today_completed'  => 250000.0,
+                        'today_completed' => 250000.0,
                     ],
                     'operations' => [
                         'active_room_reservations' => 1,
-                        'medical_records_period'   => 1,
-                        'upcoming_follow_ups'      => 1,
+                        'medical_records_period' => 1,
+                        'upcoming_follow_ups' => 1,
                     ],
                 ],
             ]);
@@ -319,19 +319,19 @@ class DashboardTest extends TestCase
                 'data' => [
                     'items' => [
                         [
-                            'service_id'        => $vaksin->id,
-                            'name'              => 'Vaksinasi',
-                            'bookings_count'    => 3,
-                            'completed_count'   => 2,
+                            'service_id' => $vaksin->id,
+                            'name' => 'Vaksinasi',
+                            'bookings_count' => 3,
+                            'completed_count' => 2,
                             'estimated_revenue' => 300000.0,
-                            'percentage'        => 60.0,
+                            'percentage' => 60.0,
                         ],
                         [
-                            'service_id'        => $bedah->id,
-                            'bookings_count'    => 1,
-                            'completed_count'   => 1,
+                            'service_id' => $bedah->id,
+                            'bookings_count' => 1,
+                            'completed_count' => 1,
                             'estimated_revenue' => 1000000.0,
-                            'percentage'        => 20.0,
+                            'percentage' => 20.0,
                         ],
                     ],
                 ],
@@ -362,42 +362,42 @@ class DashboardTest extends TestCase
 
         $room = Room::factory()->create(['name' => 'Surgical Room', 'type' => 'Bedah']);
         $bookingA = Booking::factory()->create([
-            'doctor_id'    => $doctorA->id,
+            'doctor_id' => $doctorA->id,
             'booking_date' => '2026-11-23',
-            'start_time'   => '09:00:00',
-            'end_time'     => '10:00:00',
-            'status'       => 'confirmed',
-            'created_by'   => $admin->id,
+            'start_time' => '09:00:00',
+            'end_time' => '10:00:00',
+            'status' => 'confirmed',
+            'created_by' => $admin->id,
         ]);
         Booking::factory()->create([
-            'doctor_id'    => $doctorB->id,
+            'doctor_id' => $doctorB->id,
             'booking_date' => '2026-11-23',
-            'start_time'   => '10:00:00',
-            'end_time'     => '11:00:00',
-            'status'       => 'pending',
-            'created_by'   => $admin->id,
+            'start_time' => '10:00:00',
+            'end_time' => '11:00:00',
+            'status' => 'pending',
+            'created_by' => $admin->id,
         ]);
 
         Reservation::factory()->create([
-            'room_id'    => $room->id,
+            'room_id' => $room->id,
             'booking_id' => $bookingA->id,
-            'start_at'   => '2026-11-23 09:00:00',
-            'end_at'     => '2026-11-23 10:00:00',
-            'status'     => 'reserved',
+            'start_at' => '2026-11-23 09:00:00',
+            'end_at' => '2026-11-23 10:00:00',
+            'status' => 'reserved',
         ]);
         Reservation::factory()->create([
-            'room_id'    => $room->id,
+            'room_id' => $room->id,
             'booking_id' => null,
-            'start_at'   => '2026-11-23 13:00:00',
-            'end_at'     => '2026-11-23 14:00:00',
-            'status'     => 'in_use',
+            'start_at' => '2026-11-23 13:00:00',
+            'end_at' => '2026-11-23 14:00:00',
+            'status' => 'in_use',
         ]);
         Reservation::factory()->create([
-            'room_id'    => $room->id,
+            'room_id' => $room->id,
             'booking_id' => null,
-            'start_at'   => '2026-11-23 15:00:00',
-            'end_at'     => '2026-11-23 16:00:00',
-            'status'     => 'cancelled',
+            'start_at' => '2026-11-23 15:00:00',
+            'end_at' => '2026-11-23 16:00:00',
+            'status' => 'cancelled',
         ]);
 
         // Admin sees both active doctors (not inactive doctor) and 2 active room reservations
@@ -436,25 +436,25 @@ class DashboardTest extends TestCase
         $prevMonth = $today->copy()->startOfMonth()->subMonthNoOverflow();
 
         Booking::factory()->create([
-            'doctor_id'    => $doctorA->id,
-            'service_id'   => $service->id,
+            'doctor_id' => $doctorA->id,
+            'service_id' => $service->id,
             'booking_date' => $today->format('Y-m-d'),
-            'status'       => 'done',
-            'created_by'   => $admin->id,
+            'status' => 'done',
+            'created_by' => $admin->id,
         ]);
         Booking::factory()->create([
-            'doctor_id'    => $doctorB->id,
-            'service_id'   => $service->id,
+            'doctor_id' => $doctorB->id,
+            'service_id' => $service->id,
             'booking_date' => $today->copy()->subDays(2)->format('Y-m-d'),
-            'status'       => 'cancelled',
-            'created_by'   => $admin->id,
+            'status' => 'cancelled',
+            'created_by' => $admin->id,
         ]);
         Booking::factory()->create([
-            'doctor_id'    => $doctorA->id,
-            'service_id'   => $service->id,
+            'doctor_id' => $doctorA->id,
+            'service_id' => $service->id,
             'booking_date' => $prevMonth->format('Y-m-10'),
-            'status'       => 'done',
-            'created_by'   => $admin->id,
+            'status' => 'done',
+            'created_by' => $admin->id,
         ]);
 
         // Monthly series (6 months)

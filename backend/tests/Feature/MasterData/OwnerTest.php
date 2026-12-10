@@ -18,7 +18,7 @@ class OwnerTest extends TestCase
         $this->app['auth']->forgetGuards();
         $token = $user->createToken('web')->plainTextToken;
 
-        return $this->withHeader('Authorization', 'Bearer ' . $token);
+        return $this->withHeader('Authorization', 'Bearer '.$token);
     }
 
     public function test_unauthenticated_user_cannot_access_owners(): void
@@ -55,8 +55,8 @@ class OwnerTest extends TestCase
             ->assertJson([
                 'data' => [
                     [
-                        'id'         => $budi->id,
-                        'name'       => 'Budi Raharjo',
+                        'id' => $budi->id,
+                        'name' => 'Budi Raharjo',
                         'pets_count' => 2,
                     ],
                 ],
@@ -68,23 +68,23 @@ class OwnerTest extends TestCase
         $doctor = User::factory()->doctor()->create();
 
         $response = $this->authAs($doctor)->postJson('/api/v1/owners', [
-            'name'    => 'Dian Purnomo',
-            'phone'   => '083456789012',
-            'email'   => '  DIAN@Example.COM  ',
+            'name' => 'Dian Purnomo',
+            'phone' => '083456789012',
+            'email' => '  DIAN@Example.COM  ',
             'address' => 'Jl. Melati No. 10',
         ]);
 
         $response->assertStatus(201)
             ->assertJson([
                 'message' => 'Data pemilik berhasil ditambahkan.',
-                'data'    => [
-                    'name'  => 'Dian Purnomo',
+                'data' => [
+                    'name' => 'Dian Purnomo',
                     'email' => 'dian@example.com',
                 ],
             ]);
 
         $this->assertDatabaseHas('owners', [
-            'name'  => 'Dian Purnomo',
+            'name' => 'Dian Purnomo',
             'email' => 'dian@example.com',
         ]);
     }
@@ -110,9 +110,9 @@ class OwnerTest extends TestCase
             ->assertStatus(200)
             ->assertJson([
                 'data' => [
-                    'id'         => $owner->id,
+                    'id' => $owner->id,
                     'pets_count' => 1,
-                    'pets'       => [
+                    'pets' => [
                         ['id' => $pet->id, 'name' => 'Milo'],
                     ],
                 ],
@@ -134,13 +134,13 @@ class OwnerTest extends TestCase
         $owner = Owner::factory()->create(['name' => 'Nama Lama', 'email' => 'old@example.com']);
 
         $this->authAs($doctor)->patchJson("/api/v1/owners/{$owner->id}", [
-            'name'  => 'Nama Baru',
+            'name' => 'Nama Baru',
             'email' => '',
         ])
             ->assertStatus(200)
             ->assertJson([
                 'data' => [
-                    'name'  => 'Nama Baru',
+                    'name' => 'Nama Baru',
                     'email' => null,
                 ],
             ]);
@@ -178,7 +178,7 @@ class OwnerTest extends TestCase
         $admin = User::factory()->admin()->create();
 
         $this->authAs($admin)->postJson('/api/v1/owners', [
-            'name'  => 'Test Pemilik',
+            'name' => 'Test Pemilik',
             'phone' => '081234567890',
             'email' => ['invalid@example.com'],
         ])

@@ -17,7 +17,7 @@ class UserStaffTest extends TestCase
         $this->app['auth']->forgetGuards();
         $token = $user->createToken('web')->plainTextToken;
 
-        return $this->withHeader('Authorization', 'Bearer ' . $token);
+        return $this->withHeader('Authorization', 'Bearer '.$token);
     }
 
     public function test_unauthenticated_user_cannot_access_doctors_or_users(): void
@@ -29,7 +29,7 @@ class UserStaffTest extends TestCase
     public function test_admin_and_doctor_can_list_active_doctors_and_filter(): void
     {
         $requester = User::factory()->doctor()->create([
-            'name'           => 'Dr. Rina',
+            'name' => 'Dr. Rina',
             'specialization' => 'Umum',
         ]);
         $activeBedah = User::factory()->doctor('Bedah Hewan')->create([
@@ -69,10 +69,10 @@ class UserStaffTest extends TestCase
         $this->authAs($doctor)->getJson('/api/v1/users')->assertStatus(403);
         $this->authAs($doctor)->getJson("/api/v1/users/{$target->id}")->assertStatus(403);
         $this->authAs($doctor)->postJson('/api/v1/users', [
-            'name'     => 'Staf Baru',
-            'email'    => 'staf@petcare.id',
+            'name' => 'Staf Baru',
+            'email' => 'staf@petcare.id',
             'password' => 'password123',
-            'role'     => 'doctor',
+            'role' => 'doctor',
         ])->assertStatus(403);
         $this->authAs($doctor)->patchJson("/api/v1/users/{$target->id}", [
             'name' => 'Ubah Nama',
@@ -91,10 +91,10 @@ class UserStaffTest extends TestCase
             ->assertJsonCount(1, 'data');
 
         $createResponse = $this->authAs($admin)->postJson('/api/v1/users', [
-            'name'           => 'Dr. Citra',
-            'email'          => '  CITRA@PetCare.id  ',
-            'password'       => 'secret1234',
-            'role'           => 'doctor',
+            'name' => 'Dr. Citra',
+            'email' => '  CITRA@PetCare.id  ',
+            'password' => 'secret1234',
+            'role' => 'doctor',
             'specialization' => 'Dermatologi Hewan',
         ]);
 
@@ -102,12 +102,12 @@ class UserStaffTest extends TestCase
             ->assertJsonMissingPath('data.password')
             ->assertJson([
                 'message' => 'Data staf berhasil ditambahkan.',
-                'data'    => [
-                    'name'           => 'Dr. Citra',
-                    'email'          => 'citra@petcare.id',
-                    'role'           => 'doctor',
+                'data' => [
+                    'name' => 'Dr. Citra',
+                    'email' => 'citra@petcare.id',
+                    'role' => 'doctor',
                     'specialization' => 'Dermatologi Hewan',
-                    'is_active'      => true,
+                    'is_active' => true,
                 ],
             ]);
 
@@ -124,10 +124,10 @@ class UserStaffTest extends TestCase
         $admin = User::factory()->admin()->create(['email' => 'existing@petcare.id']);
 
         $this->authAs($admin)->postJson('/api/v1/users', [
-            'name'     => '',
-            'email'    => 'EXISTING@petcare.id',
+            'name' => '',
+            'email' => 'EXISTING@petcare.id',
             'password' => '123',
-            'role'     => 'owner',
+            'role' => 'owner',
         ])
             ->assertStatus(422)
             ->assertJsonValidationErrors(['name', 'email', 'password', 'role']);
@@ -137,7 +137,7 @@ class UserStaffTest extends TestCase
     {
         $admin = User::factory()->admin()->create();
         $staff = User::factory()->doctor()->create([
-            'password'  => Hash::make('old-password'),
+            'password' => Hash::make('old-password'),
             'is_active' => true,
         ]);
         $staffToken = $staff->createToken('web')->plainTextToken;
@@ -153,7 +153,7 @@ class UserStaffTest extends TestCase
 
         // Update with password changes password and deactivating revokes existing tokens
         $this->authAs($admin)->patchJson("/api/v1/users/{$staff->id}", [
-            'password'  => 'new-password123',
+            'password' => 'new-password123',
             'is_active' => false,
         ])
             ->assertStatus(200)
@@ -163,7 +163,7 @@ class UserStaffTest extends TestCase
         $this->assertSame(0, $staff->tokens()->count());
 
         $this->app['auth']->forgetGuards();
-        $this->withHeader('Authorization', 'Bearer ' . $staffToken)
+        $this->withHeader('Authorization', 'Bearer '.$staffToken)
             ->getJson('/api/v1/auth/me')
             ->assertStatus(401);
     }
@@ -192,7 +192,7 @@ class UserStaffTest extends TestCase
         $creatorAdmin = User::factory()->admin()->create();
 
         Booking::factory()->create([
-            'doctor_id'  => $doctorWithBooking->id,
+            'doctor_id' => $doctorWithBooking->id,
             'created_by' => $creatorAdmin->id,
         ]);
 
@@ -214,10 +214,10 @@ class UserStaffTest extends TestCase
         $admin = User::factory()->admin()->create();
 
         $this->authAs($admin)->postJson('/api/v1/users', [
-            'name'     => 'Staf Baru',
-            'email'    => ['staf@petcare.id'],
+            'name' => 'Staf Baru',
+            'email' => ['staf@petcare.id'],
             'password' => 'secret1234',
-            'role'     => 'doctor',
+            'role' => 'doctor',
         ])
             ->assertStatus(422)
             ->assertJsonValidationErrors(['email']);

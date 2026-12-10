@@ -38,7 +38,7 @@ class OwnerController extends Controller
 
         return response()->json([
             'message' => 'Data pemilik berhasil ditambahkan.',
-            'data'    => new OwnerResource($owner),
+            'data' => new OwnerResource($owner),
         ], 201);
     }
 
@@ -64,7 +64,7 @@ class OwnerController extends Controller
 
         return response()->json([
             'message' => 'Data pemilik berhasil diperbarui.',
-            'data'    => new OwnerResource($owner->fresh()),
+            'data' => new OwnerResource($owner->fresh()),
         ]);
     }
 

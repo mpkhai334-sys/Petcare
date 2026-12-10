@@ -18,7 +18,7 @@ class ReservationTest extends TestCase
         $this->app['auth']->forgetGuards();
         $token = $user->createToken('web')->plainTextToken;
 
-        return $this->withHeader('Authorization', 'Bearer ' . $token);
+        return $this->withHeader('Authorization', 'Bearer '.$token);
     }
 
     public function test_unauthenticated_and_inactive_users_cannot_access_reservations(): void
@@ -38,19 +38,19 @@ class ReservationTest extends TestCase
         $booking = Booking::factory()->create(['code' => 'BK-20261210-001', 'doctor_id' => $doctor->id]);
 
         $target = Reservation::factory()->create([
-            'room_id'    => $surgicalRoom->id,
+            'room_id' => $surgicalRoom->id,
             'booking_id' => $booking->id,
-            'start_at'   => '2026-12-10 09:00:00',
-            'end_at'     => '2026-12-10 11:00:00',
-            'status'     => 'reserved',
-            'notes'      => 'Sterilisasi kucing',
+            'start_at' => '2026-12-10 09:00:00',
+            'end_at' => '2026-12-10 11:00:00',
+            'status' => 'reserved',
+            'notes' => 'Sterilisasi kucing',
         ]);
         Reservation::factory()->create([
-            'room_id'  => $dentalRoom->id,
+            'room_id' => $dentalRoom->id,
             'start_at' => '2026-12-11 13:00:00',
-            'end_at'   => '2026-12-11 14:00:00',
-            'status'   => 'cancelled',
-            'notes'    => 'Scaling gigi',
+            'end_at' => '2026-12-11 14:00:00',
+            'status' => 'cancelled',
+            'notes' => 'Scaling gigi',
         ]);
 
         $this->authAs($doctor)
@@ -78,16 +78,16 @@ class ReservationTest extends TestCase
         $inactiveRoom = Room::factory()->inactive()->create(['name' => 'Maintenance Room']);
 
         $existing = Reservation::factory()->create([
-            'room_id'  => $activeRoom->id,
+            'room_id' => $activeRoom->id,
             'start_at' => '2026-12-10 09:00:00',
-            'end_at'   => '2026-12-10 11:00:00',
-            'status'   => 'reserved',
+            'end_at' => '2026-12-10 11:00:00',
+            'status' => 'reserved',
         ]);
         Reservation::factory()->create([
-            'room_id'  => $activeRoom->id,
+            'room_id' => $activeRoom->id,
             'start_at' => '2026-12-10 13:00:00',
-            'end_at'   => '2026-12-10 14:00:00',
-            'status'   => 'cancelled',
+            'end_at' => '2026-12-10 14:00:00',
+            'status' => 'cancelled',
         ]);
 
         // Overlapping slot returns available=false with conflict
@@ -126,7 +126,7 @@ class ReservationTest extends TestCase
                 'date' => '2026-12-10',
                 'data' => [
                     [
-                        'room'  => ['id' => $activeRoom->id],
+                        'room' => ['id' => $activeRoom->id],
                         'slots' => [['id' => $existing->id]],
                     ],
                 ],
@@ -142,50 +142,50 @@ class ReservationTest extends TestCase
 
         // Standalone clinic reservation (admin only)
         $this->authAs($admin)->postJson('/api/v1/reservations', [
-            'room_id'  => $room->id,
+            'room_id' => $room->id,
             'start_at' => '2026-12-12 09:00:00',
-            'end_at'   => '2026-12-12 10:30:00',
-            'notes'    => 'Sterilisasi alat & ruangan',
+            'end_at' => '2026-12-12 10:30:00',
+            'notes' => 'Sterilisasi alat & ruangan',
         ])
             ->assertStatus(201)
             ->assertJson([
                 'data' => [
-                    'room_id'    => $room->id,
+                    'room_id' => $room->id,
                     'booking_id' => null,
-                    'status'     => 'reserved',
+                    'status' => 'reserved',
                 ],
             ]);
 
         // Exact back-to-back booking-linked reservation succeeds for doctor
         $this->authAs($doctor)->postJson('/api/v1/reservations', [
-            'room_id'    => $room->id,
+            'room_id' => $room->id,
             'booking_id' => $booking->id,
-            'start_at'   => '2026-12-12 10:30:00',
-            'end_at'     => '2026-12-12 12:00:00',
+            'start_at' => '2026-12-12 10:30:00',
+            'end_at' => '2026-12-12 12:00:00',
         ])
             ->assertStatus(201)
             ->assertJson([
                 'data' => [
                     'booking_id' => $booking->id,
-                    'status'     => 'reserved',
+                    'status' => 'reserved',
                 ],
             ]);
 
         // Overlapping time fails with 422
         $this->authAs($admin)->postJson('/api/v1/reservations', [
-            'room_id'  => $room->id,
+            'room_id' => $room->id,
             'start_at' => '2026-12-12 10:00:00',
-            'end_at'   => '2026-12-12 11:00:00',
+            'end_at' => '2026-12-12 11:00:00',
         ])
             ->assertStatus(422)
             ->assertJsonValidationErrors(['start_at']);
 
         // Duplicate active reservation for same booking fails with 422
         $this->authAs($doctor)->postJson('/api/v1/reservations', [
-            'room_id'    => $room->id,
+            'room_id' => $room->id,
             'booking_id' => $booking->id,
-            'start_at'   => '2026-12-12 14:00:00',
-            'end_at'     => '2026-12-12 15:00:00',
+            'start_at' => '2026-12-12 14:00:00',
+            'end_at' => '2026-12-12 15:00:00',
         ])
             ->assertStatus(422)
             ->assertJsonValidationErrors(['booking_id']);
@@ -199,46 +199,46 @@ class ReservationTest extends TestCase
         $cancelledBooking = Booking::factory()->create(['status' => 'cancelled']);
 
         Reservation::factory()->create([
-            'room_id'  => $activeRoom->id,
+            'room_id' => $activeRoom->id,
             'start_at' => '2026-12-13 09:00:00',
-            'end_at'   => '2026-12-13 11:00:00',
-            'status'   => 'cancelled',
+            'end_at' => '2026-12-13 11:00:00',
+            'status' => 'cancelled',
         ]);
         Reservation::factory()->create([
-            'room_id'  => $activeRoom->id,
+            'room_id' => $activeRoom->id,
             'start_at' => '2026-12-13 13:00:00',
-            'end_at'   => '2026-12-13 14:00:00',
-            'status'   => 'finished',
+            'end_at' => '2026-12-13 14:00:00',
+            'status' => 'finished',
         ]);
 
         // Allowed over cancelled and finished reservations
         $this->authAs($admin)->postJson('/api/v1/reservations', [
-            'room_id'  => $activeRoom->id,
+            'room_id' => $activeRoom->id,
             'start_at' => '2026-12-13 09:30:00',
-            'end_at'   => '2026-12-13 10:30:00',
+            'end_at' => '2026-12-13 10:30:00',
         ])->assertStatus(201);
 
         $this->authAs($admin)->postJson('/api/v1/reservations', [
-            'room_id'  => $activeRoom->id,
+            'room_id' => $activeRoom->id,
             'start_at' => '2026-12-13 13:00:00',
-            'end_at'   => '2026-12-13 14:00:00',
+            'end_at' => '2026-12-13 14:00:00',
         ])->assertStatus(201);
 
         // Inactive room rejected
         $this->authAs($admin)->postJson('/api/v1/reservations', [
-            'room_id'  => $inactiveRoom->id,
+            'room_id' => $inactiveRoom->id,
             'start_at' => '2026-12-13 15:00:00',
-            'end_at'   => '2026-12-13 16:00:00',
+            'end_at' => '2026-12-13 16:00:00',
         ])
             ->assertStatus(422)
             ->assertJsonValidationErrors(['room_id']);
 
         // Cancelled booking rejected
         $this->authAs($admin)->postJson('/api/v1/reservations', [
-            'room_id'    => $activeRoom->id,
+            'room_id' => $activeRoom->id,
             'booking_id' => $cancelledBooking->id,
-            'start_at'   => '2026-12-13 15:00:00',
-            'end_at'     => '2026-12-13 16:00:00',
+            'start_at' => '2026-12-13 15:00:00',
+            'end_at' => '2026-12-13 16:00:00',
         ])
             ->assertStatus(422)
             ->assertJsonValidationErrors(['booking_id']);
@@ -253,20 +253,20 @@ class ReservationTest extends TestCase
 
         $bookingDoctorA = Booking::factory()->create(['doctor_id' => $doctorA->id, 'status' => 'confirmed']);
         $reservationA = Reservation::factory()->create([
-            'room_id'    => $room->id,
+            'room_id' => $room->id,
             'booking_id' => $bookingDoctorA->id,
-            'start_at'   => '2026-12-14 09:00:00',
-            'end_at'     => '2026-12-14 10:00:00',
-            'status'     => 'reserved',
+            'start_at' => '2026-12-14 09:00:00',
+            'end_at' => '2026-12-14 10:00:00',
+            'status' => 'reserved',
         ]);
 
         // Doctor B forbidden on Doctor A's booking
         $otherBooking = Booking::factory()->create(['doctor_id' => $doctorA->id, 'status' => 'confirmed']);
         $this->authAs($doctorB)->postJson('/api/v1/reservations', [
-            'room_id'    => $room->id,
+            'room_id' => $room->id,
             'booking_id' => $otherBooking->id,
-            'start_at'   => '2026-12-14 11:00:00',
-            'end_at'     => '2026-12-14 12:00:00',
+            'start_at' => '2026-12-14 11:00:00',
+            'end_at' => '2026-12-14 12:00:00',
         ])->assertStatus(403);
 
         $this->authAs($doctorB)->patchJson("/api/v1/reservations/{$reservationA->id}", [
@@ -289,34 +289,34 @@ class ReservationTest extends TestCase
         $room = Room::factory()->create();
 
         $first = Reservation::factory()->create([
-            'room_id'  => $room->id,
+            'room_id' => $room->id,
             'start_at' => '2026-12-15 09:00:00',
-            'end_at'   => '2026-12-15 11:00:00',
-            'status'   => 'reserved',
+            'end_at' => '2026-12-15 11:00:00',
+            'status' => 'reserved',
         ]);
         Reservation::factory()->create([
-            'room_id'  => $room->id,
+            'room_id' => $room->id,
             'start_at' => '2026-12-15 13:00:00',
-            'end_at'   => '2026-12-15 14:00:00',
-            'status'   => 'in_use',
+            'end_at' => '2026-12-15 14:00:00',
+            'status' => 'in_use',
         ]);
         $finished = Reservation::factory()->create([
-            'room_id'  => $room->id,
+            'room_id' => $room->id,
             'start_at' => '2026-12-15 15:00:00',
-            'end_at'   => '2026-12-15 16:00:00',
-            'status'   => 'finished',
+            'end_at' => '2026-12-15 16:00:00',
+            'status' => 'finished',
         ]);
 
         // Reschedule overlapping own previous window succeeds without self-conflict; direct status ignored
         $this->authAs($admin)->patchJson("/api/v1/reservations/{$first->id}", [
             'start_at' => '2026-12-15 09:30:00',
-            'end_at'   => '2026-12-15 11:30:00',
-            'status'   => 'finished',
+            'end_at' => '2026-12-15 11:30:00',
+            'status' => 'finished',
         ])
             ->assertStatus(200)
             ->assertJson([
                 'data' => [
-                    'id'     => $first->id,
+                    'id' => $first->id,
                     'status' => 'reserved',
                 ],
             ]);
@@ -324,7 +324,7 @@ class ReservationTest extends TestCase
         // Reschedule colliding with second reservation fails 422
         $this->authAs($admin)->patchJson("/api/v1/reservations/{$first->id}", [
             'start_at' => '2026-12-15 12:30:00',
-            'end_at'   => '2026-12-15 13:30:00',
+            'end_at' => '2026-12-15 13:30:00',
         ])->assertStatus(422);
 
         // Partial update making start_at >= existing end_at fails 422

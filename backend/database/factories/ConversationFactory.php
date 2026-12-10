@@ -20,10 +20,10 @@ class ConversationFactory extends Factory
     public function definition(): array
     {
         return [
-            'owner_id'        => Owner::factory(),
-            'doctor_id'       => User::factory()->doctor(),
-            'subject'         => fake()->sentence(4),
-            'status'          => 'open',
+            'owner_id' => Owner::factory(),
+            'doctor_id' => User::factory()->doctor(),
+            'subject' => fake()->sentence(4),
+            'status' => 'open',
             'last_message_at' => now(),
         ];
     }

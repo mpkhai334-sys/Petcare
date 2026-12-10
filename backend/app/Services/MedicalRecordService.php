@@ -54,15 +54,15 @@ class MedicalRecordService
                 );
 
                 $record = MedicalRecord::create([
-                    'booking_id'      => $booking->id,
-                    'pet_id'          => $booking->pet_id,
-                    'doctor_id'       => $doctor->id,
-                    'diagnosis'       => $data['diagnosis'],
-                    'treatment'       => $data['treatment'],
-                    'prescription'    => $data['prescription'] ?? null,
+                    'booking_id' => $booking->id,
+                    'pet_id' => $booking->pet_id,
+                    'doctor_id' => $doctor->id,
+                    'diagnosis' => $data['diagnosis'],
+                    'treatment' => $data['treatment'],
+                    'prescription' => $data['prescription'] ?? null,
                     'weight_at_visit' => $data['weight_at_visit'] ?? null,
-                    'follow_up_date'  => $data['follow_up_date'] ?? null,
-                    'attachments'     => $attachments,
+                    'follow_up_date' => $data['follow_up_date'] ?? null,
+                    'attachments' => $attachments,
                 ]);
 
                 if (isset($data['weight_at_visit']) && $data['weight_at_visit'] !== null && $booking->pet !== null) {
@@ -203,12 +203,12 @@ class MedicalRecordService
 
         if ((count(array_unique($paths)) + count($validUploadedFiles)) > self::MAX_ATTACHMENTS) {
             throw ValidationException::withMessages([
-                'attachment_files' => ['Total lampiran per rekam medis maksimal ' . self::MAX_ATTACHMENTS . ' file.'],
+                'attachment_files' => ['Total lampiran per rekam medis maksimal '.self::MAX_ATTACHMENTS.' file.'],
             ]);
         }
 
         foreach ($validUploadedFiles as $file) {
-            $stored = Storage::disk('local')->putFile('medical-records/' . $petId, $file);
+            $stored = Storage::disk('local')->putFile('medical-records/'.$petId, $file);
             if (is_string($stored) && $stored !== '') {
                 $paths[] = $stored;
                 $newlyStoredPaths[] = $stored;

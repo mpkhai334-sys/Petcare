@@ -19,8 +19,7 @@ class ConversationUpdated implements ShouldBroadcastNow
         public Conversation $conversation,
         public string $action,
         public ?int $previousDoctorId = null,
-    ) {
-    }
+    ) {}
 
     /**
      * @return array<int, PrivateChannel>
@@ -28,24 +27,24 @@ class ConversationUpdated implements ShouldBroadcastNow
     public function broadcastOn(): array
     {
         $channels = [
-            new PrivateChannel('conversations.' . $this->conversation->id),
+            new PrivateChannel('conversations.'.$this->conversation->id),
             new PrivateChannel('clinic.conversations'),
         ];
 
         if ($this->conversation->doctor_id !== null) {
-            $channels[] = new PrivateChannel('doctors.' . $this->conversation->doctor_id . '.conversations');
+            $channels[] = new PrivateChannel('doctors.'.$this->conversation->doctor_id.'.conversations');
         } else {
             $channels[] = new PrivateChannel('clinic.conversations.unassigned');
         }
 
         if ($this->previousDoctorId !== null && $this->previousDoctorId !== (int) $this->conversation->doctor_id) {
-            $channels[] = new PrivateChannel('doctors.' . $this->previousDoctorId . '.conversations');
+            $channels[] = new PrivateChannel('doctors.'.$this->previousDoctorId.'.conversations');
         } elseif ($this->action === 'doctor_assigned' && $this->previousDoctorId === null && $this->conversation->doctor_id !== null) {
             $channels[] = new PrivateChannel('clinic.conversations.unassigned');
         }
 
         if ($this->conversation->owner_id !== null) {
-            $channels[] = new PrivateChannel('owners.' . $this->conversation->owner_id . '.conversations');
+            $channels[] = new PrivateChannel('owners.'.$this->conversation->owner_id.'.conversations');
         }
 
         return $channels;
@@ -62,15 +61,15 @@ class ConversationUpdated implements ShouldBroadcastNow
     public function broadcastWith(): array
     {
         return [
-            'action'       => $this->action,
+            'action' => $this->action,
             'conversation' => [
-                'id'              => $this->conversation->id,
-                'owner_id'        => $this->conversation->owner_id,
-                'doctor_id'       => $this->conversation->doctor_id,
-                'subject'         => $this->conversation->subject,
-                'status'          => $this->conversation->status,
+                'id' => $this->conversation->id,
+                'owner_id' => $this->conversation->owner_id,
+                'doctor_id' => $this->conversation->doctor_id,
+                'subject' => $this->conversation->subject,
+                'status' => $this->conversation->status,
                 'last_message_at' => $this->conversation->last_message_at?->toISOString(),
-                'updated_at'      => $this->conversation->updated_at?->toISOString(),
+                'updated_at' => $this->conversation->updated_at?->toISOString(),
             ],
         ];
     }

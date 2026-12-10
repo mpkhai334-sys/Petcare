@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Dashboard;
 
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -13,14 +14,14 @@ class VisitsTrendRequest extends FormRequest
     }
 
     /**
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
         return [
-            'period'    => ['nullable', 'string', Rule::in(['monthly', 'daily'])],
-            'months'    => ['nullable', 'integer', 'min:1', 'max:12'],
-            'days'      => ['nullable', 'integer', 'min:1', 'max:60'],
+            'period' => ['nullable', 'string', Rule::in(['monthly', 'daily'])],
+            'months' => ['nullable', 'integer', 'min:1', 'max:12'],
+            'days' => ['nullable', 'integer', 'min:1', 'max:60'],
             'doctor_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where('role', 'doctor')],
         ];
     }
@@ -31,15 +32,15 @@ class VisitsTrendRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'period.in'         => 'Periode tren harus monthly atau daily.',
-            'months.integer'    => 'Jumlah bulan harus berupa angka.',
-            'months.min'        => 'Jumlah bulan minimal 1.',
-            'months.max'        => 'Jumlah bulan maksimal 12.',
-            'days.integer'      => 'Jumlah hari harus berupa angka.',
-            'days.min'          => 'Jumlah hari minimal 1.',
-            'days.max'          => 'Jumlah hari maksimal 60.',
+            'period.in' => 'Periode tren harus monthly atau daily.',
+            'months.integer' => 'Jumlah bulan harus berupa angka.',
+            'months.min' => 'Jumlah bulan minimal 1.',
+            'months.max' => 'Jumlah bulan maksimal 12.',
+            'days.integer' => 'Jumlah hari harus berupa angka.',
+            'days.min' => 'Jumlah hari minimal 1.',
+            'days.max' => 'Jumlah hari maksimal 60.',
             'doctor_id.integer' => 'ID dokter tidak valid.',
-            'doctor_id.exists'  => 'Data dokter tidak ditemukan.',
+            'doctor_id.exists' => 'Data dokter tidak ditemukan.',
         ];
     }
 }

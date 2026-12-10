@@ -21,15 +21,15 @@ class MedicalRecordFactory extends Factory
     public function definition(): array
     {
         return [
-            'booking_id'      => Booking::factory(),
-            'pet_id'          => fn (array $attributes) => Booking::find($attributes['booking_id'])?->pet_id ?? Pet::factory(),
-            'doctor_id'       => fn (array $attributes) => Booking::find($attributes['booking_id'])?->doctor_id ?? User::factory()->doctor(),
-            'diagnosis'       => fake()->sentence(8),
-            'treatment'       => fake()->sentence(10),
-            'prescription'    => null,
+            'booking_id' => Booking::factory(),
+            'pet_id' => fn (array $attributes) => Booking::find($attributes['booking_id'])?->pet_id ?? Pet::factory(),
+            'doctor_id' => fn (array $attributes) => Booking::find($attributes['booking_id'])?->doctor_id ?? User::factory()->doctor(),
+            'diagnosis' => fake()->sentence(8),
+            'treatment' => fake()->sentence(10),
+            'prescription' => null,
             'weight_at_visit' => fake()->randomFloat(2, 1, 30),
-            'follow_up_date'  => null,
-            'attachments'     => null,
+            'follow_up_date' => null,
+            'attachments' => null,
         ];
     }
 }

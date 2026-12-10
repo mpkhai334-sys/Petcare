@@ -26,19 +26,19 @@ class AuthController extends Controller
 
         $user = DB::transaction(function () use ($validated): User {
             $createdUser = User::create([
-                'name'           => $validated['name'],
-                'email'          => $validated['email'],
-                'password'       => $validated['password'],
-                'role'           => 'owner',
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'password' => $validated['password'],
+                'role' => 'owner',
                 'specialization' => null,
-                'is_active'      => true,
+                'is_active' => true,
             ]);
 
             Owner::create([
                 'user_id' => $createdUser->id,
-                'name'    => $validated['name'],
-                'phone'   => $validated['phone'],
-                'email'   => $validated['email'],
+                'name' => $validated['name'],
+                'phone' => $validated['phone'],
+                'email' => $validated['email'],
                 'address' => $validated['address'] ?? null,
             ]);
 
@@ -49,8 +49,8 @@ class AuthController extends Controller
 
         return response()->json([
             'message' => 'Pendaftaran akun berhasil. Selamat datang di PetCare!',
-            'token'   => $token,
-            'user'    => new UserResource($user),
+            'token' => $token,
+            'user' => new UserResource($user),
         ], 201);
     }
 
@@ -86,8 +86,8 @@ class AuthController extends Controller
 
         return response()->json([
             'message' => 'Login berhasil',
-            'token'   => $token,
-            'user'    => new UserResource($user),
+            'token' => $token,
+            'user' => new UserResource($user),
         ]);
     }
 

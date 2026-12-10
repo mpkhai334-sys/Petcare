@@ -20,11 +20,11 @@ class MessageFactory extends Factory
     {
         return [
             'conversation_id' => Conversation::factory(),
-            'sender_type'     => 'owner',
-            'sender_id'       => null,
-            'body'            => fake()->paragraph(),
+            'sender_type' => 'owner',
+            'sender_id' => null,
+            'body' => fake()->paragraph(),
             'attachment_path' => null,
-            'read_at'         => null,
+            'read_at' => null,
         ];
     }
 }

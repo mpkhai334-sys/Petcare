@@ -15,26 +15,26 @@ class ConversationResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'id'              => $this->id,
-            'owner_id'        => $this->owner_id,
-            'doctor_id'       => $this->doctor_id,
-            'subject'         => $this->subject,
-            'status'          => $this->status,
+            'id' => $this->id,
+            'owner_id' => $this->owner_id,
+            'doctor_id' => $this->doctor_id,
+            'subject' => $this->subject,
+            'status' => $this->status,
             'last_message_at' => $this->last_message_at?->toISOString(),
-            'unread_count'    => $this->when(
+            'unread_count' => $this->when(
                 $this->unread_messages_count !== null,
                 fn () => (int) $this->unread_messages_count,
             ),
-            'owner'           => new OwnerResource($this->whenLoaded('owner')),
-            'doctor'          => $this->whenLoaded('doctor', function () {
+            'owner' => new OwnerResource($this->whenLoaded('owner')),
+            'doctor' => $this->whenLoaded('doctor', function () {
                 return $this->doctor !== null ? new UserResource($this->doctor) : null;
             }),
-            'latest_message'  => $this->whenLoaded('latestMessage', function () {
+            'latest_message' => $this->whenLoaded('latestMessage', function () {
                 return $this->latestMessage !== null ? new MessageResource($this->latestMessage) : null;
             }),
-            'messages'        => MessageResource::collection($this->whenLoaded('messages')),
-            'created_at'      => $this->created_at?->toISOString(),
-            'updated_at'      => $this->updated_at?->toISOString(),
+            'messages' => MessageResource::collection($this->whenLoaded('messages')),
+            'created_at' => $this->created_at?->toISOString(),
+            'updated_at' => $this->updated_at?->toISOString(),
         ];
     }
 }

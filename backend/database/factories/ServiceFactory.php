@@ -15,11 +15,11 @@ class ServiceFactory extends Factory
     public function definition(): array
     {
         return [
-            'name'             => fake()->unique()->words(2, true),
-            'category'         => fake()->randomElement(['Preventif', 'Umum', 'Bedah', 'Diagnostik', 'Dental']),
-            'price'            => fake()->randomElement([100000, 150000, 250000, 500000]),
+            'name' => fake()->unique()->words(2, true),
+            'category' => fake()->randomElement(['Preventif', 'Umum', 'Bedah', 'Diagnostik', 'Dental']),
+            'price' => fake()->randomElement([100000, 150000, 250000, 500000]),
             'duration_minutes' => fake()->randomElement([30, 45, 60, 90]),
-            'is_active'        => true,
+            'is_active' => true,
         ];
     }
 

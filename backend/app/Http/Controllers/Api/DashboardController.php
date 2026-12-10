@@ -16,8 +16,7 @@ class DashboardController extends Controller
 {
     public function __construct(
         private readonly DashboardService $dashboardService,
-    ) {
-    }
+    ) {}
 
     public function summary(DashboardSummaryRequest $request): JsonResponse
     {
@@ -84,7 +83,7 @@ class DashboardController extends Controller
             'doctor_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where('role', 'doctor')],
         ], [
             'doctor_id.integer' => 'ID dokter tidak valid.',
-            'doctor_id.exists'  => 'Data dokter tidak ditemukan.',
+            'doctor_id.exists' => 'Data dokter tidak ditemukan.',
         ]);
 
         $data = $this->dashboardService->getSpeciesDistribution(

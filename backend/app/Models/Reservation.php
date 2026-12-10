@@ -18,7 +18,7 @@ class Reservation extends Model
     {
         return [
             'start_at' => 'datetime',
-            'end_at'   => 'datetime',
+            'end_at' => 'datetime',
         ];
     }
 

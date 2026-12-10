@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Chat;
 
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreMessageRequest extends FormRequest
@@ -12,12 +13,12 @@ class StoreMessageRequest extends FormRequest
     }
 
     /**
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
         return [
-            'body'       => ['nullable', 'string', 'max:5000', 'required_without:attachment'],
+            'body' => ['nullable', 'string', 'max:5000', 'required_without:attachment'],
             'attachment' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
         ];
     }
@@ -29,13 +30,13 @@ class StoreMessageRequest extends FormRequest
     {
         return [
             'body.required_without' => 'Pesan atau lampiran wajib diisi.',
-            'body.string'           => 'Isi pesan harus berupa teks.',
-            'body.max'              => 'Isi pesan maksimal 5000 karakter.',
-            'sender_type.string'    => 'Tipe pengirim harus berupa teks.',
-            'sender_type.in'        => 'Tipe pengirim harus staff atau owner.',
-            'attachment.file'       => 'Lampiran harus berupa file yang valid.',
-            'attachment.mimes'      => 'Format file lampiran harus jpg, jpeg, png, atau pdf.',
-            'attachment.max'        => 'Ukuran file lampiran maksimal 5 MB.',
+            'body.string' => 'Isi pesan harus berupa teks.',
+            'body.max' => 'Isi pesan maksimal 5000 karakter.',
+            'sender_type.string' => 'Tipe pengirim harus berupa teks.',
+            'sender_type.in' => 'Tipe pengirim harus staff atau owner.',
+            'attachment.file' => 'Lampiran harus berupa file yang valid.',
+            'attachment.mimes' => 'Format file lampiran harus jpg, jpeg, png, atau pdf.',
+            'attachment.max' => 'Ukuran file lampiran maksimal 5 MB.',
         ];
     }
 }

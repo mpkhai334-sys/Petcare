@@ -7,6 +7,7 @@ use App\Events\MessageSent;
 use App\Models\Booking;
 use App\Models\Conversation;
 use App\Models\MedicalRecord;
+use App\Models\Message;
 use App\Models\Owner;
 use App\Models\Pet;
 use App\Models\Reservation;
@@ -29,7 +30,7 @@ class ClinicWorkflowTest extends TestCase
         $this->app['auth']->forgetGuards();
 
         $response = $this->postJson('/api/v1/auth/login', [
-            'email'    => $email,
+            'email' => $email,
             'password' => $password,
         ]);
 
@@ -42,7 +43,7 @@ class ClinicWorkflowTest extends TestCase
     {
         $this->app['auth']->forgetGuards();
 
-        return $this->withHeader('Authorization', 'Bearer ' . $token);
+        return $this->withHeader('Authorization', 'Bearer '.$token);
     }
 
     public function test_full_clinical_lifecycle_from_registration_to_emr_dashboard_and_chat(): void
@@ -57,12 +58,12 @@ class ClinicWorkflowTest extends TestCase
 
         // 2. Seed staff accounts and log in as Admin
         $admin = User::factory()->admin()->create([
-            'email'    => 'admin.e2e@petcare.id',
+            'email' => 'admin.e2e@petcare.id',
             'password' => Hash::make('password'),
         ]);
         $doctor = User::factory()->doctor()->create([
-            'email'          => 'doctor.e2e@petcare.id',
-            'password'       => Hash::make('password'),
+            'email' => 'doctor.e2e@petcare.id',
+            'password' => Hash::make('password'),
             'specialization' => 'Bedah & Penyakit Dalam',
         ]);
 
@@ -70,9 +71,9 @@ class ClinicWorkflowTest extends TestCase
 
         // 3. Admin creates Master Data (Owner, Pet, Service, Room)
         $ownerRes = $this->withBearer($adminToken)->postJson('/api/v1/owners', [
-            'name'    => 'Budi Santoso',
-            'phone'   => '081234567899',
-            'email'   => 'BUDI@EXAMPLE.COM',
+            'name' => 'Budi Santoso',
+            'phone' => '081234567899',
+            'email' => 'BUDI@EXAMPLE.COM',
             'address' => 'Jl. Veteran No. 10',
         ])->assertStatus(201);
         $ownerId = $ownerRes->json('data.id');
@@ -80,26 +81,26 @@ class ClinicWorkflowTest extends TestCase
 
         $petRes = $this->withBearer($adminToken)->postJson('/api/v1/pets', [
             'owner_id' => $ownerId,
-            'name'     => 'Milo',
-            'species'  => 'cat',
-            'breed'    => 'British Shorthair',
-            'gender'   => 'male',
-            'weight'   => 4.8,
+            'name' => 'Milo',
+            'species' => 'cat',
+            'breed' => 'British Shorthair',
+            'gender' => 'male',
+            'weight' => 4.8,
         ])->assertStatus(201);
         $petId = $petRes->json('data.id');
 
         $serviceRes = $this->withBearer($adminToken)->postJson('/api/v1/services', [
-            'name'             => 'Sterilisasi Kucing Jantan',
-            'category'         => 'Bedah',
-            'price'            => 250000,
+            'name' => 'Sterilisasi Kucing Jantan',
+            'category' => 'Bedah',
+            'price' => 250000,
             'duration_minutes' => 60,
-            'is_active'        => true,
+            'is_active' => true,
         ])->assertStatus(201);
         $serviceId = $serviceRes->json('data.id');
 
         $roomRes = $this->withBearer($adminToken)->postJson('/api/v1/rooms', [
-            'name'      => 'Ruang Operasi 1',
-            'type'      => 'Surgery',
+            'name' => 'Ruang Operasi 1',
+            'type' => 'Surgery',
             'is_active' => true,
         ])->assertStatus(201);
         $roomId = $roomRes->json('data.id');
@@ -108,32 +109,32 @@ class ClinicWorkflowTest extends TestCase
         $today = now()->format('Y-m-d');
 
         $bookingRes = $this->withBearer($adminToken)->postJson('/api/v1/bookings', [
-            'pet_id'       => $petId,
-            'service_id'   => $serviceId,
-            'doctor_id'    => $doctor->id,
+            'pet_id' => $petId,
+            'service_id' => $serviceId,
+            'doctor_id' => $doctor->id,
             'booking_date' => $today,
-            'start_time'   => '09:00',
-            'complaint'    => 'Jadwal sterilisasi rutin',
+            'start_time' => '09:00',
+            'complaint' => 'Jadwal sterilisasi rutin',
         ])->assertStatus(201);
         $bookingId = $bookingRes->json('data.id');
         $this->assertStringStartsWith('BK-', (string) $bookingRes->json('data.code'));
 
         // Overlapping booking for same doctor -> 422
         $this->withBearer($adminToken)->postJson('/api/v1/bookings', [
-            'pet_id'       => $petId,
-            'service_id'   => $serviceId,
-            'doctor_id'    => $doctor->id,
+            'pet_id' => $petId,
+            'service_id' => $serviceId,
+            'doctor_id' => $doctor->id,
             'booking_date' => $today,
-            'start_time'   => '09:30',
+            'start_time' => '09:30',
         ])->assertStatus(422);
 
         // 5. Admin creates Room Reservation linked to Booking + checks availability & conflict
         $reservationRes = $this->withBearer($adminToken)->postJson('/api/v1/reservations', [
-            'room_id'    => $roomId,
+            'room_id' => $roomId,
             'booking_id' => $bookingId,
-            'start_at'   => "{$today} 09:00:00",
-            'end_at'     => "{$today} 10:00:00",
-            'notes'      => 'Persiapan meja bedah steril',
+            'start_at' => "{$today} 09:00:00",
+            'end_at' => "{$today} 10:00:00",
+            'notes' => 'Persiapan meja bedah steril',
         ])->assertStatus(201);
         $reservationId = $reservationRes->json('data.id');
 
@@ -144,9 +145,9 @@ class ClinicWorkflowTest extends TestCase
 
         // Overlapping reservation in same room -> 422
         $this->withBearer($adminToken)->postJson('/api/v1/reservations', [
-            'room_id'  => $roomId,
+            'room_id' => $roomId,
             'start_at' => "{$today} 09:30:00",
-            'end_at'   => "{$today} 10:30:00",
+            'end_at' => "{$today} 10:30:00",
         ])->assertStatus(422);
 
         // 6. Progress Booking & Reservation states
@@ -163,8 +164,8 @@ class ClinicWorkflowTest extends TestCase
         // Admin cannot create Medical Record -> 403
         $this->withBearer($adminToken)->postJson('/api/v1/medical-records', [
             'booking_id' => $bookingId,
-            'diagnosis'  => 'Unauthorized admin EMR',
-            'treatment'  => 'Blocked',
+            'diagnosis' => 'Unauthorized admin EMR',
+            'treatment' => 'Blocked',
         ])->assertStatus(403);
 
         // 7. Doctor logs in & writes EMR with attachment + auto-complete booking & reservation
@@ -172,12 +173,12 @@ class ClinicWorkflowTest extends TestCase
         $labFile = UploadedFile::fake()->create('hasil-darah.pdf', 120, 'application/pdf');
 
         $emrRes = $this->withBearer($doctorToken)->post('/api/v1/medical-records', [
-            'booking_id'       => $bookingId,
-            'diagnosis'        => 'Sehat, layak tindakan sterilisasi',
-            'treatment'        => 'Orchiectomy dengan anestesi inhalasi',
-            'prescription'     => 'Antibiotik oral 5 hari & collar pelindung',
-            'weight_at_visit'  => 5.2,
-            'follow_up_date'   => now()->addDays(7)->format('Y-m-d'),
+            'booking_id' => $bookingId,
+            'diagnosis' => 'Sehat, layak tindakan sterilisasi',
+            'treatment' => 'Orchiectomy dengan anestesi inhalasi',
+            'prescription' => 'Antibiotik oral 5 hari & collar pelindung',
+            'weight_at_visit' => 5.2,
+            'follow_up_date' => now()->addDays(7)->format('Y-m-d'),
             'complete_booking' => 1,
             'attachment_files' => [$labFile],
         ], ['Accept' => 'application/json'])->assertStatus(201);
@@ -197,9 +198,9 @@ class ClinicWorkflowTest extends TestCase
             ->assertStatus(200)
             ->assertJson([
                 'data' => [
-                    'scope'    => 'clinic',
+                    'scope' => 'clinic',
                     'bookings' => ['today' => 1],
-                    'revenue'  => ['today_completed' => 250000],
+                    'revenue' => ['today_completed' => 250000],
                 ],
             ]);
 
@@ -215,19 +216,19 @@ class ClinicWorkflowTest extends TestCase
 
         // 9. Verify Post-Visit Consultation Chat Lifecycle
         $convRes = $this->withBearer($doctorToken)->postJson('/api/v1/conversations', [
-            'owner_id'        => $ownerId,
-            'subject'         => 'Pemantauan pasca sterilisasi Milo',
+            'owner_id' => $ownerId,
+            'subject' => 'Pemantauan pasca sterilisasi Milo',
             'initial_message' => 'Halo Pak Budi, kondisi Milo stabil pasca tindakan.',
         ])->assertStatus(201);
         $convId = $convRes->json('data.id');
 
         // Simulate incoming owner reply in DB (staff endpoint blocks owner spoofing) & verify read receipt
-        \App\Models\Message::create([
+        Message::create([
             'conversation_id' => $convId,
-            'sender_type'     => 'owner',
-            'sender_id'       => null,
-            'body'            => 'Terima kasih Dok, sudah mulai makan lagi.',
-            'read_at'         => null,
+            'sender_type' => 'owner',
+            'sender_id' => null,
+            'body' => 'Terima kasih Dok, sudah mulai makan lagi.',
+            'read_at' => null,
         ]);
 
         $this->withBearer($doctorToken)
@@ -271,23 +272,23 @@ class ClinicWorkflowTest extends TestCase
         $room = Room::factory()->create(['is_active' => true]);
 
         $bookingA = Booking::factory()->create([
-            'pet_id'     => $pet->id,
-            'owner_id'   => $owner->id,
+            'pet_id' => $pet->id,
+            'owner_id' => $owner->id,
             'service_id' => $service->id,
-            'doctor_id'  => $doctorA->id,
-            'status'     => 'in_progress',
+            'doctor_id' => $doctorA->id,
+            'status' => 'in_progress',
         ]);
 
         $reservation = Reservation::factory()->create([
-            'room_id'    => $room->id,
+            'room_id' => $room->id,
             'booking_id' => $bookingA->id,
-            'status'     => 'reserved',
+            'status' => 'reserved',
         ]);
 
         $conversationA = Conversation::factory()->create([
-            'owner_id'  => $owner->id,
+            'owner_id' => $owner->id,
             'doctor_id' => $doctorA->id,
-            'status'    => 'open',
+            'status' => 'open',
         ]);
 
         $tokenB = $doctorB->createToken('web')->plainTextToken;
@@ -295,9 +296,9 @@ class ClinicWorkflowTest extends TestCase
         // Admin-only routes blocked for doctor -> 403
         $this->withBearer($tokenB)->getJson('/api/v1/users')->assertStatus(403);
         $this->withBearer($tokenB)->postJson('/api/v1/services', [
-            'name'             => 'Illegal Service',
-            'category'         => 'Test',
-            'price'            => 10000,
+            'name' => 'Illegal Service',
+            'category' => 'Test',
+            'price' => 10000,
             'duration_minutes' => 15,
         ])->assertStatus(403);
         $this->withBearer($tokenB)->deleteJson("/api/v1/owners/{$owner->id}")->assertStatus(403);
@@ -309,8 +310,8 @@ class ClinicWorkflowTest extends TestCase
         $this->withBearer($tokenB)->getJson("/api/v1/bookings/{$bookingA->id}")->assertStatus(403);
         $this->withBearer($tokenB)->postJson('/api/v1/medical-records', [
             'booking_id' => $bookingA->id,
-            'diagnosis'  => 'Illegal cross-doctor EMR',
-            'treatment'  => 'Blocked',
+            'diagnosis' => 'Illegal cross-doctor EMR',
+            'treatment' => 'Blocked',
         ])->assertStatus(403);
         $this->withBearer($tokenB)->getJson("/api/v1/conversations/{$conversationA->id}")->assertStatus(403);
         $this->withBearer($tokenB)->postJson("/api/v1/conversations/{$conversationA->id}/messages", [

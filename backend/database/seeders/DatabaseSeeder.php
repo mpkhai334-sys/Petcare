@@ -23,11 +23,11 @@ class DatabaseSeeder extends Seeder
         $admin = User::firstOrCreate(
             ['email' => 'admin@petcare.id'],
             [
-                'name'           => 'Admin PetCare',
-                'password'       => Hash::make('password'),
-                'role'           => 'admin',
+                'name' => 'Admin PetCare',
+                'password' => Hash::make('password'),
+                'role' => 'admin',
                 'specialization' => null,
-                'is_active'      => true,
+                'is_active' => true,
             ],
         );
 
@@ -38,11 +38,11 @@ class DatabaseSeeder extends Seeder
         ])->map(fn ($d) => User::firstOrCreate(
             ['email' => $d['email']],
             [
-                'name'           => $d['name'],
-                'password'       => Hash::make('password'),
-                'role'           => 'doctor',
+                'name' => $d['name'],
+                'password' => Hash::make('password'),
+                'role' => 'doctor',
                 'specialization' => $d['specialization'],
-                'is_active'      => true,
+                'is_active' => true,
             ],
         ));
 
@@ -80,16 +80,16 @@ class DatabaseSeeder extends Seeder
             ['Hana Kusuma',  '087890123456'], ['Irwan Hidayat', '088901234567'],
             ['Joko Wibowo',  '089012345678'], ['Kartika Sari',  '081122334455'],
             ['Lina Marlina', '082233445566'], ['Mira Susanti',  '083344556677'],
-            ['Nanda Putra',  '084455667788'], ['Oki Firmansyah','085566778899'],
+            ['Nanda Putra',  '084455667788'], ['Oki Firmansyah', '085566778899'],
             ['Putri Rahayu', '086677889900'], ['Qori Amelia',   '087788990011'],
-            ['Rudi Setiawan','088899001122'], ['Sinta Permata', '089900112233'],
+            ['Rudi Setiawan', '088899001122'], ['Sinta Permata', '089900112233'],
             ['Tono Basuki',  '081011121314'], ['Umi Kalsum',    '082122232425'],
         ];
 
         $speciesList = ['dog', 'cat', 'other'];
-        $genderList  = ['male', 'female'];
-        $breedDog    = ['Labrador', 'Poodle', 'Shih Tzu', 'Beagle', 'Golden Retriever'];
-        $breedCat    = ['Persian', 'Maine Coon', 'Domestic', 'Siamese', 'Angora'];
+        $genderList = ['male', 'female'];
+        $breedDog = ['Labrador', 'Poodle', 'Shih Tzu', 'Beagle', 'Golden Retriever'];
+        $breedCat = ['Persian', 'Maine Coon', 'Domestic', 'Siamese', 'Angora'];
 
         $pets = collect();
 
@@ -99,38 +99,38 @@ class DatabaseSeeder extends Seeder
             $count = rand(1, 2);
             for ($i = 0; $i < $count; $i++) {
                 $species = $speciesList[array_rand($speciesList)];
-                $breed   = match ($species) {
-                    'dog'   => $breedDog[array_rand($breedDog)],
-                    'cat'   => $breedCat[array_rand($breedCat)],
+                $breed = match ($species) {
+                    'dog' => $breedDog[array_rand($breedDog)],
+                    'cat' => $breedCat[array_rand($breedCat)],
                     default => null,
                 };
                 $pets->push(Pet::create([
-                    'owner_id'   => $owner->id,
-                    'name'       => fake()->firstName(),
-                    'species'    => $species,
-                    'breed'      => $breed,
-                    'gender'     => $genderList[array_rand($genderList)],
+                    'owner_id' => $owner->id,
+                    'name' => fake()->firstName(),
+                    'species' => $species,
+                    'breed' => $breed,
+                    'gender' => $genderList[array_rand($genderList)],
                     'birth_date' => fake()->dateTimeBetween('-8 years', '-1 month')->format('Y-m-d'),
-                    'weight'     => round(rand(10, 350) / 10, 1),
+                    'weight' => round(rand(10, 350) / 10, 1),
                 ]));
             }
         }
 
         // ── 5. Bookings (50) ──────────────────────────────────────
-        $statuses   = ['pending', 'confirmed', 'in_progress', 'done', 'cancelled'];
+        $statuses = ['pending', 'confirmed', 'in_progress', 'done', 'cancelled'];
         $allDoctors = $doctors->values();
-        $allPets    = $pets->values();
+        $allPets = $pets->values();
 
         $bookingCounter = [];
 
         for ($i = 0; $i < 50; $i++) {
-            $pet       = $allPets->random();
-            $service   = $services->random();
-            $doctor    = $allDoctors->random();
-            $date      = Carbon::now()->subDays(rand(0, 90))->format('Y-m-d');
+            $pet = $allPets->random();
+            $service = $services->random();
+            $doctor = $allDoctors->random();
+            $date = Carbon::now()->subDays(rand(0, 90))->format('Y-m-d');
             $startHour = rand(8, 16);
             $startTime = sprintf('%02d:00:00', $startHour);
-            $endTime   = Carbon::createFromFormat('H:i:s', $startTime)
+            $endTime = Carbon::createFromFormat('H:i:s', $startTime)
                 ->addMinutes($service->duration_minutes)
                 ->format('H:i:s');
 
@@ -139,34 +139,34 @@ class DatabaseSeeder extends Seeder
             // Generate unique code: BK-YYYYMMDD-NNN
             $dateKey = str_replace('-', '', $date);
             $bookingCounter[$dateKey] = ($bookingCounter[$dateKey] ?? 0) + 1;
-            $code = 'BK-' . $dateKey . '-' . str_pad($bookingCounter[$dateKey], 3, '0', STR_PAD_LEFT);
+            $code = 'BK-'.$dateKey.'-'.str_pad($bookingCounter[$dateKey], 3, '0', STR_PAD_LEFT);
 
             $booking = Booking::create([
-                'code'         => $code,
-                'pet_id'       => $pet->id,
-                'owner_id'     => $pet->owner_id,
-                'service_id'   => $service->id,
-                'doctor_id'    => $doctor->id,
+                'code' => $code,
+                'pet_id' => $pet->id,
+                'owner_id' => $pet->owner_id,
+                'service_id' => $service->id,
+                'doctor_id' => $doctor->id,
                 'booking_date' => $date,
-                'start_time'   => $startTime,
-                'end_time'     => $endTime,
-                'price'        => $service->price,
-                'status'       => $status,
-                'complaint'    => fake()->sentence(6),
-                'created_by'   => $admin->id,
+                'start_time' => $startTime,
+                'end_time' => $endTime,
+                'price' => $service->price,
+                'status' => $status,
+                'complaint' => fake()->sentence(6),
+                'created_by' => $admin->id,
             ]);
 
             // Buat medical record untuk booking yang sudah done
             if ($status === 'done') {
                 MedicalRecord::create([
-                    'booking_id'      => $booking->id,
-                    'pet_id'          => $pet->id,
-                    'doctor_id'       => $doctor->id,
-                    'diagnosis'       => fake()->sentence(8),
-                    'treatment'       => fake()->sentence(10),
-                    'prescription'    => fake()->boolean(60) ? fake()->sentence(6) : null,
+                    'booking_id' => $booking->id,
+                    'pet_id' => $pet->id,
+                    'doctor_id' => $doctor->id,
+                    'diagnosis' => fake()->sentence(8),
+                    'treatment' => fake()->sentence(10),
+                    'prescription' => fake()->boolean(60) ? fake()->sentence(6) : null,
                     'weight_at_visit' => $pet->weight,
-                    'follow_up_date'  => fake()->boolean(40)
+                    'follow_up_date' => fake()->boolean(40)
                         ? Carbon::parse($date)->addDays(rand(7, 30))->format('Y-m-d')
                         : null,
                 ]);
@@ -181,12 +181,12 @@ class DatabaseSeeder extends Seeder
             $room = $rooms[$idx % $rooms->count()];
             $startAt = Carbon::today()->addDays($idx)->setTime(9 + ($idx * 2), 0);
             Reservation::create([
-                'room_id'    => $room->id,
+                'room_id' => $room->id,
                 'booking_id' => $sampleBooking->id,
-                'start_at'   => $startAt,
-                'end_at'     => $startAt->copy()->addHour(),
-                'status'     => 'reserved',
-                'notes'      => 'Sample reservasi ruangan otomatis dari seeder.',
+                'start_at' => $startAt,
+                'end_at' => $startAt->copy()->addHour(),
+                'status' => 'reserved',
+                'notes' => 'Sample reservasi ruangan otomatis dari seeder.',
             ]);
         }
 
@@ -195,23 +195,23 @@ class DatabaseSeeder extends Seeder
         for ($i = 0; $i < 5; $i++) {
             $assignedDoctor = $allDoctors->random();
             $conv = Conversation::create([
-                'owner_id'        => $owners->random()->id,
-                'doctor_id'       => $assignedDoctor->id,
-                'subject'         => fake()->sentence(4),
-                'status'          => 'open',
+                'owner_id' => $owners->random()->id,
+                'doctor_id' => $assignedDoctor->id,
+                'subject' => fake()->sentence(4),
+                'status' => 'open',
                 'last_message_at' => now(),
             ]);
 
             $conv->messages()->create([
                 'sender_type' => 'owner',
-                'sender_id'   => null,
-                'body'        => fake()->paragraph(),
+                'sender_id' => null,
+                'body' => fake()->paragraph(),
             ]);
             $conv->messages()->create([
                 'sender_type' => 'staff',
-                'sender_id'   => $assignedDoctor->id,
-                'body'        => fake()->paragraph(),
-                'read_at'     => now(),
+                'sender_id' => $assignedDoctor->id,
+                'body' => fake()->paragraph(),
+                'read_at' => now(),
             ]);
         }
     }

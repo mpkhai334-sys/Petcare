@@ -20,7 +20,7 @@ class MessageResource extends JsonResource
         if ($conversationId !== null && $messageId !== null) {
             return route($forOwner ? 'portal.conversations.messages.attachment' : 'conversations.messages.attachment', [
                 'conversation' => $conversationId,
-                'message'      => $messageId,
+                'message' => $messageId,
             ]);
         }
 
@@ -35,23 +35,23 @@ class MessageResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'id'              => $this->id,
+            'id' => $this->id,
             'conversation_id' => $this->conversation_id,
-            'sender_type'     => $this->sender_type,
-            'sender_id'       => $this->sender_id,
-            'sender'          => $this->whenLoaded('sender', function () {
+            'sender_type' => $this->sender_type,
+            'sender_id' => $this->sender_id,
+            'sender' => $this->whenLoaded('sender', function () {
                 return $this->sender !== null ? new UserResource($this->sender) : null;
             }),
-            'body'            => $this->body,
-            'attachment_url'  => self::resolveAttachmentUrl(
+            'body' => $this->body,
+            'attachment_url' => self::resolveAttachmentUrl(
                 $this->attachment_path,
                 $this->conversation_id,
                 $this->id,
                 (bool) $request->user()?->isOwner(),
             ),
-            'read_at'         => $this->read_at?->toISOString(),
-            'created_at'      => $this->created_at?->toISOString(),
-            'updated_at'      => $this->updated_at?->toISOString(),
+            'read_at' => $this->read_at?->toISOString(),
+            'created_at' => $this->created_at?->toISOString(),
+            'updated_at' => $this->updated_at?->toISOString(),
         ];
     }
 }

@@ -17,7 +17,7 @@ class RoomTest extends TestCase
         $this->app['auth']->forgetGuards();
         $token = $user->createToken('web')->plainTextToken;
 
-        return $this->withHeader('Authorization', 'Bearer ' . $token);
+        return $this->withHeader('Authorization', 'Bearer '.$token);
     }
 
     public function test_unauthenticated_user_cannot_access_rooms(): void
@@ -29,8 +29,8 @@ class RoomTest extends TestCase
     {
         $doctor = User::factory()->doctor()->create();
         $surgicalRoom = Room::factory()->create([
-            'name'      => 'Surgical Room 1',
-            'type'      => 'Bedah',
+            'name' => 'Surgical Room 1',
+            'type' => 'Bedah',
             'is_active' => true,
         ]);
         Room::factory()->inactive()->create([
@@ -76,9 +76,9 @@ class RoomTest extends TestCase
         $createResponse->assertStatus(201)
             ->assertJson([
                 'message' => 'Data ruangan berhasil ditambahkan.',
-                'data'    => [
-                    'name'      => 'Dental Suite',
-                    'type'      => 'Dental',
+                'data' => [
+                    'name' => 'Dental Suite',
+                    'type' => 'Dental',
                     'is_active' => true,
                 ],
             ]);

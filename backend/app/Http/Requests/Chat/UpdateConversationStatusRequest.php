@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Chat;
 
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateConversationStatusRequest extends FormRequest
@@ -12,7 +13,7 @@ class UpdateConversationStatusRequest extends FormRequest
     }
 
     /**
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
@@ -28,8 +29,8 @@ class UpdateConversationStatusRequest extends FormRequest
     {
         return [
             'status.required' => 'Status percakapan wajib dipilih.',
-            'status.string'   => 'Status percakapan harus berupa teks.',
-            'status.in'       => 'Status percakapan harus open atau closed.',
+            'status.string' => 'Status percakapan harus berupa teks.',
+            'status.in' => 'Status percakapan harus open atau closed.',
         ];
     }
 }

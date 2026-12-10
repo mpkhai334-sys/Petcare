@@ -19,7 +19,7 @@ class PetTest extends TestCase
         $this->app['auth']->forgetGuards();
         $token = $user->createToken('web')->plainTextToken;
 
-        return $this->withHeader('Authorization', 'Bearer ' . $token);
+        return $this->withHeader('Authorization', 'Bearer '.$token);
     }
 
     public function test_unauthenticated_user_cannot_access_pets(): void
@@ -35,17 +35,17 @@ class PetTest extends TestCase
 
         $matchPet = Pet::factory()->create([
             'owner_id' => $ownerA->id,
-            'name'     => 'Bruno',
-            'species'  => 'dog',
-            'breed'    => 'Golden Retriever',
-            'gender'   => 'male',
+            'name' => 'Bruno',
+            'species' => 'dog',
+            'breed' => 'Golden Retriever',
+            'gender' => 'male',
         ]);
         Pet::factory()->create([
             'owner_id' => $ownerB->id,
-            'name'     => 'Mochi',
-            'species'  => 'cat',
-            'breed'    => 'Persian',
-            'gender'   => 'female',
+            'name' => 'Mochi',
+            'species' => 'cat',
+            'breed' => 'Persian',
+            'gender' => 'female',
         ]);
 
         $this->authAs($doctor)
@@ -55,10 +55,10 @@ class PetTest extends TestCase
             ->assertJson([
                 'data' => [
                     [
-                        'id'       => $matchPet->id,
-                        'name'     => 'Bruno',
+                        'id' => $matchPet->id,
+                        'name' => 'Bruno',
                         'owner_id' => $ownerA->id,
-                        'owner'    => ['name' => 'Andi Wijaya'],
+                        'owner' => ['name' => 'Andi Wijaya'],
                     ],
                 ],
             ]);
@@ -70,25 +70,25 @@ class PetTest extends TestCase
         $owner = Owner::factory()->create();
 
         $createResponse = $this->authAs($doctor)->postJson('/api/v1/pets', [
-            'owner_id'   => $owner->id,
-            'name'       => 'Coco',
-            'species'    => 'cat',
-            'breed'      => 'Maine Coon',
-            'gender'     => 'female',
+            'owner_id' => $owner->id,
+            'name' => 'Coco',
+            'species' => 'cat',
+            'breed' => 'Maine Coon',
+            'gender' => 'female',
             'birth_date' => '2024-05-01',
-            'weight'     => 4.25,
-            'notes'      => 'Alergi ayam',
+            'weight' => 4.25,
+            'notes' => 'Alergi ayam',
         ]);
 
         $createResponse->assertStatus(201)
             ->assertJson([
                 'message' => 'Data hewan berhasil ditambahkan.',
-                'data'    => [
-                    'name'       => 'Coco',
-                    'species'    => 'cat',
+                'data' => [
+                    'name' => 'Coco',
+                    'species' => 'cat',
                     'birth_date' => '2024-05-01',
-                    'weight'     => 4.25,
-                    'owner'      => ['id' => $owner->id],
+                    'weight' => 4.25,
+                    'owner' => ['id' => $owner->id],
                 ],
             ]);
 
@@ -98,7 +98,7 @@ class PetTest extends TestCase
             ->assertStatus(200)
             ->assertJson([
                 'data' => [
-                    'id'   => $petId,
+                    'id' => $petId,
                     'name' => 'Coco',
                 ],
             ]);
@@ -109,12 +109,12 @@ class PetTest extends TestCase
         $admin = User::factory()->admin()->create();
 
         $this->authAs($admin)->postJson('/api/v1/pets', [
-            'owner_id'   => 99999,
-            'name'       => '',
-            'species'    => 'bird',
-            'gender'     => 'unknown',
+            'owner_id' => 99999,
+            'name' => '',
+            'species' => 'bird',
+            'gender' => 'unknown',
             'birth_date' => now()->addDays(5)->format('Y-m-d'),
-            'weight'     => 0,
+            'weight' => 0,
         ])
             ->assertStatus(422)
             ->assertJsonValidationErrors(['owner_id', 'name', 'species', 'gender', 'birth_date', 'weight']);
@@ -131,9 +131,9 @@ class PetTest extends TestCase
             ->assertStatus(200)
             ->assertJson([
                 'data' => [
-                    'name'    => 'Rocky',
+                    'name' => 'Rocky',
                     'species' => 'dog',
-                    'weight'  => 13.0,
+                    'weight' => 13.0,
                 ],
             ]);
     }
@@ -153,7 +153,7 @@ class PetTest extends TestCase
         $unusedPet = Pet::factory()->create();
         $petWithBooking = Pet::factory()->create();
         Booking::factory()->create([
-            'pet_id'   => $petWithBooking->id,
+            'pet_id' => $petWithBooking->id,
             'owner_id' => $petWithBooking->owner_id,
         ]);
 

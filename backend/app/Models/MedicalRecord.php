@@ -18,8 +18,8 @@ class MedicalRecord extends Model
     protected function casts(): array
     {
         return [
-            'follow_up_date'  => 'date',
-            'attachments'     => 'array',
+            'follow_up_date' => 'date',
+            'attachments' => 'array',
             'weight_at_visit' => 'decimal:2',
         ];
     }

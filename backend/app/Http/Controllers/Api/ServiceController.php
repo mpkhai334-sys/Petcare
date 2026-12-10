@@ -44,7 +44,7 @@ class ServiceController extends Controller
 
         return response()->json([
             'message' => 'Data layanan berhasil ditambahkan.',
-            'data'    => new ServiceResource($service),
+            'data' => new ServiceResource($service),
         ], 201);
     }
 
@@ -61,7 +61,7 @@ class ServiceController extends Controller
 
         return response()->json([
             'message' => 'Data layanan berhasil diperbarui.',
-            'data'    => new ServiceResource($service->fresh()),
+            'data' => new ServiceResource($service->fresh()),
         ]);
     }
 
