@@ -2,7 +2,9 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 
 export function Pagination({ meta, onPageChange }) {
-  if (!meta || meta.last_page <= 1) return null
+  if (!meta || (meta.last_page <= 1 && meta.current_page <= 1)) return null
+
+  const prevPage = Math.max(1, Math.min(meta.current_page - 1, meta.last_page))
 
   return (
     <div className="flex flex-col items-center justify-between gap-3 border-t border-slate-100 px-5 py-3.5 sm:flex-row">
@@ -18,7 +20,7 @@ export function Pagination({ meta, onPageChange }) {
           variant="outline"
           size="sm"
           disabled={meta.current_page <= 1}
-          onClick={() => onPageChange(meta.current_page - 1)}
+          onClick={() => onPageChange(prevPage)}
         >
           <ChevronLeft className="h-3.5 w-3.5" />
           Sebelumnya

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CalendarClock, Plus, XCircle } from 'lucide-react'
@@ -22,6 +22,8 @@ import { useToast } from '@/hooks/useToast'
 import { formatCurrency, formatDate, formatTimeShort, getTodayDateInput } from '@/lib/format'
 import { BOOKING_STATUS_META } from '@/lib/status'
 
+const EMPTY_ARRAY = []
+
 const bookingSchema = z.object({
   pet_id: z.string().min(1, 'Hewan wajib dipilih.'),
   service_id: z.string().min(1, 'Layanan wajib dipilih.'),
@@ -35,10 +37,13 @@ function PortalBookingModal({ isOpen, onClose, pets, services, doctors }) {
   const queryClient = useQueryClient()
   const toast = useToast()
 
+  const wasOpenRef = useRef(false)
   const {
     register,
     handleSubmit,
     reset,
+    getValues,
+    setValue,
     setError,
     formState: { errors },
   } = useForm({
@@ -54,7 +59,7 @@ function PortalBookingModal({ isOpen, onClose, pets, services, doctors }) {
   })
 
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen && !wasOpenRef.current) {
       reset({
         pet_id: pets[0]?.id ? String(pets[0].id) : '',
         service_id: '',
@@ -64,7 +69,14 @@ function PortalBookingModal({ isOpen, onClose, pets, services, doctors }) {
         complaint: '',
       })
     }
+    wasOpenRef.current = isOpen
   }, [isOpen, pets, reset])
+
+  useEffect(() => {
+    if (isOpen && !getValues('pet_id') && pets[0]?.id) {
+      setValue('pet_id', String(pets[0].id))
+    }
+  }, [isOpen, pets, getValues, setValue])
 
   const mutation = useMutation({
     mutationFn: (payload) => portalApi.createBooking(payload),
@@ -94,7 +106,7 @@ function PortalBookingModal({ isOpen, onClose, pets, services, doctors }) {
   }
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Buat Janji Temu Dokter">
+    <Modal isOpen={isOpen} onClose={onClose} preventClose={mutation.isPending} title="Buat Janji Temu Dokter">
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <Select label="Pilih Hewan" error={errors.pet_id?.message} {...register('pet_id')}>
           <option value="">-- Pilih Hewan --</option>
@@ -126,7 +138,7 @@ function PortalBookingModal({ isOpen, onClose, pets, services, doctors }) {
         </div>
         <Textarea label="Keluhan (Opsional)" rows={2} error={errors.complaint?.message} {...register('complaint')} />
         <div className="flex justify-end gap-2 pt-2">
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="outline" disabled={mutation.isPending} onClick={onClose}>
             Batal
           </Button>
           <Button type="submit" loading={mutation.isPending}>
@@ -255,9 +267,9 @@ export function PortalBookingsPage() {
       <PortalBookingModal
         isOpen={createOpen}
         onClose={() => setCreateOpen(false)}
-        pets={petsQuery.data?.data ?? []}
-        services={servicesQuery.data?.data ?? []}
-        doctors={doctorsQuery.data?.data ?? []}
+        pets={petsQuery.data?.data ?? EMPTY_ARRAY}
+        services={servicesQuery.data?.data ?? EMPTY_ARRAY}
+        doctors={doctorsQuery.data?.data ?? EMPTY_ARRAY}
       />
 
       <ConfirmDialog

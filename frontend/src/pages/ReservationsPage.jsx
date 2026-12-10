@@ -26,18 +26,22 @@ import { useToast } from '@/hooks/useToast'
 import { formatDateTime, getTodayDateInput } from '@/lib/format'
 import { RESERVATION_STATUS_META } from '@/lib/status'
 
-const reservationSchema = z
-  .object({
-    room_id: z.string().min(1, 'Ruangan wajib dipilih.'),
-    booking_id: z.string().optional(),
-    start_at: z.string().min(1, 'Waktu mulai wajib diisi.'),
-    end_at: z.string().min(1, 'Waktu selesai wajib diisi.'),
-    notes: z.string().max(2000).optional(),
-  })
-  .refine((v) => new Date(v.end_at) > new Date(v.start_at), {
-    path: ['end_at'],
-    message: 'Waktu selesai harus lebih besar dari waktu mulai.',
-  })
+function buildReservationSchema(isDoctor) {
+  return z
+    .object({
+      room_id: z.string().min(1, 'Ruangan wajib dipilih.'),
+      booking_id: isDoctor
+        ? z.string().min(1, 'Dokter wajib menautkan reservasi ruangan ke booking miliknya sendiri.')
+        : z.string().optional(),
+      start_at: z.string().min(1, 'Waktu mulai wajib diisi.'),
+      end_at: z.string().min(1, 'Waktu selesai wajib diisi.'),
+      notes: z.string().max(2000).optional(),
+    })
+    .refine((v) => new Date(v.end_at) > new Date(v.start_at), {
+      path: ['end_at'],
+      message: 'Waktu selesai harus lebih besar dari waktu mulai.',
+    })
+}
 
 function toLocalDatetimeInput(iso) {
   if (!iso) return ''
@@ -47,7 +51,7 @@ function toLocalDatetimeInput(iso) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
-function ReservationFormModal({ isOpen, onClose, initialData, rooms, bookings }) {
+function ReservationFormModal({ isOpen, onClose, initialData, rooms, bookings, isDoctor }) {
   const queryClient = useQueryClient()
   const toast = useToast()
   const isEditing = Boolean(initialData?.id)
@@ -59,7 +63,7 @@ function ReservationFormModal({ isOpen, onClose, initialData, rooms, bookings })
     setError,
     formState: { errors },
   } = useForm({
-    resolver: zodResolver(reservationSchema),
+    resolver: zodResolver(buildReservationSchema(isDoctor)),
     defaultValues: { room_id: '', booking_id: '', start_at: '', end_at: '', notes: '' },
   })
 
@@ -98,8 +102,8 @@ function ReservationFormModal({ isOpen, onClose, initialData, rooms, bookings })
     mutation.mutate({
       room_id: Number(values.room_id),
       booking_id: values.booking_id ? Number(values.booking_id) : null,
-      start_at: values.start_at.replace('T', ' '),
-      end_at: values.end_at.replace('T', ' '),
+      start_at: new Date(values.start_at).toISOString(),
+      end_at: new Date(values.end_at).toISOString(),
       notes: values.notes?.trim() ? values.notes.trim() : null,
     })
   }
@@ -108,6 +112,7 @@ function ReservationFormModal({ isOpen, onClose, initialData, rooms, bookings })
     <Modal
       isOpen={isOpen}
       onClose={onClose}
+      preventClose={mutation.isPending}
       title={isEditing ? 'Ubah Reservasi Ruangan' : 'Buat Reservasi Ruangan'}
       subtitle="Slot bentrok di ruangan yang sama akan ditolak otomatis oleh server."
     >
@@ -123,10 +128,14 @@ function ReservationFormModal({ isOpen, onClose, initialData, rooms, bookings })
             ))}
         </Select>
 
-        <Select label="Kaitkan ke Booking (Opsional)" error={errors.booking_id?.message} {...register('booking_id')}>
-          <option value="">-- Tanpa Booking --</option>
+        <Select
+          label={isDoctor ? 'Kaitkan ke Booking (Wajib)' : 'Kaitkan ke Booking (Opsional)'}
+          error={errors.booking_id?.message}
+          {...register('booking_id')}
+        >
+          <option value="">{isDoctor ? '-- Pilih Booking --' : '-- Tanpa Booking --'}</option>
           {bookings
-            .filter((b) => b.status !== 'cancelled')
+            .filter((b) => b.status !== 'cancelled' && b.status !== 'done')
             .map((b) => (
               <option key={b.id} value={b.id}>
                 {b.code} — {b.pet?.name || '-'} ({b.booking_date})
@@ -142,7 +151,7 @@ function ReservationFormModal({ isOpen, onClose, initialData, rooms, bookings })
         <Textarea label="Catatan (Opsional)" rows={2} error={errors.notes?.message} {...register('notes')} />
 
         <div className="flex justify-end gap-2 pt-2">
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="outline" disabled={mutation.isPending} onClick={onClose}>
             Batal
           </Button>
           <Button type="submit" loading={mutation.isPending}>
@@ -155,7 +164,7 @@ function ReservationFormModal({ isOpen, onClose, initialData, rooms, bookings })
 }
 
 export function ReservationsPage() {
-  const { isAdmin } = useAuth()
+  const { user, isAdmin, isDoctor } = useAuth()
   const toast = useToast()
   const queryClient = useQueryClient()
 
@@ -204,6 +213,9 @@ export function ReservationsPage() {
   const deleteMutation = useMutation({
     mutationFn: (id) => reservationsApi.remove(id),
     onSuccess: (res) => {
+      if (reservations.length <= 1 && page > 1) {
+        setPage((p) => Math.max(1, p - 1))
+      }
       queryClient.invalidateQueries({ queryKey: ['reservations'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
       toast.success(res?.message || 'Reservasi dihapus.')
@@ -237,8 +249,9 @@ export function ReservationsPage() {
           action={
             <input
               type="date"
+              aria-label="Tanggal ketersediaan ruangan"
               value={selectedDate}
-              onChange={(e) => setSelectedDate(e.target.value)}
+              onChange={(e) => setSelectedDate(e.target.value || getTodayDateInput())}
               className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700"
             />
           }
@@ -354,56 +367,65 @@ export function ReservationsPage() {
                       </td>
                       <td className="px-5 py-3.5 text-right">
                         <div className="inline-flex flex-wrap justify-end gap-1">
-                          {res.status === 'reserved' ? (
-                            <>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                disabled={statusMutation.isPending}
-                                onClick={() => statusMutation.mutate({ id: res.id, status: 'in_use' })}
-                              >
-                                Gunakan
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                aria-label={`Ubah reservasi ${res.room?.name || ''}`.trim()}
-                                onClick={() => setModal({ open: true, data: res })}
-                              >
-                                <Edit2 className="h-3.5 w-3.5" />
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                disabled={statusMutation.isPending}
-                                className="text-rose-600 hover:bg-rose-50"
-                                onClick={() => setCancelConfirm({ open: true, item: res })}
-                              >
-                                Batalkan
-                              </Button>
-                            </>
-                          ) : null}
-                          {res.status === 'in_use' ? (
-                            <>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                disabled={statusMutation.isPending}
-                                onClick={() => statusMutation.mutate({ id: res.id, status: 'finished' })}
-                              >
-                                Selesaikan
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                disabled={statusMutation.isPending}
-                                className="text-rose-600 hover:bg-rose-50"
-                                onClick={() => setCancelConfirm({ open: true, item: res })}
-                              >
-                                Batalkan
-                              </Button>
-                            </>
-                          ) : null}
+                          {(() => {
+                            const canManage =
+                              isAdmin || (isDoctor && Number(res.booking?.doctor?.id) === Number(user?.id))
+                            if (!canManage) return null
+                            return (
+                              <>
+                                {res.status === 'reserved' ? (
+                                  <>
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      disabled={statusMutation.isPending}
+                                      onClick={() => statusMutation.mutate({ id: res.id, status: 'in_use' })}
+                                    >
+                                      Gunakan
+                                    </Button>
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      aria-label={`Ubah reservasi ${res.room?.name || ''}`.trim()}
+                                      onClick={() => setModal({ open: true, data: res })}
+                                    >
+                                      <Edit2 className="h-3.5 w-3.5" />
+                                    </Button>
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      disabled={statusMutation.isPending}
+                                      className="text-rose-600 hover:bg-rose-50"
+                                      onClick={() => setCancelConfirm({ open: true, item: res })}
+                                    >
+                                      Batalkan
+                                    </Button>
+                                  </>
+                                ) : null}
+                                {res.status === 'in_use' ? (
+                                  <>
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      disabled={statusMutation.isPending}
+                                      onClick={() => statusMutation.mutate({ id: res.id, status: 'finished' })}
+                                    >
+                                      Selesaikan
+                                    </Button>
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      disabled={statusMutation.isPending}
+                                      className="text-rose-600 hover:bg-rose-50"
+                                      onClick={() => setCancelConfirm({ open: true, item: res })}
+                                    >
+                                      Batalkan
+                                    </Button>
+                                  </>
+                                ) : null}
+                              </>
+                            )
+                          })()}
                           {isAdmin && res.status !== 'in_use' && res.status !== 'finished' ? (
                             <Button
                               variant="ghost"
@@ -434,6 +456,7 @@ export function ReservationsPage() {
         initialData={modal.data}
         rooms={roomsQuery.data?.data ?? []}
         bookings={bookingsQuery.data?.data ?? []}
+        isDoctor={isDoctor}
       />
 
       <ConfirmDialog
@@ -443,7 +466,7 @@ export function ReservationsPage() {
         title="Hapus Reservasi?"
         description="Reservasi ruangan akan dihapus permanen (reservasi yang sedang in_use atau finished dilindungi)."
         confirmText="Ya, Hapus"
-        onConfirm={() => deleteMutation.mutate(deleteConfirm.item.id)}
+        onConfirm={() => deleteConfirm.item?.id && deleteMutation.mutate(deleteConfirm.item.id)}
       />
 
       <ConfirmDialog
@@ -453,12 +476,13 @@ export function ReservationsPage() {
         title="Batalkan Reservasi Ruangan?"
         description={`Reservasi ruangan ${cancelConfirm.item?.room?.name || ''} akan dibatalkan dan tidak dapat dikembalikan.`}
         confirmText="Ya, Batalkan"
-        onConfirm={() =>
+        onConfirm={() => {
+          if (!cancelConfirm.item?.id) return
           statusMutation.mutate(
             { id: cancelConfirm.item.id, status: 'cancelled' },
             { onSettled: () => setCancelConfirm({ open: false, item: null }) },
           )
-        }
+        }}
       />
     </div>
   )

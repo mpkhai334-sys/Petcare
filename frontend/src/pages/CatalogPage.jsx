@@ -28,14 +28,17 @@ const serviceSchema = z.object({
     .string()
     .trim()
     .min(1, 'Tarif layanan wajib diisi.')
-    .refine((val) => Number.isFinite(Number(val)) && Number(val) >= 0, 'Harga tidak boleh negatif.'),
+    .refine(
+      (val) => Number.isFinite(Number(val)) && Number(val) >= 0 && Number(val) <= 9999999999.99,
+      'Harga harus antara 0 sampai 9.999.999.999,99.',
+    ),
   duration_minutes: z
     .string()
     .trim()
     .min(1, 'Durasi layanan wajib diisi.')
     .refine(
-      (val) => Number.isInteger(Number(val)) && Number(val) >= 5 && Number(val) <= 1440,
-      'Durasi harus bilangan bulat antara 5 sampai 1440 menit.',
+      (val) => Number.isInteger(Number(val)) && Number(val) >= 5 && Number(val) <= 720,
+      'Durasi harus bilangan bulat antara 5 sampai 720 menit.',
     ),
   is_active: z.boolean(),
 })
@@ -79,6 +82,7 @@ function ServiceFormModal({ isOpen, onClose, initialData }) {
       isEditing ? servicesApi.update(initialData.id, payload) : servicesApi.create(payload),
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ['services'] })
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] })
       toast.success(res?.message || 'Data layanan disimpan.')
       onClose()
     },
@@ -92,7 +96,12 @@ function ServiceFormModal({ isOpen, onClose, initialData }) {
   })
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={isEditing ? 'Ubah Layanan' : 'Tambah Layanan Baru'}>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      preventClose={mutation.isPending}
+      title={isEditing ? 'Ubah Layanan' : 'Tambah Layanan Baru'}
+    >
       <form
         onSubmit={handleSubmit((vals) =>
           mutation.mutate({
@@ -111,7 +120,7 @@ function ServiceFormModal({ isOpen, onClose, initialData }) {
             label="Durasi (Menit)"
             type="number"
             min="5"
-            max="1440"
+            max="720"
             error={errors.duration_minutes?.message}
             {...register('duration_minutes')}
           />
@@ -121,7 +130,7 @@ function ServiceFormModal({ isOpen, onClose, initialData }) {
           Layanan Aktif
         </label>
         <div className="flex justify-end gap-2 pt-2">
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="outline" disabled={mutation.isPending} onClick={onClose}>
             Batal
           </Button>
           <Button type="submit" loading={mutation.isPending}>
@@ -164,6 +173,8 @@ function RoomFormModal({ isOpen, onClose, initialData }) {
       isEditing ? roomsApi.update(initialData.id, payload) : roomsApi.create(payload),
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ['rooms'] })
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+      queryClient.invalidateQueries({ queryKey: ['reservations', 'availability'] })
       toast.success(res?.message || 'Data ruangan disimpan.')
       onClose()
     },
@@ -177,7 +188,12 @@ function RoomFormModal({ isOpen, onClose, initialData }) {
   })
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={isEditing ? 'Ubah Ruangan' : 'Tambah Ruangan Baru'}>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      preventClose={mutation.isPending}
+      title={isEditing ? 'Ubah Ruangan' : 'Tambah Ruangan Baru'}
+    >
       <form onSubmit={handleSubmit((vals) => mutation.mutate(vals))} className="space-y-4">
         <Input label="Nama Ruangan" error={errors.name?.message} {...register('name')} />
         <Input label="Tipe Ruangan (mis. Surgery, Dental, Examination)" error={errors.type?.message} {...register('type')} />
@@ -186,7 +202,7 @@ function RoomFormModal({ isOpen, onClose, initialData }) {
           Ruangan Aktif
         </label>
         <div className="flex justify-end gap-2 pt-2">
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="outline" disabled={mutation.isPending} onClick={onClose}>
             Batal
           </Button>
           <Button type="submit" loading={mutation.isPending}>
@@ -226,7 +242,17 @@ export function CatalogPage() {
   const deleteMutation = useMutation({
     mutationFn: ({ type, id }) => (type === 'service' ? servicesApi.remove(id) : roomsApi.remove(id)),
     onSuccess: (res, vars) => {
+      if (vars.type === 'service' && services.length <= 1 && servicePage > 1) {
+        setServicePage((p) => Math.max(1, p - 1))
+      }
+      if (vars.type === 'room' && rooms.length <= 1 && roomPage > 1) {
+        setRoomPage((p) => Math.max(1, p - 1))
+      }
       queryClient.invalidateQueries({ queryKey: [vars.type === 'service' ? 'services' : 'rooms'] })
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+      if (vars.type === 'room') {
+        queryClient.invalidateQueries({ queryKey: ['reservations', 'availability'] })
+      }
       toast.success(res?.message || 'Data berhasil dihapus.')
       setDeleteConfirm({ open: false, type: null, item: null })
     },
@@ -471,7 +497,9 @@ export function CatalogPage() {
         title={deleteConfirm.type === 'service' ? 'Hapus Layanan?' : 'Hapus Ruangan?'}
         description={`"${deleteConfirm.item?.name || ''}" akan dihapus permanen jika belum digunakan pada transaksi.`}
         confirmText="Ya, Hapus"
-        onConfirm={() => deleteMutation.mutate({ type: deleteConfirm.type, id: deleteConfirm.item.id })}
+        onConfirm={() =>
+          deleteConfirm.item?.id && deleteMutation.mutate({ type: deleteConfirm.type, id: deleteConfirm.item.id })
+        }
       />
     </div>
   )

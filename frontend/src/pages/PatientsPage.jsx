@@ -294,7 +294,13 @@ export function PatientsPage() {
 
   const deleteMutation = useMutation({
     mutationFn: ({ type, id }) => (type === 'owner' ? ownersApi.remove(id) : petsApi.remove(id)),
-    onSuccess: (res) => {
+    onSuccess: (res, vars) => {
+      if (vars.type === 'owner' && owners.length <= 1 && ownerPage > 1) {
+        setOwnerPage((p) => Math.max(1, p - 1))
+      }
+      if (vars.type === 'pet' && pets.length <= 1 && petPage > 1) {
+        setPetPage((p) => Math.max(1, p - 1))
+      }
       queryClient.invalidateQueries({ queryKey: ['owners'] })
       queryClient.invalidateQueries({ queryKey: ['pets'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
@@ -582,7 +588,9 @@ export function PatientsPage() {
         title={deleteConfirm.type === 'owner' ? 'Hapus Data Pemilik?' : 'Hapus Data Hewan?'}
         description={`Data "${deleteConfirm.item?.name || ''}" akan dihapus permanen jika tidak memiliki relasi transaksi aktif.`}
         confirmText="Ya, Hapus"
-        onConfirm={() => deleteMutation.mutate({ type: deleteConfirm.type, id: deleteConfirm.item.id })}
+        onConfirm={() =>
+          deleteConfirm.item?.id && deleteMutation.mutate({ type: deleteConfirm.type, id: deleteConfirm.item.id })
+        }
       />
     </div>
   )

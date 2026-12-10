@@ -152,7 +152,13 @@ function CreateBookingModal({ isOpen, onClose, pets, services, doctors, currentU
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Input label="Tanggal Booking" type="date" error={errors.booking_date?.message} {...register('booking_date')} />
+          <Input
+            label="Tanggal Booking"
+            type="date"
+            min={getTodayDateInput()}
+            error={errors.booking_date?.message}
+            {...register('booking_date')}
+          />
           <Input label="Jam Mulai" type="time" error={errors.start_time?.message} {...register('start_time')} />
         </div>
 
@@ -160,7 +166,7 @@ function CreateBookingModal({ isOpen, onClose, pets, services, doctors, currentU
         <Textarea label="Catatan Tambahan (Opsional)" rows={2} error={errors.notes?.message} {...register('notes')} />
 
         <div className="flex justify-end gap-2 pt-2">
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="outline" disabled={mutation.isPending} onClick={onClose}>
             Batal
           </Button>
           <Button type="submit" loading={mutation.isPending}>
@@ -209,6 +215,7 @@ export function BookingsPage() {
   const doctorsQuery = useQuery({
     queryKey: ['doctors', 'active'],
     queryFn: () => doctorsApi.list({ is_active: 1, per_page: 100 }),
+    enabled: !isDoctor,
   })
 
   const statusMutation = useMutation({
@@ -390,6 +397,8 @@ export function BookingsPage() {
                             <Button
                               variant="ghost"
                               size="sm"
+                              disabled={statusMutation.isPending || cancelMutation.isPending}
+                              aria-label={`Batalkan booking ${bk.code}`}
                               className="text-rose-600 hover:bg-rose-50"
                               onClick={() => setCancelConfirm({ open: true, item: bk })}
                             >
@@ -426,7 +435,7 @@ export function BookingsPage() {
         title="Batalkan Booking?"
         description={`Booking "${cancelConfirm.item?.code || ''}" akan diubah menjadi dibatalkan dan slot dokter dibebaskan.`}
         confirmText="Ya, Batalkan"
-        onConfirm={() => cancelMutation.mutate(cancelConfirm.item.id)}
+        onConfirm={() => cancelConfirm.item?.id && cancelMutation.mutate(cancelConfirm.item.id)}
       />
     </div>
   )

@@ -126,7 +126,7 @@ export function DashboardPage() {
             <input
               type="date"
               value={selectedDate}
-              onChange={(e) => setSelectedDate(e.target.value)}
+              onChange={(e) => setSelectedDate(e.target.value || getTodayDateInput())}
               aria-label="Tanggal referensi dashboard"
               className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 focus:border-teal-500 focus:outline-none"
             />
@@ -172,9 +172,13 @@ export function DashboardPage() {
           <CardContent className="flex items-center justify-between">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Booking Tanggal Ini</p>
-              <p className="mt-1 text-2xl font-extrabold text-slate-900">{summary?.bookings?.today ?? 0}</p>
+              <p className="mt-1 text-2xl font-extrabold text-slate-900">
+                {summaryQuery.isLoading || summaryQuery.isError ? '—' : (summary?.bookings?.today ?? 0)}
+              </p>
               <p className="mt-1 text-xs text-slate-500">
-                Bulan ini: {summary?.bookings?.current_month ?? 0} ({summary?.bookings?.month_over_month_growth ?? 0}% MoM)
+                {summaryQuery.isLoading || summaryQuery.isError
+                  ? 'Memuat ringkasan...'
+                  : `Bulan ini: ${summary?.bookings?.current_month ?? 0} (${summary?.bookings?.month_over_month_growth ?? 0}% MoM)`}
               </p>
             </div>
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-teal-50 text-teal-600">
@@ -187,9 +191,13 @@ export function DashboardPage() {
           <CardContent className="flex items-center justify-between">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Total Pasien & Pemilik</p>
-              <p className="mt-1 text-2xl font-extrabold text-slate-900">{summary?.totals?.total_pets ?? 0}</p>
+              <p className="mt-1 text-2xl font-extrabold text-slate-900">
+                {summaryQuery.isLoading || summaryQuery.isError ? '—' : (summary?.totals?.total_pets ?? 0)}
+              </p>
               <p className="mt-1 text-xs text-slate-500">
-                {summary?.totals?.total_owners ?? 0} pemilik • {summary?.totals?.active_doctors ?? 0} dokter aktif
+                {summaryQuery.isLoading || summaryQuery.isError
+                  ? 'Memuat ringkasan...'
+                  : `${summary?.totals?.total_owners ?? 0} pemilik • ${summary?.totals?.active_doctors ?? 0} dokter aktif`}
               </p>
             </div>
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
@@ -203,11 +211,14 @@ export function DashboardPage() {
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Ruangan & Rekam Medis</p>
               <p className="mt-1 text-2xl font-extrabold text-slate-900">
-                {summary?.operations?.active_room_reservations ?? 0}
+                {summaryQuery.isLoading || summaryQuery.isError
+                  ? '—'
+                  : (summary?.operations?.active_room_reservations ?? 0)}
               </p>
               <p className="mt-1 text-xs text-slate-500">
-                EMR periode: {summary?.operations?.medical_records_period ?? 0} • Follow-up:{' '}
-                {summary?.operations?.upcoming_follow_ups ?? 0}
+                {summaryQuery.isLoading || summaryQuery.isError
+                  ? 'Memuat ringkasan...'
+                  : `EMR periode: ${summary?.operations?.medical_records_period ?? 0} • Follow-up: ${summary?.operations?.upcoming_follow_ups ?? 0}`}
               </p>
             </div>
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
@@ -221,10 +232,14 @@ export function DashboardPage() {
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Pendapatan Periode</p>
               <p className="mt-1 text-xl font-extrabold text-slate-900">
-                {formatCurrency(summary?.revenue?.period_completed ?? 0)}
+                {summaryQuery.isLoading || summaryQuery.isError
+                  ? '—'
+                  : formatCurrency(summary?.revenue?.period_completed ?? 0)}
               </p>
               <p className="mt-1 text-xs text-slate-500">
-                Hari ini: {formatCurrency(summary?.revenue?.today_completed ?? 0)}
+                {summaryQuery.isLoading || summaryQuery.isError
+                  ? 'Memuat ringkasan...'
+                  : `Hari ini: ${formatCurrency(summary?.revenue?.today_completed ?? 0)}`}
               </p>
             </div>
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-50 text-amber-600">
@@ -336,6 +351,10 @@ export function DashboardPage() {
                 title="Gagal memuat distribusi spesies"
                 onRetry={() => speciesQuery.refetch()}
               />
+            ) : (speciesQuery.data?.total_pets ?? 0) === 0 ? (
+              <div className="flex h-64 items-center justify-center text-center text-xs text-slate-400">
+                Belum ada data pasien terdaftar untuk menampilkan distribusi spesies.
+              </div>
             ) : (
               <div className="space-y-4">
                 <div className="h-48 w-full">

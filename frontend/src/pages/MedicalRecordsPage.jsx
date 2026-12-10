@@ -89,6 +89,7 @@ function EmrFormModal({ isOpen, onClose, initialData, eligibleBookings }) {
       queryClient.invalidateQueries({ queryKey: ['medical-records'] })
       queryClient.invalidateQueries({ queryKey: ['bookings'] })
       queryClient.invalidateQueries({ queryKey: ['pets'] })
+      queryClient.invalidateQueries({ queryKey: ['reservations'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
       toast.success(res?.message || 'Rekam medis disimpan.')
       resetFileInput()
@@ -109,11 +110,29 @@ function EmrFormModal({ isOpen, onClose, initialData, eligibleBookings }) {
       return
     }
 
+    const trimmedWeight = values.weight_at_visit?.trim() ?? ''
+    if (trimmedWeight !== '') {
+      const parsedWeight = Number(trimmedWeight)
+      if (!Number.isFinite(parsedWeight) || parsedWeight < 0.01 || parsedWeight > 9999.99) {
+        setError('weight_at_visit', { type: 'manual', message: 'Berat badan harus antara 0,01 sampai 9999,99 kg.' })
+        return
+      }
+    }
+
+    if (files.length > 5) {
+      setError('attachment_files', { type: 'manual', message: 'Maksimal 5 file lampiran per unggahan.' })
+      return
+    }
+    if (files.some((f) => f.size > 5 * 1024 * 1024)) {
+      setError('attachment_files', { type: 'manual', message: 'Ukuran setiap file lampiran maksimal 5 MB.' })
+      return
+    }
+
     const payload = {
       diagnosis: values.diagnosis,
       treatment: values.treatment,
       prescription: values.prescription?.trim() ? values.prescription.trim() : null,
-      weight_at_visit: values.weight_at_visit ? Number(values.weight_at_visit) : null,
+      weight_at_visit: trimmedWeight !== '' ? Number(trimmedWeight) : null,
       follow_up_date: values.follow_up_date || null,
     }
 
@@ -132,8 +151,9 @@ function EmrFormModal({ isOpen, onClose, initialData, eligibleBookings }) {
   return (
     <Modal
       isOpen={isOpen}
+      preventClose={mutation.isPending}
       onClose={() => {
-        setFiles([])
+        resetFileInput()
         onClose()
       }}
       title={isEditing ? 'Perbarui Rekam Medis (EMR)' : 'Buat Rekam Medis Baru (EMR)'}
@@ -162,15 +182,21 @@ function EmrFormModal({ isOpen, onClose, initialData, eligibleBookings }) {
             type="number"
             step="0.01"
             min="0.01"
+            max="9999.99"
             error={errors.weight_at_visit?.message}
             {...register('weight_at_visit')}
           />
-          <Input label="Tanggal Kontrol Ulang" type="date" error={errors.follow_up_date?.message} {...register('follow_up_date')} />
+          <Input
+            label="Tanggal Kontrol Ulang"
+            type="date"
+            error={errors.follow_up_date?.message}
+            {...register('follow_up_date')}
+          />
         </div>
 
         <div className="space-y-1.5">
           <label className="block text-sm font-semibold text-slate-700">
-            Lampiran Hasil Lab / Foto (jpg, png, pdf)
+            Lampiran Hasil Lab / Foto (maks. 5 file, 5 MB/file — jpg, png, pdf)
           </label>
           <input
             ref={fileInputRef}
@@ -180,18 +206,34 @@ function EmrFormModal({ isOpen, onClose, initialData, eligibleBookings }) {
             onChange={(e) => setFiles(Array.from(e.target.files || []))}
             className="block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-teal-50 file:px-3 file:py-1.5 file:font-semibold file:text-teal-700"
           />
+          {files.length > 0 ? (
+            <div className="flex items-center justify-between text-xs text-slate-600">
+              <span>{files.length} file dipilih</span>
+              <button
+                type="button"
+                onClick={resetFileInput}
+                className="font-semibold text-rose-600 hover:underline"
+              >
+                Hapus pilihan
+              </button>
+            </div>
+          ) : null}
+          {errors.attachment_files?.message ? (
+            <p className="text-xs font-medium text-rose-600">{errors.attachment_files.message}</p>
+          ) : null}
         </div>
 
         {!isEditing ? (
           <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
             <input type="checkbox" className="h-4 w-4 rounded border-slate-300 text-teal-600" {...register('complete_booking')} />
-            Selesaikan booking otomatis menjadi `done` setelah disimpan
+            Selesaikan booking otomatis menjadi Selesai setelah disimpan
           </label>
         ) : null}
 
         <div className="flex justify-end gap-2 pt-2">
           <Button
             variant="outline"
+            disabled={mutation.isPending}
             onClick={() => {
               resetFileInput()
               onClose()

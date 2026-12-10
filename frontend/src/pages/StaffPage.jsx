@@ -78,6 +78,7 @@ function StaffFormModal({ isOpen, onClose, initialData }) {
     onSuccess: async (res) => {
       queryClient.invalidateQueries({ queryKey: ['users'] })
       queryClient.invalidateQueries({ queryKey: ['doctors'] })
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] })
       if (isSelf) {
         try {
           await refreshUser()
@@ -112,7 +113,12 @@ function StaffFormModal({ isOpen, onClose, initialData }) {
   }
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={isEditing ? 'Ubah Akun Staf' : 'Tambah Staf / Dokter'}>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      preventClose={mutation.isPending}
+      title={isEditing ? 'Ubah Akun Staf' : 'Tambah Staf / Dokter'}
+    >
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <Input label="Nama Lengkap" error={errors.name?.message} {...register('name')} />
         <Input label="Alamat Email" type="email" error={errors.email?.message} {...register('email')} />
@@ -146,7 +152,7 @@ function StaffFormModal({ isOpen, onClose, initialData }) {
         </label>
 
         <div className="flex justify-end gap-2 pt-2">
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="outline" disabled={mutation.isPending} onClick={onClose}>
             Batal
           </Button>
           <Button type="submit" loading={mutation.isPending}>
@@ -183,8 +189,12 @@ export function StaffPage() {
   const deleteMutation = useMutation({
     mutationFn: (id) => usersApi.remove(id),
     onSuccess: (res) => {
+      if (users.length <= 1 && page > 1) {
+        setPage((p) => Math.max(1, p - 1))
+      }
       queryClient.invalidateQueries({ queryKey: ['users'] })
       queryClient.invalidateQueries({ queryKey: ['doctors'] })
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] })
       toast.success(res?.message || 'Akun staf berhasil dihapus.')
       setDeleteConfirm({ open: false, item: null })
     },
@@ -310,6 +320,7 @@ export function StaffPage() {
                           <Button
                             variant="ghost"
                             size="sm"
+                            aria-label={`Hapus staf ${staff.name}`}
                             className="text-rose-600 hover:bg-rose-50"
                             onClick={() => setDeleteConfirm({ open: true, item: staff })}
                           >
@@ -341,7 +352,7 @@ export function StaffPage() {
         title="Hapus Akun Staf?"
         description={`Akun "${deleteConfirm.item?.name || ''}" akan dihapus permanen. Jika masih terkait booking/EMR/chat, nonaktifkan akun sebagai gantinya.`}
         confirmText="Ya, Hapus"
-        onConfirm={() => deleteMutation.mutate(deleteConfirm.item.id)}
+        onConfirm={() => deleteConfirm.item?.id && deleteMutation.mutate(deleteConfirm.item.id)}
       />
     </div>
   )
