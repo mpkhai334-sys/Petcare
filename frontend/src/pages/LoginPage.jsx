@@ -6,7 +6,6 @@ import {
   EyeOff,
   Lock,
   Mail,
-  PawPrint,
   ShieldCheck,
   Sparkles,
   Stethoscope,
@@ -17,6 +16,7 @@ import { z } from 'zod'
 import { extractApiError } from '@/api/client'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
+import { PetCareLogo } from '@/components/ui/PetCareLogo'
 import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/useToast'
 import { resolvePostAuthTarget } from '@/lib/navigation'
@@ -100,7 +100,7 @@ export function LoginPage() {
 
         <div className="relative z-10 flex items-center gap-3">
           <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/25 backdrop-blur-xs">
-            <PawPrint className="h-6 w-6 text-white" />
+            <PetCareLogo className="h-6.5 w-6.5 text-white" />
           </div>
           <div>
             <p className="text-xl font-extrabold tracking-tight">PetCare Dashboard</p>
@@ -156,7 +156,7 @@ export function LoginPage() {
           {/* Mobile Brand */}
           <div className="flex items-center justify-center gap-3 lg:hidden">
             <div className="teal-gradient flex h-10 w-10 items-center justify-center rounded-xl text-white shadow-sm">
-              <PawPrint className="h-5 w-5" />
+              <PetCareLogo className="h-6 w-6" />
             </div>
             <div>
               <p className="text-lg font-extrabold text-slate-900">

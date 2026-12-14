@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { Badge } from '@/components/ui/Badge'
+import { PetCareLogo } from '@/components/ui/PetCareLogo'
 import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/useToast'
 
@@ -48,7 +49,7 @@ export function PortalLayout() {
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <div className="flex items-center gap-2.5">
             <div className="teal-gradient flex h-9 w-9 items-center justify-center rounded-xl text-white shadow-xs">
-              <PawPrint className="h-5 w-5" />
+              <PetCareLogo className="h-5.5 w-5.5" />
             </div>
             <div>
               <p className="text-sm font-extrabold tracking-tight text-slate-900">

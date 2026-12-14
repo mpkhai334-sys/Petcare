@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { KeyRound, LogOut, PawPrint, ShieldCheck, Stethoscope, X } from 'lucide-react'
+import { KeyRound, LogOut, ShieldCheck, Stethoscope, X } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 import { Badge } from '@/components/ui/Badge'
+import { PetCareLogo } from '@/components/ui/PetCareLogo'
 import { NAV_GROUPS } from '@/config/navigation'
 import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/useToast'
@@ -46,7 +47,7 @@ export function Sidebar({ isOpen, onClose }) {
       <div className="flex h-16 items-center justify-between border-b border-slate-100 px-5">
         <div className="flex items-center gap-3">
           <div className="teal-gradient flex h-9 w-9 items-center justify-center rounded-xl text-white shadow-sm">
-            <PawPrint className="h-5 w-5" />
+            <PetCareLogo className="h-5.5 w-5.5" />
           </div>
           <div>
             <p className="text-base font-extrabold tracking-tight text-slate-900">
