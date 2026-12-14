@@ -22,3 +22,7 @@
 .indigo-gradient {
   background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
 }
+
+.brand-gradient {
+  background: linear-gradient(135deg, #15998e 0%, #3278b3 50%, #514de0 100%);
+}

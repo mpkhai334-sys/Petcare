@@ -155,8 +155,8 @@ export function LoginPage() {
         <div className="w-full max-w-md space-y-6">
           {/* Mobile Brand */}
           <div className="flex items-center justify-center gap-3 lg:hidden">
-            <div className="teal-gradient flex h-10 w-10 items-center justify-center rounded-xl text-white shadow-sm">
-              <PetCareLogo className="h-6 w-6" />
+            <div className="brand-gradient flex h-10 w-10 items-center justify-center rounded-xl text-white shadow-sm">
+              <PetCareLogo className="h-6.5 w-6.5" />
             </div>
             <div>
               <p className="text-lg font-extrabold text-slate-900">
