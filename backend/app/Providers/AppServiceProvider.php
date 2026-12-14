@@ -68,5 +68,11 @@ class AppServiceProvider extends ServiceProvider
 
             return Limit::perMinute($hasFiles ? 20 : 60)->by($key);
         });
+
+        RateLimiter::for('password-change', function (Request $request) {
+            $key = $request->user()?->id ? 'password-change:'.$request->user()->id : 'password-change:ip:'.$request->ip();
+
+            return Limit::perMinute(5)->by($key);
+        });
     }
 }

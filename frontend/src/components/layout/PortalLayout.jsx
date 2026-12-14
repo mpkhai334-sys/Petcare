@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import {
   CalendarClock,
   ClipboardPlus,
   Home,
+  KeyRound,
   LogOut,
   MessageSquareText,
   PawPrint,
@@ -11,6 +12,10 @@ import { NavLink, Outlet } from 'react-router-dom'
 import { Badge } from '@/components/ui/Badge'
 import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/useToast'
+
+const ChangePasswordModal = lazy(() =>
+  import('@/components/auth/ChangePasswordModal').then((m) => ({ default: m.ChangePasswordModal })),
+)
 
 const PORTAL_NAV = [
   { to: '/portal', label: 'Beranda', icon: Home, end: true },
@@ -24,6 +29,7 @@ export function PortalLayout() {
   const { user, logout } = useAuth()
   const toast = useToast()
   const [isLoggingOut, setIsLoggingOut] = useState(false)
+  const [passwordModalOpen, setPasswordModalOpen] = useState(false)
 
   async function handleLogout() {
     if (isLoggingOut) return
@@ -75,11 +81,20 @@ export function PortalLayout() {
             })}
           </nav>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <div className="hidden text-right sm:block">
               <p className="text-xs font-bold text-slate-900">{user?.name || 'Customer'}</p>
               <Badge variant="teal">Customer</Badge>
             </div>
+            <button
+              type="button"
+              onClick={() => setPasswordModalOpen(true)}
+              aria-label="Ganti Kata Sandi"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-teal-200 hover:bg-teal-50 hover:text-teal-700"
+            >
+              <KeyRound className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Ganti Sandi</span>
+            </button>
             <button
               type="button"
               onClick={handleLogout}
@@ -118,6 +133,12 @@ export function PortalLayout() {
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:py-8">
         <Outlet />
       </main>
+
+      {passwordModalOpen ? (
+        <Suspense fallback={null}>
+          <ChangePasswordModal isOpen={passwordModalOpen} onClose={() => setPasswordModalOpen(false)} />
+        </Suspense>
+      ) : null}
     </div>
   )
 }

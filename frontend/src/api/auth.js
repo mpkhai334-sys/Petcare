@@ -21,6 +21,11 @@ export const authApi = {
     return data.user ?? data.data ?? data
   },
 
+  async changePassword(payload) {
+    const { data } = await apiClient.put('/auth/password', payload)
+    return data
+  },
+
   async ping() {
     const rootBase = apiClient.defaults.baseURL.replace(/\/v1$/, '')
     const { data } = await apiClient.get('/ping', { baseURL: rootBase })

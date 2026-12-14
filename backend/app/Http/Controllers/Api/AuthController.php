@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\ChangePasswordRequest;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Http\Resources\UserResource;
@@ -111,6 +112,37 @@ class AuthController extends Controller
 
         return response()->json([
             'user' => new UserResource($user),
+        ]);
+    }
+
+    /**
+     * Change password for the authenticated user and revoke other device tokens.
+     */
+    public function changePassword(ChangePasswordRequest $request): JsonResponse
+    {
+        $validated = $request->validated();
+        $user = $request->user();
+
+        if (! Hash::check($validated['current_password'], $user->password)) {
+            throw ValidationException::withMessages([
+                'current_password' => ['Kata sandi saat ini tidak sesuai.'],
+            ]);
+        }
+
+        DB::transaction(function () use ($user, $validated): void {
+            $user->password = $validated['password'];
+            $user->save();
+
+            $currentToken = $user->currentAccessToken();
+            $currentTokenId = $currentToken instanceof PersonalAccessToken ? $currentToken->id : null;
+
+            $user->tokens()
+                ->when($currentTokenId !== null, fn ($query) => $query->where('id', '!=', $currentTokenId))
+                ->delete();
+        });
+
+        return response()->json([
+            'message' => 'Kata sandi berhasil diperbarui. Sesi di perangkat lain telah dikeluarkan.',
         ]);
     }
 

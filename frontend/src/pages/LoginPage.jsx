@@ -189,7 +189,7 @@ export function LoginPage() {
                 label="Alamat Email"
                 type="email"
                 autoComplete="email"
-                placeholder="admin@petcare.id"
+                placeholder="nama@email.com"
                 leftIcon={<Mail className="h-4 w-4" />}
                 error={errors.email?.message}
                 {...register('email')}

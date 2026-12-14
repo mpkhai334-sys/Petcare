@@ -1,189 +1,140 @@
-# 🐳 Panduan Setup & Menjalankan Project PetCare (Docker)
+# 🐳 Panduan Setup & Deployment Project PetCare (Docker)
 
-Dokumen ini adalah panduan lengkap langkah demi langkah untuk menjalankan project **PetCare Dashboard** menggunakan **Docker**. Dengan metode ini, Anda **TIDAK PERLU** menginstall PHP, Composer, MySQL, atau XAMPP secara manual di komputer/laptop Anda.
+Dokumen ini mencakup dua skenario lengkap menjalankan **PetCare Dashboard** dengan Docker:
+1. **Mode Development Lokal** (`docker-compose.yml`) — untuk pengerjaan di laptop/PC.
+2. **Mode Production VPS** (`docker-compose.prod.yml`) — konfigurasi yang dipakai live di **`https://petcareku.web.id`** (Ubuntu 24.04 + Nginx + PHP-FPM 8.4 + Reverb + MySQL 8 + Cloudflare Origin SSL).
 
 > [!NOTE]
-> ### 🐾 STATUS PENGERJAAN: FASE 0–10 TUNTAS (AUDIT HARDENED) | FASE 11 DALAM VERIFIKASI
-> Project ini telah menyelesaikan **Backend (Fase 0–8)** dan **Frontend React lengkap (Fase 9–10)** termasuk seluruh perbaikan audit teknis & keamanan:
-> - Backend: Autentikasi API (`/api/v1/auth/*`), **CRUD Master Data** (`/owners`, `/pets`, `/services`, `/rooms`, `/users`, `/doctors`), **Booking** (`/bookings`), **Reservasi Ruangan** (`/reservations`, `/reservations/availability`), **Rekam Medis / EMR** (`/medical-records` + lampiran private terautentikasi), **Dashboard** (`/dashboard/*`), **Chat Konsultasi Realtime** (`/conversations/*` + `/broadcasting/auth` + **Laravel Reverb** aktif di container `petcare-reverb`), serta **123 PHPUnit tests (`734` assertions)** termasuk `AuditRegressionTest` & E2E `ClinicWorkflowTest`.
-> - Frontend (`frontend/`): Seluruh halaman operasional, CRUD interaktif, grafik Recharts, EMR upload, Chat UI realtime (Echo singleton + channel inbox/unassigned), `ErrorBoundary`, `QueryErrorState`, serta **8 suite Vitest (`22` test)** lulus dengan `oxlint` 0 error/warning.
+> ### 🐾 STATUS PROJECT: FASE 0–12 TUNTAS (LIVE PRODUCTION)
+> - **Backend:** Laravel 13 (PHP 8.4), Sanctum 4, Laravel Reverb, 17 migrasi, 12 controller, 5 service, serta **`152` PHPUnit tests (`933` assertions)** + Laravel Pint lulus.
+> - **Frontend:** React 19, Vite 8, Tailwind CSS v4, 16 halaman (8 Staf + 5 Customer Portal + Auth/404), **`34` Vitest tests (`10` suites)** lulus, `oxlint` `0` error/warning, & `vite build` bersih.
+> - **Production Live:** `https://petcareku.web.id` berjalan pada 5 container Docker (`nginx`, `app`, `reverb`, `scheduler`, `db`).
 
 ---
 
-## 📌 Prasyarat (Requirements)
+## Bag. 1 — Mode Development Lokal (`docker-compose.yml`)
 
-Sebelum memulai, pastikan perangkat Anda sudah terinstall:
-
+### Prasyarat Lokal
 1. **Git** ([Download Git](https://git-scm.com/downloads))
-2. **Docker Desktop** ([Download Docker Desktop](https://www.docker.com/products/docker-desktop/))
-   - *Catatan penting:* Pastikan **Docker Desktop sudah dibuka dan berstatus Running** (ikon paus di sistem tray/taskbar menyala normal).
+2. **Docker Desktop** (pastikan berstatus *Running*)
+3. **Node.js 20+** (untuk menjalankan `npm run dev` pada `frontend/`)
 
----
+### Langkah Setup Lokal
+1. **Clone & masuk folder project:**
+   ```bash
+   git clone https://github.com/mpkhai334-sys/Petcare.git petcare
+   cd petcare
+   ```
+2. **Salin `.env` backend:**
+   ```bash
+   # Linux / macOS / Git Bash
+   cp backend/.env.example backend/.env
 
-## 🚀 Langkah Instalasi & Menjalankan (Step-by-Step)
-
-Buka aplikasi **Terminal**, **PowerShell**, atau **Git Bash**, lalu ikuti langkah-langkah berikut secara berurutan:
-
-### 1. Clone Repository & Masuk ke Folder Project
-```bash
-git clone https://github.com/mpkhai334-sys/Petcare.git
-cd Petcare
-```
-
-### 2. Buat File Konfigurasi Environment (`.env`)
-Salin file template `.env.example` menjadi `.env`:
-
-* **Untuk Windows (CMD / PowerShell):**
-  ```powershell
-  copy backend\.env.example backend\.env
-  ```
-* **Untuk Linux / macOS / Git Bash:**
-  ```bash
-  cp backend/.env.example backend/.env
-  ```
-
-*(File template ini sudah disesuaikan otomatis agar terhubung ke container database Docker).*
-
----
-
-### 3. Nyalakan Container Docker
-Jalankan perintah ini di root folder project:
-```bash
-docker compose up -d --build
-```
-> ⏳ **Harap tunggu:** Pada eksekusi pertama, Docker akan mengunduh base image PHP 8.4 dan MySQL 8, lalu melakukan build container. Proses ini membutuhkan koneksi internet dan waktu beberapa menit.
-> 
-> Setelah selesai, terminal akan menampilkan konfirmasi bahwa 3 container — `petcare-db` (MySQL 8.0 di `127.0.0.1:3307`), `petcare-app` (API di port `8000`), dan `petcare-reverb` (WebSocket di port `8080`) — telah berjalan (*Started*).
-
----
-
-### 4. Setup Laravel & Database (Hanya Perlu 1x Saja)
-Jalankan 4 perintah berikut secara berurutan untuk menyiapkan aplikasi:
-
-1. **Install dependensi library Laravel:**
+   # Windows PowerShell
+   copy backend\.env.example backend\.env
+   ```
+3. **Nyalakan 3 container dev (`db`, `app`, `reverb`):**
+   ```bash
+   docker compose up -d --build
+   ```
+   - Backend API: `http://localhost:8000/api/v1`
+   - WebSocket Reverb: `ws://localhost:8080`
+   - MySQL 8: `127.0.0.1:3307`
+4. **Setup awal Laravel (1x saja):**
    ```bash
    docker compose exec app composer install
-   ```
-2. **Generate Application Key:**
-   ```bash
    docker compose exec app php artisan key:generate
-   ```
-3. **Migrasi Database & Isi Data Dummy Awal (Seeder):**
-   ```bash
    docker compose exec app php artisan migrate:fresh --seed
    ```
-   *(Perintah ini akan membuat semua tabel database dan mengisi data sampel: akun Admin, Dokter, Layanan, Ruangan, 20 Pemilik hewan, ~31 Hewan peliharaan, dan 50 Booking).*
-4. **Buat Symlink Storage Publik (untuk file avatar):**
+5. **Jalankan Frontend React:**
    ```bash
-   docker compose exec app php artisan storage:link
+   cd frontend
+   cp .env.example .env
+   npm install
+   npm run dev
    ```
+   Buka `http://localhost:5173`. Akun seeder lokal: `admin@petcare.id` / `andi@petcare.id` (password: `password`).
 
----
-
-## ✅ Verifikasi / Pengujian
-
-Setelah langkah-langkah di atas selesai:
-
-1. **Cek Healthcheck API:** Buka `http://localhost:8000/api/ping` di browser. Respon sukses:
-   ```json
-   {
-     "message": "pong",
-     "app": "PetCare API"
-   }
-   ```
-2. **Jalankan Automated Test Suite (PHPUnit):**
-   ```bash
-   docker compose exec app php artisan test
-   ```
-3. **Uji Cepat Autentikasi & Master Data (opsional via `curl`):**
-   ```bash
-   curl -X POST http://localhost:8000/api/v1/auth/login ^
-     -H "Content-Type: application/json" ^
-     -d "{\"email\":\"admin@petcare.id\",\"password\":\"password\"}"
-   ```
-   Gunakan bearer `token` dari respons di atas untuk mengakses `GET http://localhost:8000/api/v1/owners`:
-   ```bash
-   curl http://localhost:8000/api/v1/owners -H "Authorization: Bearer <TOKEN_ANDA>"
-   ```
-
-Aplikasi backend (Fase 0–8), frontend React (Fase 9–10), dan suite pengujian otomatis (Fase 11) sekarang siap untuk tahap akhir deployment (Fase 12)!
-
-### Menjalankan Pengujian Frontend (Vitest, Linter & Build)
+### Verifikasi Lokal
 ```bash
+# Backend
+docker compose exec app php artisan test --compact
+docker compose exec app vendor/bin/pint --test
+
+# Frontend
 cd frontend
-npm test        # Vitest + React Testing Library (22 tests)
-npm run lint    # oxlint
-npm run build   # Vite production build
+npm run lint
+npm test
+npm run build
 ```
-
-### Menjalankan Frontend React (Lokal)
-Buka terminal baru (pastikan Node.js 20+ terinstall):
-```bash
-cd frontend
-cp .env.example .env   # Windows CMD/PS: copy .env.example .env
-npm install
-npm run dev
-```
-Buka `http://localhost:5173` di browser dan login menggunakan akun seeder (mis. `admin@petcare.id` / `password`).
-
-### WebSocket Server Laravel Reverb (Aktif Otomatis di Docker)
-Paket `laravel/reverb` dan konfigurasi `backend/config/reverb.php` sudah terpasang penuh. Saat menjalankan `docker compose up -d`, container `petcare-reverb` otomatis berjalan di `ws://localhost:8080` dengan `BROADCAST_CONNECTION=reverb`. Tidak perlu lagi menjalankan `php artisan serve` ataupun `php artisan reverb:start` secara manual di host Windows.
 
 ---
 
-## 🔑 Data Akun Default (Hasil Seeder)
+## Bag. 2 — Mode Production VPS (`docker-compose.prod.yml`)
 
-Untuk keperluan pengujian login atau API:
+Arsitektur production memakai **5 container**:
+- `petcare-prod-nginx` — Nginx 1.27 Alpine + hasil build React SPA (`dist/`), terminate HTTPS port `443` dengan Cloudflare Origin Certificate, reverse proxy `/api` & `/up` ke PHP-FPM (`app:9000`), dan `/app` ke Reverb WebSocket (`reverb:8080`).
+- `petcare-prod-app` — PHP-FPM 8.4 Alpine + OPcache (`backend/Dockerfile.prod`), `composer install --no-dev`, non-root worker `www-data`.
+- `petcare-prod-reverb` — Laravel Reverb WebSocket server (hanya internal network port `8080`).
+- `petcare-prod-scheduler` — `php artisan schedule:work` untuk pruning token Sanctum harian.
+- `petcare-prod-db` — MySQL 8.0 di-tuning hemat RAM (`--innodb-buffer-pool-size=256M --performance-schema=OFF`), tanpa port publik ke internet.
 
-| Role | Email | Password |
-|---|---|---|
-| **Admin** | `admin@petcare.id` | `password` |
-| **Dokter 1** | `andi@petcare.id` | `password` |
-| **Dokter 2** | `sari@petcare.id` | `password` |
-| **Dokter 3** | `budi@petcare.id` | `password` |
-
----
-
-## 🛠 Cheat Sheet Perintah Sehari-hari
-
-### Menghentikan Container (Saat Selesai Bekerja)
+### 1. Persiapan Server VPS (Ubuntu 24.04 LTS — Min. 2 vCPU / 2 GB RAM / 20 GB SSD)
 ```bash
-docker compose down
+# Buat Swap 2 GB (wajib untuk VPS RAM 2 GB)
+fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+echo '/swapfile none swap sw 0 0' >> /etc/fstab
+
+# Update sistem, install dependency, & aktifkan firewall UFW
+apt update && apt upgrade -y
+apt install -y curl git ufw
+ufw allow OpenSSH && ufw allow 80/tcp && ufw allow 443/tcp && ufw --force enable
+
+# Install Docker Engine & Compose Plugin
+curl -fsSL https://get.docker.com | sh
+docker --version && docker compose version
 ```
 
-### Menjalankan Kembali (Keesokan Harinya)
+### 2. Pengaturan Cloudflare
+1. **DNS → Records:**
+   - `A` record: Name `@`, IPv4 `<IP_VPS>`, **Proxied** (awan oranye).
+   - `CNAME` record: Name `www`, Target `<domain-anda>`, **Proxied** (awan oranye).
+2. **SSL/TLS → Overview:** Wajib pilih **`Full (strict)`** (jangan `Flexible`).
+3. **Network → WebSockets:** Pastikan aktif (**ON**).
+4. **SSL/TLS → Origin Server → Create Certificate:** Buat Origin Certificate (RSA 2048, 15 tahun), lalu simpan ke VPS:
+   - `/opt/petcare/deploy/nginx/certs/origin.pem`
+   - `/opt/petcare/deploy/nginx/certs/origin.key` (`chmod 600`)
+
+### 3. Clone Repo & Buat `.env.prod` di VPS
 ```bash
-docker compose up -d
+git clone https://github.com/mpkhai334-sys/Petcare.git /opt/petcare
+cd /opt/petcare
+cp .env.prod.example .env.prod
+chmod 600 .env.prod
 ```
-*(Tidak perlu `--build` lagi, proses start akan berjalan instan).*
+Isi seluruh secret pada `.env.prod` (jangan pakai karakter `$` di password, dan isi `SEED_DEFAULT_PASSWORD` minimal 10 karakter selain `"password"`). Pastikan `VITE_ENABLE_DEMO_LOGIN=false` agar tombol login demo tersembunyi di production.
 
-### Menjalankan Perintah Artisan / Composer
-Semua perintah Laravel Artisan dijalankan dengan menambahkan awalan `docker compose exec app`:
-* **Menjalankan semua test PHPUnit:**
-  ```bash
-  docker compose exec app php artisan test
-  ```
-* **Melihat daftar route:**
-  ```bash
-  docker compose exec app php artisan route:list
-  ```
-* **Membuat Controller baru:**
-  ```bash
-  docker compose exec app php artisan make:controller Api/NamaController
-  ```
-* **Membuat Model & Migration:**
-  ```bash
-  docker compose exec app php artisan make:model NamaModel -m
-  ```
+### 4. Build, Jalankan, Migrasi & Seed
+```bash
+docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+docker compose -f docker-compose.prod.yml --env-file .env.prod ps
+docker compose -f docker-compose.prod.yml --env-file .env.prod exec -u www-data app php artisan migrate --force
+docker compose -f docker-compose.prod.yml --env-file .env.prod exec -u www-data app php artisan db:seed --force
+```
 
----
+### 5. Cheat Sheet Operasional Production
+```bash
+# Update kode terbaru dari GitHub
+cd /opt/petcare
+git pull origin main
+docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
 
-## ❓ Troubleshooting (Kendala Umum)
+# Jalankan migrasi baru (jika ada)
+docker compose -f docker-compose.prod.yml --env-file .env.prod exec -u www-data app php artisan migrate --force
 
-1. **Error: `docker: Cannot connect to the Docker daemon`**
-   - *Penyebab:* Docker Desktop belum dibuka atau belum selesai loading.
-   - *Solusi:* Buka aplikasi Docker Desktop dan tunggu sampai indikatornya hijau (engine running).
+# Pantau log container
+docker compose -f docker-compose.prod.yml --env-file .env.prod logs -f --tail=50 app reverb nginx
 
-2. **Error port bentrok (`port is already allocated`):**
-   - *Penyebab:* Ada web server lokal atau MySQL lokal (XAMPP/Laragon) yang sedang menggunakan port yang sama.
-   - *Solusi:* Matikan service Apache/MySQL di XAMPP/Laragon Anda terlebih dahulu.
+# Backup database MySQL
+docker compose -f docker-compose.prod.yml --env-file .env.prod exec -T db sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysqldump -u root "$MYSQL_DATABASE"' > backup_$(date +%Y%m%d).sql
+```
