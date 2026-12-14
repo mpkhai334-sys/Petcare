@@ -1,0 +1,14 @@
+.git
+.gitignore
+.agents
+AGENTS.md
+.env
+.env.*
+backend/
+docs/
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+frontend/.env.*
+deploy/nginx/certs/*.pem
+deploy/nginx/certs/*.key
