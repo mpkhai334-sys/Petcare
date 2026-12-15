@@ -1,8 +1,8 @@
 {
   "info": {
-    "name": "PetCare REST API — CRUD Lengkap (Pertemuan 10 / Tugas 3)",
+    "name": "PetCare REST API — CRUD & Customer Portal Lengkap",
     "_postman_id": "9f53d2e8-4a12-4c91-b27e-100000000001",
-    "description": "Koleksi endpoint CRUD lengkap PetCare Dashboard (Laravel 13 + Sanctum RBAC). Jalankan request 01 - Auth > Login Admin terlebih dahulu untuk mengisi variabel {{token}} otomatis.",
+    "description": "Koleksi endpoint CRUD lengkap PetCare Dashboard (Laravel 13 + Sanctum RBAC: Admin, Doctor, & Customer Portal). Jalankan request 01 - Auth > Login Admin / Login Doctor untuk mengisi {{token}}, atau Register Customer untuk mengisi {{customer_token}} otomatis.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -18,6 +18,7 @@
   "variable": [
     { "key": "base_url", "value": "http://localhost:8000/api/v1" },
     { "key": "token", "value": "" },
+    { "key": "customer_token", "value": "" },
     { "key": "owner_id", "value": "1" },
     { "key": "pet_id", "value": "1" },
     { "key": "service_id", "value": "1" },
@@ -26,7 +27,13 @@
     { "key": "user_id", "value": "2" },
     { "key": "booking_id", "value": "1" },
     { "key": "reservation_id", "value": "1" },
-    { "key": "conversation_id", "value": "1" }
+    { "key": "medical_record_id", "value": "1" },
+    { "key": "vaccination_id", "value": "1" },
+    { "key": "conversation_id", "value": "1" },
+    { "key": "message_id", "value": "1" },
+    { "key": "portal_pet_id", "value": "1" },
+    { "key": "portal_booking_id", "value": "1" },
+    { "key": "portal_conversation_id", "value": "1" }
   ],
   "item": [
     {
@@ -90,6 +97,37 @@
               "raw": "{\n  \"email\": \"andi@petcare.id\",\n  \"password\": \"password\"\n}"
             },
             "url": "{{base_url}}/auth/login"
+          }
+        },
+        {
+          "name": "Register Customer (Auto Set customer_token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res && res.token) {",
+                  "  pm.collectionVariables.set('customer_token', res.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Budi Customer\",\n  \"email\": \"budi.customer@example.com\",\n  \"phone\": \"081234567899\",\n  \"address\": \"Jl. Veteran No. 18, Palembang\",\n  \"password\": \"password123\",\n  \"password_confirmation\": \"password123\"\n}"
+            },
+            "url": "{{base_url}}/auth/register",
+            "description": "Mendaftarkan akun customer mandiri (otomatis membuat entri owner terhubung dan mengembalikan Bearer token ke {{customer_token}})."
           }
         },
         {
@@ -264,7 +302,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"owner_id\": 1,\n  \"name\": \"Mochi\",\n  \"species\": \"cat\",\n  \"breed\": \"Scottish Fold\",\n  \"gender\": \"female\",\n  \"birth_date\": \"2024-05-12\",\n  \"weight\": 3.8,\n  \"notes\": \"Alergi seafood\"\n}"
+              "raw": "{\n  \"owner_id\": {{owner_id}},\n  \"name\": \"Mochi\",\n  \"species\": \"cat\",\n  \"breed\": \"Scottish Fold\",\n  \"gender\": \"female\",\n  \"birth_date\": \"2024-05-12\",\n  \"weight\": 3.8,\n  \"notes\": \"Alergi seafood\"\n}"
             },
             "url": "{{base_url}}/pets"
           }
@@ -311,6 +349,14 @@
             "method": "GET",
             "header": [{ "key": "Accept", "value": "application/json" }],
             "url": "{{base_url}}/services"
+          }
+        },
+        {
+          "name": "Show Service Detail",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/services/{{service_id}}"
           }
         },
         {
@@ -376,6 +422,14 @@
             "method": "GET",
             "header": [{ "key": "Accept", "value": "application/json" }],
             "url": "{{base_url}}/rooms"
+          }
+        },
+        {
+          "name": "Show Room Detail",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/rooms/{{room_id}}"
           }
         },
         {
@@ -449,6 +503,14 @@
             "method": "GET",
             "header": [{ "key": "Accept", "value": "application/json" }],
             "url": "{{base_url}}/users"
+          }
+        },
+        {
+          "name": "Show Staff User Detail (Admin Only)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/users/{{user_id}}"
           }
         },
         {
@@ -540,7 +602,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"pet_id\": 1,\n  \"service_id\": 1,\n  \"doctor_id\": 2,\n  \"booking_date\": \"2026-12-15\",\n  \"start_time\": \"09:00\",\n  \"complaint\": \"Pemeriksaan rutin tahunan\"\n}"
+              "raw": "{\n  \"pet_id\": {{pet_id}},\n  \"service_id\": {{service_id}},\n  \"doctor_id\": {{doctor_id}},\n  \"booking_date\": \"2026-12-20\",\n  \"start_time\": \"09:00\",\n  \"complaint\": \"Pemeriksaan rutin tahunan\"\n}"
             },
             "url": "{{base_url}}/bookings"
           }
@@ -554,7 +616,7 @@
           }
         },
         {
-          "name": "Update Booking Status (Confirm)",
+          "name": "Update Booking Status (Confirm / In Progress)",
           "request": {
             "method": "PATCH",
             "header": [
@@ -586,7 +648,7 @@
           "request": {
             "method": "GET",
             "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": "{{base_url}}/reservations/availability?date=2026-12-15"
+            "url": "{{base_url}}/reservations/availability?date=2026-12-20"
           }
         },
         {
@@ -595,6 +657,14 @@
             "method": "GET",
             "header": [{ "key": "Accept", "value": "application/json" }],
             "url": "{{base_url}}/reservations"
+          }
+        },
+        {
+          "name": "Show Reservation Detail",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/reservations/{{reservation_id}}"
           }
         },
         {
@@ -621,9 +691,24 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"room_id\": 1,\n  \"start_at\": \"2026-12-16 10:00:00\",\n  \"end_at\": \"2026-12-16 11:30:00\",\n  \"notes\": \"Persiapan ruang tindakan steril\"\n}"
+              "raw": "{\n  \"room_id\": {{room_id}},\n  \"start_at\": \"2026-12-20 10:00:00\",\n  \"end_at\": \"2026-12-20 11:30:00\",\n  \"notes\": \"Persiapan ruang tindakan steril\"\n}"
             },
             "url": "{{base_url}}/reservations"
+          }
+        },
+        {
+          "name": "Update Reservation (PUT)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"room_id\": {{room_id}},\n  \"start_at\": \"2026-12-20 11:30:00\",\n  \"end_at\": \"2026-12-20 12:30:00\",\n  \"notes\": \"Jadwal ulang tindakan steril\"\n}"
+            },
+            "url": "{{base_url}}/reservations/{{reservation_id}}"
           }
         },
         {
@@ -663,6 +748,14 @@
           }
         },
         {
+          "name": "Show Medical Record Detail",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/medical-records/{{medical_record_id}}"
+          }
+        },
+        {
           "name": "Get Pet Medical History",
           "request": {
             "method": "GET",
@@ -672,6 +765,20 @@
         },
         {
           "name": "Create Medical Record (Doctor Only)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res && res.data && res.data.id) {",
+                  "  pm.collectionVariables.set('medical_record_id', String(res.data.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -680,9 +787,35 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"booking_id\": 1,\n  \"diagnosis\": \"Dermatitis alergi ringan\",\n  \"treatment\": \"Pemberian salep topikal dan mandi antiseptik\",\n  \"prescription\": \"Chlorhexidine shampoo 2x seminggu\",\n  \"weight_at_visit\": 4.2,\n  \"follow_up_date\": \"2026-12-28\",\n  \"complete_booking\": true\n}"
+              "raw": "{\n  \"booking_id\": {{booking_id}},\n  \"diagnosis\": \"Dermatitis alergi ringan\",\n  \"treatment\": \"Pemberian salep topikal dan mandi antiseptik\",\n  \"prescription\": \"Chlorhexidine shampoo 2x seminggu\",\n  \"weight_at_visit\": 4.2,\n  \"follow_up_date\": \"2026-12-28\",\n  \"complete_booking\": true\n}"
             },
-            "url": "{{base_url}}/medical-records"
+            "url": "{{base_url}}/medical-records",
+            "description": "Wajib menggunakan token akun Dokter (jalankan 01 - Auth > Login Doctor terlebih dahulu) dan memastikan {{booking_id}} milik dokter tersebut berstatus in_progress atau done tanpa EMR sebelumnya."
+          }
+        },
+        {
+          "name": "Update Medical Record (PUT - Doctor Only)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"diagnosis\": \"Dermatitis alergi ringan (membaik)\",\n  \"treatment\": \"Lanjutkan salep topikal 5 hari\",\n  \"prescription\": \"Chlorhexidine shampoo 1x seminggu\",\n  \"weight_at_visit\": 4.3,\n  \"follow_up_date\": \"2027-01-04\"\n}"
+            },
+            "url": "{{base_url}}/medical-records/{{medical_record_id}}",
+            "description": "Hanya dokter penanggung jawab EMR terkait yang dapat memperbarui data rekam medis."
+          }
+        },
+        {
+          "name": "Download Medical Record Attachment",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/octet-stream, application/json" }],
+            "url": "{{base_url}}/medical-records/{{medical_record_id}}/attachments/0",
+            "description": "Mengunduh lampiran terproteksi index ke-0 dari storage private Laravel."
           }
         }
       ]
@@ -744,6 +877,14 @@
           }
         },
         {
+          "name": "Show Conversation Detail",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/conversations/{{conversation_id}}"
+          }
+        },
+        {
           "name": "Create Conversation",
           "event": [
             {
@@ -767,7 +908,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"owner_id\": 1,\n  \"doctor_id\": 2,\n  \"subject\": \"Konsultasi perawatan pasca vaksin\",\n  \"initial_message\": \"Halo Bapak/Ibu, apakah kondisi hewan sudah membaik?\"\n}"
+              "raw": "{\n  \"owner_id\": {{owner_id}},\n  \"doctor_id\": {{doctor_id}},\n  \"subject\": \"Konsultasi perawatan pasca vaksin\",\n  \"initial_message\": \"Halo Bapak/Ibu, apakah kondisi hewan sudah membaik?\"\n}"
             },
             "url": "{{base_url}}/conversations"
           }
@@ -782,6 +923,20 @@
         },
         {
           "name": "Send Message",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res && res.data && res.data.id) {",
+                  "  pm.collectionVariables.set('message_id', String(res.data.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -793,6 +948,29 @@
               "raw": "{\n  \"body\": \"Silakan berikan vitamin sesuai dosis anjuran.\"\n}"
             },
             "url": "{{base_url}}/conversations/{{conversation_id}}/messages"
+          }
+        },
+        {
+          "name": "Download Chat Attachment",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/octet-stream, application/json" }],
+            "url": "{{base_url}}/conversations/{{conversation_id}}/messages/{{message_id}}/attachment"
+          }
+        },
+        {
+          "name": "Assign Doctor to Conversation (Admin Only)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"doctor_id\": {{doctor_id}}\n}"
+            },
+            "url": "{{base_url}}/conversations/{{conversation_id}}/assign"
           }
         },
         {
@@ -824,6 +1002,369 @@
             "method": "DELETE",
             "header": [{ "key": "Accept", "value": "application/json" }],
             "url": "{{base_url}}/conversations/{{conversation_id}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 - Customer Portal (/portal/*)",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{customer_token}}",
+            "type": "string"
+          }
+        ]
+      },
+      "item": [
+        {
+          "name": "Get Customer Profile",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/portal/profile"
+          }
+        },
+        {
+          "name": "Update Customer Profile (PUT)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Budi Customer Updated\",\n  \"phone\": \"081234567800\",\n  \"address\": \"Jl. Demang Lebar Daun No. 9, Palembang\"\n}"
+            },
+            "url": "{{base_url}}/portal/profile"
+          }
+        },
+        {
+          "name": "List Catalog Services",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/portal/catalog/services"
+          }
+        },
+        {
+          "name": "List Catalog Doctors",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/portal/catalog/doctors"
+          }
+        },
+        {
+          "name": "List My Pets",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/portal/pets"
+          }
+        },
+        {
+          "name": "Create My Pet (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res && res.data && res.data.id) {",
+                  "  pm.collectionVariables.set('portal_pet_id', String(res.data.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Kiko\",\n  \"species\": \"cat\",\n  \"breed\": \"Anggora\",\n  \"gender\": \"male\",\n  \"birth_date\": \"2024-08-01\",\n  \"weight\": 3.6,\n  \"notes\": \"Belum vaksin booster\"\n}"
+            },
+            "url": "{{base_url}}/portal/pets"
+          }
+        },
+        {
+          "name": "Update My Pet (PUT)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Kiko\",\n  \"species\": \"cat\",\n  \"breed\": \"Anggora Mix\",\n  \"gender\": \"male\",\n  \"birth_date\": \"2024-08-01\",\n  \"weight\": 3.9,\n  \"notes\": \"Sudah siap vaksin\"\n}"
+            },
+            "url": "{{base_url}}/portal/pets/{{portal_pet_id}}"
+          }
+        },
+        {
+          "name": "Delete My Pet",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/portal/pets/{{portal_pet_id}}"
+          }
+        },
+        {
+          "name": "List My Bookings",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/portal/bookings"
+          }
+        },
+        {
+          "name": "Create My Booking (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res && res.data && res.data.id) {",
+                  "  pm.collectionVariables.set('portal_booking_id', String(res.data.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pet_id\": {{portal_pet_id}},\n  \"service_id\": {{service_id}},\n  \"doctor_id\": {{doctor_id}},\n  \"booking_date\": \"2026-12-22\",\n  \"start_time\": \"10:00\",\n  \"complaint\": \"Konsultasi jadwal vaksin booster\"\n}"
+            },
+            "url": "{{base_url}}/portal/bookings"
+          }
+        },
+        {
+          "name": "Cancel My Booking (DELETE)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/portal/bookings/{{portal_booking_id}}"
+          }
+        },
+        {
+          "name": "List My Medical Records",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/portal/medical-records"
+          }
+        },
+        {
+          "name": "Show My Medical Record Detail",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/portal/medical-records/{{medical_record_id}}"
+          }
+        },
+        {
+          "name": "Download My Medical Record Attachment",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/octet-stream, application/json" }],
+            "url": "{{base_url}}/portal/medical-records/{{medical_record_id}}/attachments/0"
+          }
+        },
+        {
+          "name": "List My Vaccinations (Buku Vaksin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/portal/vaccinations"
+          }
+        },
+        {
+          "name": "Show My Vaccination Detail",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/portal/vaccinations/{{vaccination_id}}"
+          }
+        },
+        {
+          "name": "List My Conversations",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/portal/conversations"
+          }
+        },
+        {
+          "name": "Start Consultation Conversation (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res && res.data && res.data.id) {",
+                  "  pm.collectionVariables.set('portal_conversation_id', String(res.data.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"subject\": \"Tanya jadwal kontrol Kiko\",\n  \"initial_message\": \"Halo Dok, apakah Kiko sudah boleh divaksin minggu ini?\"\n}"
+            },
+            "url": "{{base_url}}/portal/conversations"
+          }
+        },
+        {
+          "name": "Show My Conversation Detail",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/portal/conversations/{{portal_conversation_id}}"
+          }
+        },
+        {
+          "name": "Send Message to Clinic",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res && res.data && res.data.id) {",
+                  "  pm.collectionVariables.set('message_id', String(res.data.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"Nafsu makan Kiko sudah membaik sejak kemarin.\"\n}"
+            },
+            "url": "{{base_url}}/portal/conversations/{{portal_conversation_id}}/messages"
+          }
+        },
+        {
+          "name": "Download My Chat Attachment",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/octet-stream, application/json" }],
+            "url": "{{base_url}}/portal/conversations/{{portal_conversation_id}}/messages/{{message_id}}/attachment"
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 - Buku Vaksin Digital (/vaccinations)",
+      "item": [
+        {
+          "name": "List Vaccination Records",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/vaccinations?per_page=15"
+          }
+        },
+        {
+          "name": "Show Vaccination Detail",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/vaccinations/{{vaccination_id}}"
+          }
+        },
+        {
+          "name": "Get Pet Vaccination Book",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/pets/{{pet_id}}/vaccinations"
+          }
+        },
+        {
+          "name": "Create Vaccination Record (Doctor Only)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res && res.data && res.data.id) {",
+                  "  pm.collectionVariables.set('vaccination_id', String(res.data.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pet_id\": {{pet_id}},\n  \"vaccine_name\": \"Tricat (FVRCP)\",\n  \"administered_at\": \"2026-12-15\",\n  \"next_due_date\": \"2027-12-15\",\n  \"batch_number\": \"VAC-2026-TRICAT-01\",\n  \"notes\": \"Vaksinasi inti tercatat pada Buku Vaksin Digital.\"\n}"
+            },
+            "url": "{{base_url}}/vaccinations",
+            "description": "Wajib menggunakan token akun Dokter (jalankan 01 - Auth > Login Doctor terlebih dahulu)."
+          }
+        },
+        {
+          "name": "Update Vaccination Record (PUT - Doctor Only)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"batch_number\": \"VAC-2026-TRICAT-01R\",\n  \"notes\": \"Nomor batch resmi diperbarui.\"\n}"
+            },
+            "url": "{{base_url}}/vaccinations/{{vaccination_id}}"
+          }
+        },
+        {
+          "name": "Delete Vaccination Record (Admin Only)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/vaccinations/{{vaccination_id}}"
           }
         }
       ]

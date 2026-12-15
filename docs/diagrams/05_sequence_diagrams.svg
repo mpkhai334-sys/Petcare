@@ -1,0 +1,192 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 960" width="1440" height="960" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="seq-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F172A"/>
+    </marker>
+    <marker id="seq-ret" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <rect width="1440" height="960" fill="#F8FAFC" rx="12"/>
+  <rect x="20" y="16" width="1400" height="58" rx="10" fill="#0F172A"/>
+  <text x="720" y="43" text-anchor="middle" fill="#FFFFFF" font-size="18" font-weight="700">GAMBAR 5.2 — SEQUENCE DIAGRAM INTERAKSI API (SQ-01 S.D. SQ-04)</text>
+  <text x="720" y="62" text-anchor="middle" fill="#94A3B8" font-size="12">Arsitektur Boundary (React SPA) — Controller — Service — Model (MySQL InnoDB / Laravel Reverb)</text>
+
+  <!-- QUADRANT 1: SQ-01 LOGIN & SANCTUM AUTH -->
+  <rect x="20" y="90" width="688" height="405" rx="10" fill="#FFFFFF" stroke="#4F46E5" stroke-width="2"/>
+  <rect x="20" y="90" width="688" height="36" rx="8" fill="#4F46E5"/>
+  <text x="364" y="113" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="700">SQ-01: Login &amp; Autentikasi Token Sanctum</text>
+
+  <!-- Lifelines Q1 -->
+  <g font-size="11" font-weight="700" text-anchor="middle">
+    <rect x="44" y="138" width="94" height="30" rx="6" fill="#EEF2FF" stroke="#4F46E5"/><text x="91" y="157" fill="#0F172A">Pengguna</text>
+    <rect x="172" y="138" width="114" height="30" rx="6" fill="#F0FDFA" stroke="#0D9488"/><text x="229" y="157" fill="#0F172A">LoginPage (SPA)</text>
+    <rect x="322" y="138" width="118" height="30" rx="6" fill="#EEF2FF" stroke="#4F46E5"/><text x="381" y="157" fill="#0F172A">AuthController</text>
+    <rect x="476" y="138" width="96" height="30" rx="6" fill="#F1F5F9" stroke="#334155"/><text x="524" y="157" fill="#0F172A">User Model</text>
+    <rect x="600" y="138" width="90" height="30" rx="6" fill="#FEF3C7" stroke="#D97706"/><text x="645" y="157" fill="#0F172A">MySQL DB</text>
+  </g>
+  <g stroke="#94A3B8" stroke-width="1.2" stroke-dasharray="4,4">
+    <line x1="91" y1="168" x2="91" y2="478"/>
+    <line x1="229" y1="168" x2="229" y2="478"/>
+    <line x1="381" y1="168" x2="381" y2="478"/>
+    <line x1="524" y1="168" x2="524" y2="478"/>
+    <line x1="645" y1="168" x2="645" y2="478"/>
+  </g>
+  <g font-size="10">
+    <line x1="91" y1="196" x2="225" y2="196" stroke="#0F172A" stroke-width="1.5" marker-end="url(#seq-arr)"/>
+    <text x="158" y="190" text-anchor="middle" fill="#0F172A">Input email &amp; password</text>
+
+    <line x1="229" y1="224" x2="377" y2="224" stroke="#0F172A" stroke-width="1.5" marker-end="url(#seq-arr)"/>
+    <text x="303" y="218" text-anchor="middle" fill="#0F172A">POST /api/v1/auth/login</text>
+
+    <line x1="381" y1="252" x2="520" y2="252" stroke="#0F172A" stroke-width="1.5" marker-end="url(#seq-arr)"/>
+    <text x="450" y="246" text-anchor="middle" fill="#0F172A">findByEmail + Hash::check()</text>
+
+    <line x1="524" y1="280" x2="641" y2="280" stroke="#0F172A" stroke-width="1.5" marker-end="url(#seq-arr)"/>
+    <text x="584" y="274" text-anchor="middle" fill="#0F172A">SELECT users</text>
+
+    <line x1="645" y1="306" x2="528" y2="306" stroke="#475569" stroke-width="1.4" stroke-dasharray="4,3" marker-end="url(#seq-ret)"/>
+    <text x="586" y="300" text-anchor="middle" fill="#475569">record + is_active</text>
+
+    <rect x="200" y="324" width="360" height="136" rx="6" fill="#F8FAFC" fill-opacity="0.6" stroke="#CBD5E1"/>
+    <text x="210" y="338" fill="#475569" font-size="10" font-weight="700">[alt: Kredensial Valid &amp; Aktif]</text>
+    <line x1="381" y1="360" x2="520" y2="360" stroke="#0F172A" stroke-width="1.5" marker-end="url(#seq-arr)"/>
+    <text x="450" y="354" text-anchor="middle" fill="#059669">createToken('web') → plainTextToken</text>
+    <line x1="381" y1="386" x2="233" y2="386" stroke="#475569" stroke-width="1.4" stroke-dasharray="4,3" marker-end="url(#seq-ret)"/>
+    <text x="307" y="380" text-anchor="middle" fill="#059669">200 OK { token, user.role }</text>
+
+    <line x1="200" y1="402" x2="560" y2="402" stroke="#CBD5E1" stroke-dasharray="4,3"/>
+    <text x="210" y="418" fill="#E11D48" font-size="10" font-weight="700">[else: Salah / Nonaktif]</text>
+    <line x1="381" y1="442" x2="233" y2="442" stroke="#E11D48" stroke-width="1.4" stroke-dasharray="4,3" marker-end="url(#seq-ret)"/>
+    <text x="307" y="436" text-anchor="middle" fill="#E11D48">422 / 403 ACCOUNT_DEACTIVATED</text>
+  </g>
+
+  <!-- QUADRANT 2: SQ-02 BOOKING ANTI-BENTROK -->
+  <rect x="732" y="90" width="688" height="405" rx="10" fill="#FFFFFF" stroke="#0D9488" stroke-width="2"/>
+  <rect x="732" y="90" width="688" height="36" rx="8" fill="#0D9488"/>
+  <text x="1076" y="113" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="700">SQ-02: Pembuatan Booking &amp; Deteksi Bentrok (lockForUpdate)</text>
+
+  <g font-size="11" font-weight="700" text-anchor="middle">
+    <rect x="752" y="138" width="96" height="30" rx="6" fill="#F0FDFA" stroke="#0D9488"/><text x="800" y="157" fill="#0F172A">Booking UI</text>
+    <rect x="876" y="138" width="124" height="30" rx="6" fill="#EEF2FF" stroke="#4F46E5"/><text x="938" y="157" fill="#0F172A">BookingController</text>
+    <rect x="1030" y="138" width="118" height="30" rx="6" fill="#CCFBF1" stroke="#0D9488"/><text x="1089" y="157" fill="#0F172A">BookingService</text>
+    <rect x="1178" y="138" width="104" height="30" rx="6" fill="#F1F5F9" stroke="#334155"/><text x="1230" y="157" fill="#0F172A">Booking/Pet</text>
+    <rect x="1310" y="138" width="92" height="30" rx="6" fill="#FEF3C7" stroke="#D97706"/><text x="1356" y="157" fill="#0F172A">MySQL DB</text>
+  </g>
+  <g stroke="#94A3B8" stroke-width="1.2" stroke-dasharray="4,4">
+    <line x1="800" y1="168" x2="800" y2="478"/>
+    <line x1="938" y1="168" x2="938" y2="478"/>
+    <line x1="1089" y1="168" x2="1089" y2="478"/>
+    <line x1="1230" y1="168" x2="1230" y2="478"/>
+    <line x1="1356" y1="168" x2="1356" y2="478"/>
+  </g>
+  <g font-size="10">
+    <line x1="800" y1="196" x2="934" y2="196" stroke="#0F172A" stroke-width="1.5" marker-end="url(#seq-arr)"/>
+    <text x="867" y="190" text-anchor="middle" fill="#0F172A">POST /bookings (+ Bearer)</text>
+    <line x1="938" y1="224" x2="1085" y2="224" stroke="#0F172A" stroke-width="1.5" marker-end="url(#seq-arr)"/>
+    <text x="1012" y="218" text-anchor="middle" fill="#0F172A">createBooking(validated)</text>
+    <line x1="1089" y1="252" x2="1352" y2="252" stroke="#0F172A" stroke-width="1.5" marker-end="url(#seq-arr)"/>
+    <text x="1220" y="246" text-anchor="middle" fill="#0F172A">DB::transaction + lockForUpdate (dokter &amp; pet)</text>
+    <line x1="1356" y1="280" x2="1093" y2="280" stroke="#475569" stroke-width="1.4" stroke-dasharray="4,3" marker-end="url(#seq-ret)"/>
+    <text x="1224" y="274" text-anchor="middle" fill="#475569">slot overlap check result</text>
+
+    <rect x="780" y="302" width="600" height="156" rx="6" fill="#F8FAFC" fill-opacity="0.6" stroke="#CBD5E1"/>
+    <text x="790" y="318" fill="#059669" font-size="10" font-weight="700">[alt: Jadwal Kosong &amp; Layanan Aktif]</text>
+    <line x1="1089" y1="342" x2="1226" y2="342" stroke="#0F172A" stroke-width="1.5" marker-end="url(#seq-arr)"/>
+    <text x="1158" y="336" text-anchor="middle" fill="#059669">generateCode(BK-...) + create()</text>
+    <line x1="1089" y1="370" x2="942" y2="370" stroke="#475569" stroke-width="1.4" stroke-dasharray="4,3" marker-end="url(#seq-ret)"/>
+    <text x="1015" y="364" text-anchor="middle" fill="#059669">BookingResource</text>
+    <line x1="938" y1="396" x2="804" y2="396" stroke="#475569" stroke-width="1.4" stroke-dasharray="4,3" marker-end="url(#seq-ret)"/>
+    <text x="871" y="390" text-anchor="middle" fill="#059669">201 Created</text>
+
+    <line x1="780" y1="412" x2="1380" y2="412" stroke="#CBD5E1" stroke-dasharray="4,3"/>
+    <text x="790" y="428" fill="#E11D48" font-size="10" font-weight="700">[else: Jadwal Dokter/Hewan Bentrok]</text>
+    <line x1="1089" y1="448" x2="804" y2="448" stroke="#E11D48" stroke-width="1.4" stroke-dasharray="4,3" marker-end="url(#seq-ret)"/>
+    <text x="946" y="442" text-anchor="middle" fill="#E11D48">422 ValidationException</text>
+  </g>
+
+  <!-- QUADRANT 3: SQ-03 EMR & BUKU VAKSIN -->
+  <rect x="20" y="520" width="688" height="416" rx="10" fill="#FFFFFF" stroke="#059669" stroke-width="2"/>
+  <rect x="20" y="520" width="688" height="36" rx="8" fill="#059669"/>
+  <text x="364" y="543" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="700">SQ-03: Pencatatan EMR + Buku Vaksin Digital (Dokter)</text>
+
+  <g font-size="11" font-weight="700" text-anchor="middle">
+    <rect x="40" y="568" width="94" height="30" rx="6" fill="#ECFDF5" stroke="#059669"/><text x="87" y="587" fill="#0F172A">Dokter UI</text>
+    <rect x="164" y="568" width="136" height="30" rx="6" fill="#EEF2FF" stroke="#4F46E5"/><text x="232" y="587" fill="#0F172A">EMR/VaccController</text>
+    <rect x="330" y="568" width="124" height="30" rx="6" fill="#DCFCE7" stroke="#059669"/><text x="392" y="587" fill="#0F172A">EMRService/RBAC</text>
+    <rect x="484" y="568" width="96" height="30" rx="6" fill="#F1F5F9" stroke="#334155"/><text x="532" y="587" fill="#0F172A">Private Disk</text>
+    <rect x="602" y="568" width="88" height="30" rx="6" fill="#FEF3C7" stroke="#D97706"/><text x="646" y="587" fill="#0F172A">MySQL DB</text>
+  </g>
+  <g stroke="#94A3B8" stroke-width="1.2" stroke-dasharray="4,4">
+    <line x1="87" y1="598" x2="87" y2="916"/>
+    <line x1="232" y1="598" x2="232" y2="916"/>
+    <line x1="392" y1="598" x2="392" y2="916"/>
+    <line x1="532" y1="598" x2="532" y2="916"/>
+    <line x1="646" y1="598" x2="646" y2="916"/>
+  </g>
+  <g font-size="10">
+    <line x1="87" y1="630" x2="228" y2="630" stroke="#0F172A" stroke-width="1.5" marker-end="url(#seq-arr)"/>
+    <text x="157" y="624" text-anchor="middle" fill="#0F172A">POST /medical-records (EMR)</text>
+    <line x1="232" y1="660" x2="388" y2="660" stroke="#0F172A" stroke-width="1.5" marker-end="url(#seq-arr)"/>
+    <text x="310" y="654" text-anchor="middle" fill="#0F172A">Cek role:doctor &amp; doctor_id</text>
+    <line x1="392" y1="690" x2="528" y2="690" stroke="#0F172A" stroke-width="1.5" marker-end="url(#seq-arr)"/>
+    <text x="460" y="684" text-anchor="middle" fill="#0F172A">Simpan lampiran (local disk)</text>
+    <line x1="392" y1="720" x2="642" y2="720" stroke="#0F172A" stroke-width="1.5" marker-end="url(#seq-arr)"/>
+    <text x="519" y="714" text-anchor="middle" fill="#059669">Insert EMR + Sync Pet Weight + Booking=done</text>
+    <line x1="232" y1="748" x2="91" y2="748" stroke="#475569" stroke-width="1.4" stroke-dasharray="4,3" marker-end="url(#seq-ret)"/>
+    <text x="161" y="742" text-anchor="middle" fill="#059669">201 Created (MedicalRecordResource)</text>
+
+    <line x1="40" y1="772" x2="686" y2="772" stroke="#E2E8F0"/>
+    <line x1="87" y1="802" x2="228" y2="802" stroke="#0F172A" stroke-width="1.5" marker-end="url(#seq-arr)"/>
+    <text x="157" y="796" text-anchor="middle" fill="#0F172A">POST /vaccinations (Buku Vaksin)</text>
+    <line x1="232" y1="834" x2="642" y2="834" stroke="#0F172A" stroke-width="1.5" marker-end="url(#seq-arr)"/>
+    <text x="437" y="828" text-anchor="middle" fill="#059669">Insert vaccination_records (vaccine, batch, next_due)</text>
+    <line x1="646" y1="864" x2="236" y2="864" stroke="#475569" stroke-width="1.4" stroke-dasharray="4,3" marker-end="url(#seq-ret)"/>
+    <text x="441" y="858" text-anchor="middle" fill="#475569">VaccinationRecord + relations</text>
+    <line x1="232" y1="894" x2="91" y2="894" stroke="#475569" stroke-width="1.4" stroke-dasharray="4,3" marker-end="url(#seq-ret)"/>
+    <text x="161" y="888" text-anchor="middle" fill="#059669">201 Created → Tampil di Portal</text>
+  </g>
+
+  <!-- QUADRANT 4: SQ-04 CHAT REALTIME REVERB -->
+  <rect x="732" y="520" width="688" height="416" rx="10" fill="#FFFFFF" stroke="#0891B2" stroke-width="2"/>
+  <rect x="732" y="520" width="688" height="36" rx="8" fill="#0891B2"/>
+  <text x="1076" y="543" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="700">SQ-04: Chat Konsultasi Realtime via Laravel Reverb WebSocket</text>
+
+  <g font-size="11" font-weight="700" text-anchor="middle">
+    <rect x="748" y="568" width="96" height="30" rx="6" fill="#F0FDFA" stroke="#0D9488"/><text x="796" y="587" fill="#0F172A">Pengirim UI</text>
+    <rect x="866" y="568" width="126" height="30" rx="6" fill="#EEF2FF" stroke="#4F46E5"/><text x="929" y="587" fill="#0F172A">Conv/PortalCtrl</text>
+    <rect x="1016" y="568" width="106" height="30" rx="6" fill="#CCFBF1" stroke="#0891B2"/><text x="1069" y="587" fill="#0F172A">ChatService</text>
+    <rect x="1146" y="568" width="114" height="30" rx="6" fill="#CFFAFE" stroke="#0891B2"/><text x="1203" y="587" fill="#0F172A">Reverb (:8080)</text>
+    <rect x="1284" y="568" width="118" height="30" rx="6" fill="#DCFCE7" stroke="#059669"/><text x="1343" y="587" fill="#0F172A">Penerima Echo</text>
+  </g>
+  <g stroke="#94A3B8" stroke-width="1.2" stroke-dasharray="4,4">
+    <line x1="796" y1="598" x2="796" y2="916"/>
+    <line x1="929" y1="598" x2="929" y2="916"/>
+    <line x1="1069" y1="598" x2="1069" y2="916"/>
+    <line x1="1203" y1="598" x2="1203" y2="916"/>
+    <line x1="1343" y1="598" x2="1343" y2="916"/>
+  </g>
+  <g font-size="10">
+    <line x1="1343" y1="630" x2="1207" y2="630" stroke="#0F172A" stroke-width="1.5" marker-end="url(#seq-arr)"/>
+    <text x="1275" y="624" text-anchor="middle" fill="#0E7490">Subscribe private channel (/broadcasting/auth)</text>
+
+    <line x1="796" y1="668" x2="925" y2="668" stroke="#0F172A" stroke-width="1.5" marker-end="url(#seq-arr)"/>
+    <text x="860" y="662" text-anchor="middle" fill="#0F172A">POST .../messages</text>
+
+    <line x1="929" y1="700" x2="1065" y2="700" stroke="#0F172A" stroke-width="1.5" marker-end="url(#seq-arr)"/>
+    <text x="997" y="694" text-anchor="middle" fill="#0F172A">Cek status=open &amp; sender</text>
+
+    <line x1="1069" y1="734" x2="1199" y2="734" stroke="#0F172A" stroke-width="1.5" marker-end="url(#seq-arr)"/>
+    <text x="1134" y="728" text-anchor="middle" fill="#0E7490">Broadcast MessageSent</text>
+
+    <line x1="1203" y1="768" x2="1339" y2="768" stroke="#059669" stroke-width="1.8" marker-end="url(#seq-arr)"/>
+    <text x="1271" y="762" text-anchor="middle" fill="#059669" font-weight="700">Push event .message.sent</text>
+
+    <line x1="929" y1="806" x2="800" y2="806" stroke="#475569" stroke-width="1.4" stroke-dasharray="4,3" marker-end="url(#seq-ret)"/>
+    <text x="864" y="800" text-anchor="middle" fill="#059669">201 Created (MessageResource)</text>
+
+    <line x1="1343" y1="852" x2="933" y2="852" stroke="#0F172A" stroke-width="1.4" marker-end="url(#seq-arr)"/>
+    <text x="1138" y="846" text-anchor="middle" fill="#475569">PATCH /conversations/{id}/read → Update unread_count</text>
+  </g>
+</svg>

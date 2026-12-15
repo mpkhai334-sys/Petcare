@@ -1,0 +1,154 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 720" width="1400" height="720" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+    </marker>
+    <marker id="arrow-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0D9488"/>
+    </marker>
+    <marker id="arrow-rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#E11D48"/>
+    </marker>
+  </defs>
+
+  <rect width="1400" height="720" fill="#F8FAFC" rx="12"/>
+  <!-- Header -->
+  <rect x="20" y="16" width="1360" height="60" rx="10" fill="#0F172A"/>
+  <text x="700" y="44" text-anchor="middle" fill="#FFFFFF" font-size="18" font-weight="700">GAMBAR 3.1 — DIAGRAM PROSES BISNIS (BPMN 2.0) — PETCARE DASHBOARD &amp; PORTAL</text>
+  <text x="700" y="64" text-anchor="middle" fill="#94A3B8" font-size="12">Alur End-to-End: Portal Customer, Booking Anti-Bentrok, Reservasi Ruangan, Rekam Medis (EMR), Buku Vaksin Digital, &amp; Chat Realtime</text>
+
+  <!-- Outer Pool Frame -->
+  <rect x="20" y="90" width="1360" height="610" rx="8" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/>
+
+  <!-- Lane 1: Customer -->
+  <rect x="20" y="90" width="54" height="210" fill="#0D9488"/>
+  <text x="47" y="195" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="700" transform="rotate(-90 47 195)">CUSTOMER / PEMILIK</text>
+  <rect x="74" y="90" width="1306" height="210" fill="#F0FDFA" fill-opacity="0.45" stroke="#CBD5E1" stroke-width="1"/>
+
+  <!-- Lane 2: Admin Klinik -->
+  <rect x="20" y="300" width="54" height="175" fill="#4F46E5"/>
+  <text x="47" y="388" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="700" transform="rotate(-90 47 388)">ADMIN KLINIK</text>
+  <rect x="74" y="300" width="1306" height="175" fill="#EEF2FF" fill-opacity="0.45" stroke="#CBD5E1" stroke-width="1"/>
+
+  <!-- Lane 3: Dokter Hewan -->
+  <rect x="20" y="475" width="54" height="225" fill="#0F766E"/>
+  <text x="47" y="588" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="700" transform="rotate(-90 47 588)">DOKTER HEWAN</text>
+  <rect x="74" y="475" width="1306" height="225" fill="#ECFDF5" fill-opacity="0.45" stroke="#CBD5E1" stroke-width="1"/>
+
+  <!-- LANE 1 NODES -->
+  <!-- Start Event -->
+  <circle cx="116" cy="200" r="18" fill="#DCFCE7" stroke="#059669" stroke-width="3"/>
+  <text x="116" y="234" text-anchor="middle" fill="#0F172A" font-size="11" font-weight="600">Mulai</text>
+
+  <!-- Task 1 -->
+  <rect x="160" y="168" width="148" height="64" rx="10" fill="#FFFFFF" stroke="#0D9488" stroke-width="2"/>
+  <text x="234" y="194" text-anchor="middle" fill="#0F172A" font-size="12" font-weight="700">Registrasi &amp; Login</text>
+  <text x="234" y="212" text-anchor="middle" fill="#475569" font-size="11">Kelola Hewan Saya</text>
+
+  <!-- Task 2 -->
+  <rect x="336" y="168" width="152" height="64" rx="10" fill="#FFFFFF" stroke="#0D9488" stroke-width="2"/>
+  <text x="412" y="194" text-anchor="middle" fill="#0F172A" font-size="12" font-weight="700">Pilih Layanan, Dokter</text>
+  <text x="412" y="212" text-anchor="middle" fill="#475569" font-size="11">&amp; Slot Tanggal/Jam</text>
+
+  <!-- System Task: Anti-bentrok -->
+  <rect x="516" y="168" width="164" height="64" rx="10" fill="#CCFBF1" stroke="#0D9488" stroke-width="2"/>
+  <text x="598" y="194" text-anchor="middle" fill="#0F172A" font-size="12" font-weight="700">Validasi Anti-Bentrok</text>
+  <text x="598" y="212" text-anchor="middle" fill="#0F766E" font-size="11">(lockForUpdate + Jadwal)</text>
+
+  <!-- Gateway 1 -->
+  <polygon points="736,166 770,200 736,234 702,200" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/>
+  <text x="736" y="204" text-anchor="middle" fill="#92400E" font-size="11" font-weight="700">Kosong?</text>
+
+  <!-- Retry Box -->
+  <rect x="668" y="104" width="136" height="42" rx="8" fill="#FFE4E6" stroke="#E11D48" stroke-width="1.5"/>
+  <text x="736" y="129" text-anchor="middle" fill="#9F1239" font-size="11" font-weight="600">Pilih Jadwal Lain</text>
+
+  <!-- Task 3: Booking pending -->
+  <rect x="812" y="168" width="156" height="64" rx="10" fill="#FFFFFF" stroke="#0D9488" stroke-width="2"/>
+  <text x="890" y="194" text-anchor="middle" fill="#0F172A" font-size="12" font-weight="700">Booking Tersimpan</text>
+  <text x="890" y="212" text-anchor="middle" fill="#D97706" font-size="11" font-weight="600">(status: pending)</text>
+
+  <!-- Task 4: Pantau hasil + Vaksin + Chat -->
+  <rect x="1110" y="164" width="184" height="72" rx="10" fill="#FFFFFF" stroke="#0D9488" stroke-width="2"/>
+  <text x="1202" y="188" text-anchor="middle" fill="#0F172A" font-size="12" font-weight="700">Pantau Status, EMR,</text>
+  <text x="1202" y="205" text-anchor="middle" fill="#0F172A" font-size="12" font-weight="700">Buku Vaksin &amp; Chat</text>
+  <text x="1202" y="222" text-anchor="middle" fill="#0D9488" font-size="10">Portal Customer / Reverb WS</text>
+
+  <!-- End Event -->
+  <circle cx="1338" cy="200" r="18" fill="#E2E8F0" stroke="#0F172A" stroke-width="4"/>
+  <text x="1338" y="234" text-anchor="middle" fill="#0F172A" font-size="11" font-weight="600">Selesai</text>
+
+  <!-- LANE 2 NODES (ADMIN) -->
+  <rect x="260" y="348" width="176" height="64" rx="10" fill="#FFFFFF" stroke="#4F46E5" stroke-width="2"/>
+  <text x="348" y="374" text-anchor="middle" fill="#0F172A" font-size="12" font-weight="700">Kelola Master &amp; Katalog</text>
+  <text x="348" y="392" text-anchor="middle" fill="#475569" font-size="11">Owners, Pets, Services, Rooms</text>
+
+  <rect x="520" y="348" width="172" height="64" rx="10" fill="#FFFFFF" stroke="#4F46E5" stroke-width="2"/>
+  <text x="606" y="374" text-anchor="middle" fill="#0F172A" font-size="12" font-weight="700">Tinjau Antrean Booking</text>
+  <text x="606" y="392" text-anchor="middle" fill="#475569" font-size="11">&amp; Assign Chat Konsultasi</text>
+
+  <polygon points="750,346 784,380 750,414 716,380" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/>
+  <text x="750" y="384" text-anchor="middle" fill="#92400E" font-size="11" font-weight="700">Setuju?</text>
+
+  <rect x="830" y="320" width="172" height="52" rx="10" fill="#E0E7FF" stroke="#4F46E5" stroke-width="2"/>
+  <text x="916" y="343" text-anchor="middle" fill="#1E1B4B" font-size="12" font-weight="700">Konfirmasi (confirmed)</text>
+  <text x="916" y="359" text-anchor="middle" fill="#4338CA" font-size="10">+ Reservasi Ruangan</text>
+
+  <rect x="830" y="398" width="172" height="48" rx="10" fill="#FFE4E6" stroke="#E11D48" stroke-width="1.5"/>
+  <text x="916" y="427" text-anchor="middle" fill="#9F1239" font-size="12" font-weight="700">Batalkan (cancelled)</text>
+
+  <!-- LANE 3 NODES (DOKTER) -->
+  <rect x="290" y="538" width="176" height="66" rx="10" fill="#FFFFFF" stroke="#0F766E" stroke-width="2"/>
+  <text x="378" y="564" text-anchor="middle" fill="#0F172A" font-size="12" font-weight="700">Mulai Pemeriksaan</text>
+  <text x="378" y="582" text-anchor="middle" fill="#0F766E" font-size="11">(status: in_progress)</text>
+
+  <rect x="518" y="538" width="192" height="66" rx="10" fill="#FFFFFF" stroke="#0F766E" stroke-width="2"/>
+  <text x="614" y="564" text-anchor="middle" fill="#0F172A" font-size="12" font-weight="700">Catat Rekam Medis (EMR)</text>
+  <text x="614" y="582" text-anchor="middle" fill="#475569" font-size="11">+ Upload Lampiran Private</text>
+
+  <rect x="762" y="538" width="196" height="66" rx="10" fill="#CCFBF1" stroke="#0F766E" stroke-width="2"/>
+  <text x="860" y="564" text-anchor="middle" fill="#0F172A" font-size="12" font-weight="700">Catat Buku Vaksin Digital</text>
+  <text x="860" y="582" text-anchor="middle" fill="#0F766E" font-size="11">Vaksin, Batch, Jadwal Booster</text>
+
+  <rect x="1010" y="538" width="196" height="66" rx="10" fill="#DCFCE7" stroke="#059669" stroke-width="2"/>
+  <text x="1108" y="564" text-anchor="middle" fill="#064E3B" font-size="12" font-weight="700">Selesaikan Kunjungan (done)</text>
+  <text x="1108" y="582" text-anchor="middle" fill="#047857" font-size="11">+ Balas Chat Realtime</text>
+
+  <!-- ARROWS LANE 1 -->
+  <line x1="134" y1="200" x2="158" y2="200" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <line x1="308" y1="200" x2="334" y2="200" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <line x1="488" y1="200" x2="514" y2="200" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <line x1="680" y1="200" x2="700" y2="200" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <line x1="770" y1="200" x2="810" y2="200" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="789" y="193" text-anchor="middle" fill="#059669" font-size="11" font-weight="700">Ya</text>
+  <!-- Retry loop -->
+  <line x1="736" y1="166" x2="736" y2="148" stroke="#E11D48" stroke-width="1.8" marker-end="url(#arrow-rose)"/>
+  <text x="752" y="158" fill="#E11D48" font-size="11" font-weight="700">Tidak</text>
+  <path d="M 668 125 L 412 125 L 412 166" fill="none" stroke="#E11D48" stroke-width="1.8" marker-end="url(#arrow-rose)"/>
+
+  <!-- Customer -> Admin -->
+  <path d="M 890 232 L 890 282 L 606 282 L 606 346" fill="none" stroke="#4F46E5" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <!-- Admin Internal -->
+  <line x1="436" y1="380" x2="518" y2="380" stroke="#4F46E5" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+  <line x1="692" y1="380" x2="714" y2="380" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <path d="M 784 380 L 806 380 L 806 346 L 828 346" fill="none" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="802" y="340" fill="#059669" font-size="11" font-weight="700">Ya</text>
+  <path d="M 784 380 L 806 380 L 806 422 L 828 422" fill="none" stroke="#E11D48" stroke-width="1.8" marker-end="url(#arrow-rose)"/>
+  <text x="802" y="438" fill="#E11D48" font-size="11" font-weight="700">Tidak</text>
+
+  <!-- Admin -> Dokter -->
+  <path d="M 1002 346 L 1038 346 L 1038 498 L 378 498 L 378 536" fill="none" stroke="#0F766E" stroke-width="1.8" marker-end="url(#arrow-teal)"/>
+
+  <!-- Dokter Internal -->
+  <line x1="466" y1="571" x2="516" y2="571" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <line x1="710" y1="571" x2="760" y2="571" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <line x1="958" y1="571" x2="1008" y2="571" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <!-- Dokter -> Customer & End -->
+  <path d="M 1206 571 L 1226 571 L 1226 238" fill="none" stroke="#0D9488" stroke-width="1.8" marker-end="url(#arrow-teal)"/>
+  <line x1="1294" y1="200" x2="1318" y2="200" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <!-- Footer Note -->
+  <text x="700" y="672" text-anchor="middle" fill="#64748B" font-size="11">Catatan Sistem: Seluruh mutasi menggunakan transaksi MySQL InnoDB + Sanctum RBAC (admin, doctor, customer) &amp; event Laravel Reverb untuk sinkronisasi chat realtime.</text>
+</svg>

@@ -11,6 +11,7 @@ use App\Models\Reservation;
 use App\Models\Room;
 use App\Models\Service;
 use App\Models\User;
+use App\Models\VaccinationRecord;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -188,6 +189,28 @@ class DatabaseSeeder extends Seeder
                 'status' => 'reserved',
                 'notes' => 'Sample reservasi ruangan otomatis dari seeder.',
             ]);
+        }
+
+        // ── 5C. Sample Vaccination Records (12) ──────────────────
+        if (VaccinationRecord::count() === 0) {
+            $vaccines = ['Rabies', 'Tricat (FVRCP)', 'DHPPiL', 'Bordetella'];
+            $samplePets = Pet::take(12)->get();
+
+            foreach ($samplePets as $idx => $samplePet) {
+                $administeredAt = Carbon::today()->subDays(15 + ($idx * 12));
+                $doctor = $allDoctors[$idx % $allDoctors->count()];
+
+                VaccinationRecord::create([
+                    'pet_id' => $samplePet->id,
+                    'doctor_id' => $doctor->id,
+                    'medical_record_id' => $samplePet->medicalRecords()->first()?->id,
+                    'vaccine_name' => $vaccines[$idx % count($vaccines)],
+                    'administered_at' => $administeredAt->format('Y-m-d'),
+                    'next_due_date' => $administeredAt->copy()->addYear()->format('Y-m-d'),
+                    'batch_number' => 'VAC-2026-'.str_pad((string) ($idx + 1), 3, '0', STR_PAD_LEFT),
+                    'notes' => 'Vaksinasi berkala tercatat dalam Buku Vaksin Digital.',
+                ]);
+            }
         }
 
         // ── 6. Conversations (5 sample) ───────────────────────────

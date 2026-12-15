@@ -38,4 +38,9 @@ class Pet extends Model
     {
         return $this->hasMany(MedicalRecord::class);
     }
+
+    public function vaccinationRecords(): HasMany
+    {
+        return $this->hasMany(VaccinationRecord::class);
+    }
 }

@@ -3,10 +3,10 @@
 Dokumen ini adalah panduan lengkap langkah demi langkah untuk menjalankan project **PetCare Dashboard** menggunakan **Docker**. Dengan metode ini, Anda **TIDAK PERLU** menginstall PHP, Composer, MySQL, atau XAMPP secara manual di komputer/laptop Anda.
 
 > [!NOTE]
-> ### 🐾 STATUS PENGERJAAN: FASE 0–10 TUNTAS (AUDIT HARDENED) | FASE 11 DALAM VERIFIKASI
-> Project ini telah menyelesaikan **Backend (Fase 0–8)** dan **Frontend React lengkap (Fase 9–10)** termasuk seluruh perbaikan audit teknis & keamanan:
-> - Backend: Autentikasi API (`/api/v1/auth/*`), **CRUD Master Data** (`/owners`, `/pets`, `/services`, `/rooms`, `/users`, `/doctors`), **Booking** (`/bookings`), **Reservasi Ruangan** (`/reservations`, `/reservations/availability`), **Rekam Medis / EMR** (`/medical-records` + lampiran private terautentikasi), **Dashboard** (`/dashboard/*`), **Chat Konsultasi Realtime** (`/conversations/*` + `/broadcasting/auth` + **Laravel Reverb** aktif di container `petcare-reverb`), serta **123 PHPUnit tests (`734` assertions)** termasuk `AuditRegressionTest` & E2E `ClinicWorkflowTest`.
-> - Frontend (`frontend/`): Seluruh halaman operasional, CRUD interaktif, grafik Recharts, EMR upload, Chat UI realtime (Echo singleton + channel inbox/unassigned), `ErrorBoundary`, `QueryErrorState`, serta **8 suite Vitest (`22` test)** lulus dengan `oxlint` 0 error/warning.
+> ### 🐾 STATUS PENGERJAAN: FASE 0–11 TUNTAS | SIAP FASE 12 (DEPLOYMENT)
+> Project ini telah menyelesaikan **Backend (Fase 0–8)**, **Frontend React Staf & Customer Portal (Fase 9–10)**, serta **Testing & QA (Fase 11)**:
+> - Backend: Autentikasi API (`/api/v1/auth/login`, `/register`, `/me`, `/logout`), **CRUD Master Data** (`/owners`, `/pets`, `/services`, `/rooms`, `/users`, `/doctors`), **Booking** (`/bookings`), **Reservasi Ruangan** (`/reservations`, `/reservations/availability`), **Rekam Medis / EMR** (`/medical-records` + lampiran private terautentikasi), **Buku Vaksin Digital** (`/vaccinations`), **Dashboard** (`/dashboard/*`), **Chat Konsultasi Realtime** (`/conversations/*` + `/broadcasting/auth` + **Laravel Reverb** aktif di container `petcare-reverb`), **Customer Portal** (`/api/v1/portal/*`), **18 file migrasi**, serta **155 PHPUnit Feature test methods** (16 Feature suites + 1 Unit) termasuk `AuditRegressionTest`, `CustomerPortalTest`, `VaccinationRecordTest`, & E2E `ClinicWorkflowTest`.
+> - Frontend (`frontend/`): Seluruh halaman operasional Staf, Customer Portal (`/register` & `/portal/*` termasuk Buku Vaksin), grafik Recharts, EMR upload, Chat UI realtime (Echo singleton), `ErrorBoundary`, `QueryErrorState`, serta **13 suite Vitest (`41` test)** lulus dengan `oxlint` **0 error/warning** (`83` file).
 
 ---
 
@@ -111,8 +111,8 @@ Aplikasi backend (Fase 0–8), frontend React (Fase 9–10), dan suite pengujian
 ### Menjalankan Pengujian Frontend (Vitest, Linter & Build)
 ```bash
 cd frontend
-npm test        # Vitest + React Testing Library (22 tests)
-npm run lint    # oxlint
+npm test        # Vitest + React Testing Library (13 suites / 41 tests)
+npm run lint    # oxlint (83 files, 0 warnings/errors)
 npm run build   # Vite production build
 ```
 
@@ -124,7 +124,7 @@ cp .env.example .env   # Windows CMD/PS: copy .env.example .env
 npm install
 npm run dev
 ```
-Buka `http://localhost:5173` di browser dan login menggunakan akun seeder (mis. `admin@petcare.id` / `password`).
+Buka `http://localhost:5173` di browser dan login menggunakan akun seeder (mis. `admin@petcare.id` / `password`), atau daftar sebagai pemilik hewan melalui `http://localhost:5173/register` untuk mengakses **Customer Portal** (`/portal`).
 
 ### WebSocket Server Laravel Reverb (Aktif Otomatis di Docker)
 Paket `laravel/reverb` dan konfigurasi `backend/config/reverb.php` sudah terpasang penuh. Saat menjalankan `docker compose up -d`, container `petcare-reverb` otomatis berjalan di `ws://localhost:8080` dengan `BROADCAST_CONNECTION=reverb`. Tidak perlu lagi menjalankan `php artisan serve` ataupun `php artisan reverb:start` secara manual di host Windows.

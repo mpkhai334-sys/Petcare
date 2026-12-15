@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\ReservationController;
 use App\Http\Controllers\Api\RoomController;
 use App\Http\Controllers\Api\ServiceController;
 use App\Http\Controllers\Api\UserController;
+use App\Http\Controllers\Api\VaccinationRecordController;
 use Illuminate\Support\Facades\Route;
 
 // Ping test (Fase 1 DoD)
@@ -57,6 +58,11 @@ Route::prefix('v1')->group(function () {
                     ->name('medical-records.attachments.show');
                 Route::get('pets/{pet}/medical-records', [MedicalRecordController::class, 'byPet']);
 
+                // Buku Vaksin Digital read/history (Admin & Doctor)
+                Route::get('vaccinations', [VaccinationRecordController::class, 'index']);
+                Route::get('vaccinations/{vaccinationRecord}', [VaccinationRecordController::class, 'show']);
+                Route::get('pets/{pet}/vaccinations', [VaccinationRecordController::class, 'byPet']);
+
                 // Fase 7: Dashboard Analytics & Schedule (Admin & Doctor)
                 Route::get('dashboard/summary', [DashboardController::class, 'summary']);
                 Route::get('dashboard/top-treatments', [DashboardController::class, 'topTreatments']);
@@ -77,11 +83,15 @@ Route::prefix('v1')->group(function () {
                 Route::patch('conversations/{conversation}/status', [ConversationController::class, 'updateStatus']);
             });
 
-            // Doctor-only Medical Records write access (Fase 6B)
+            // Doctor-only Medical Records & Buku Vaksin write access
             Route::middleware('role:doctor')->group(function () {
                 Route::post('medical-records', [MedicalRecordController::class, 'store'])->middleware('throttle:staff-upload');
                 Route::put('medical-records/{medicalRecord}', [MedicalRecordController::class, 'update'])->middleware('throttle:staff-upload');
                 Route::patch('medical-records/{medicalRecord}', [MedicalRecordController::class, 'update'])->middleware('throttle:staff-upload');
+
+                Route::post('vaccinations', [VaccinationRecordController::class, 'store']);
+                Route::put('vaccinations/{vaccinationRecord}', [VaccinationRecordController::class, 'update']);
+                Route::patch('vaccinations/{vaccinationRecord}', [VaccinationRecordController::class, 'update']);
             });
 
             // Admin-only Master Data, Reservations & Chat management access
@@ -89,6 +99,7 @@ Route::prefix('v1')->group(function () {
                 Route::delete('owners/{owner}', [OwnerController::class, 'destroy']);
                 Route::delete('pets/{pet}', [PetController::class, 'destroy']);
                 Route::delete('reservations/{reservation}', [ReservationController::class, 'destroy']);
+                Route::delete('vaccinations/{vaccinationRecord}', [VaccinationRecordController::class, 'destroy']);
 
                 Route::patch('conversations/{conversation}/assign', [ConversationController::class, 'assignDoctor']);
                 Route::delete('conversations/{conversation}', [ConversationController::class, 'destroy']);
@@ -120,6 +131,9 @@ Route::prefix('v1')->group(function () {
                 Route::get('medical-records/{medicalRecord}/attachments/{index}', [PortalController::class, 'downloadMedicalRecordAttachment'])
                     ->where('index', '[0-9]{1,4}')
                     ->name('portal.medical-records.attachments.show');
+
+                Route::get('vaccinations', [PortalController::class, 'vaccinations']);
+                Route::get('vaccinations/{vaccinationRecord}', [PortalController::class, 'showVaccination']);
 
                 Route::get('conversations', [PortalController::class, 'conversations']);
                 Route::post('conversations', [PortalController::class, 'storeConversation'])->middleware('throttle:portal-chat');

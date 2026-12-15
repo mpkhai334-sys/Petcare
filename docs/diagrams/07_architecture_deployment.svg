@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 780" width="1400" height="780" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="dep-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+    </marker>
+    <marker id="dep-ws" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0891B2"/>
+    </marker>
+  </defs>
+
+  <rect width="1400" height="780" fill="#F8FAFC" rx="12"/>
+  <rect x="20" y="16" width="1360" height="58" rx="10" fill="#0F172A"/>
+  <text x="700" y="43" text-anchor="middle" fill="#FFFFFF" font-size="18" font-weight="700">GAMBAR 6.1 — ARSITEKTUR APLIKASI &amp; DEPLOYMENT DIAGRAM (DOCKER MULTI-CONTAINER)</text>
+  <text x="700" y="62" text-anchor="middle" fill="#94A3B8" font-size="12">React 19 + Vite 8 + Tailwind CSS v4 (SPA) ↔ Laravel 13 API (Sanctum + RBAC) + Laravel Reverb WebSocket + MySQL 8 InnoDB</text>
+
+  <!-- NODE 1: CLIENT TIER -->
+  <g transform="translate(26, 98)">
+    <rect width="318" height="540" rx="12" fill="#FFFFFF" stroke="#0D9488" stroke-width="2.2"/>
+    <rect width="318" height="44" rx="10" fill="#0D9488"/>
+    <text x="159" y="21" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700">&lt;&lt;device&gt;&gt; CLIENT BROWSER</text>
+    <text x="159" y="37" text-anchor="middle" fill="#CCFBF1" font-size="10">Desktop / Tablet / Mobile Browser</text>
+
+    <rect x="16" y="60" width="286" height="464" rx="8" fill="#F0FDFA" stroke="#5EEAD4" stroke-width="1.5"/>
+    <text x="159" y="82" text-anchor="middle" fill="#134E4A" font-size="12" font-weight="700">React 19 + Vite 8 SPA (:5173)</text>
+    <text x="159" y="99" text-anchor="middle" fill="#0F766E" font-size="10">Tailwind CSS v4 • React Query • React Router</text>
+
+    <rect x="30" y="116" width="258" height="122" rx="8" fill="#FFFFFF" stroke="#0D9488"/>
+    <text x="159" y="136" text-anchor="middle" fill="#0F172A" font-size="11" font-weight="700">Staff Dashboard (Admin &amp; Dokter)</text>
+    <text x="42" y="156" fill="#475569" font-size="10">• Dashboard Analitik (Recharts)</text>
+    <text x="42" y="172" fill="#475569" font-size="10">• Master Data: Pasien, Katalog, Staf</text>
+    <text x="42" y="188" fill="#475569" font-size="10">• Booking &amp; Reservasi Ruangan</text>
+    <text x="42" y="204" fill="#475569" font-size="10">• Rekam Medis (EMR) + Buku Vaksin</text>
+    <text x="42" y="220" fill="#475569" font-size="10">• Inbox Chat Konsultasi Realtime</text>
+
+    <rect x="30" y="252" width="258" height="106" rx="8" fill="#FFFFFF" stroke="#0D9488"/>
+    <text x="159" y="272" text-anchor="middle" fill="#0F172A" font-size="11" font-weight="700">Customer Portal (/register &amp; /portal)</text>
+    <text x="42" y="292" fill="#475569" font-size="10">• Pendaftaran Mandiri &amp; Profil</text>
+    <text x="42" y="308" fill="#475569" font-size="10">• Hewan Saya &amp; Booking Mandiri</text>
+    <text x="42" y="324" fill="#475569" font-size="10">• Riwayat EMR &amp; Buku Vaksin Digital</text>
+    <text x="42" y="340" fill="#475569" font-size="10">• Chat Konsultasi 2-Arah ke Klinik</text>
+
+    <rect x="30" y="372" width="258" height="136" rx="8" fill="#CCFBF1" stroke="#0F766E"/>
+    <text x="159" y="392" text-anchor="middle" fill="#134E4A" font-size="11" font-weight="700">Client Transport &amp; Guards</text>
+    <text x="42" y="412" fill="#0F172A" font-size="10">• Axios + Bearer Token Interceptor</text>
+    <text x="42" y="428" fill="#0F172A" font-size="10">• openProtectedFile() Same-Origin</text>
+    <text x="42" y="444" fill="#0F172A" font-size="10">• AuthContext Sync Lintas Tab</text>
+    <text x="42" y="460" fill="#0F172A" font-size="10">• Laravel Echo + Pusher JS Singleton</text>
+    <text x="42" y="476" fill="#0F172A" font-size="10">• ErrorBoundary &amp; RoleRoute Guards</text>
+  </g>
+
+  <!-- NODE 2: APPLICATION & API SERVER CONTAINER -->
+  <g transform="translate(420, 98)">
+    <rect width="480" height="540" rx="12" fill="#FFFFFF" stroke="#4F46E5" stroke-width="2.2"/>
+    <rect width="480" height="44" rx="10" fill="#4F46E5"/>
+    <text x="240" y="21" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700">&lt;&lt;container&gt;&gt; petcare-app (Port :8000)</text>
+    <text x="240" y="37" text-anchor="middle" fill="#E0E7FF" font-size="10">Docker PHP 8.4 Alpine • Laravel 13 REST API</text>
+
+    <!-- Security & Middleware Layer -->
+    <rect x="18" y="60" width="444" height="114" rx="8" fill="#EEF2FF" stroke="#6366F1" stroke-width="1.5"/>
+    <text x="240" y="80" text-anchor="middle" fill="#1E1B4B" font-size="12" font-weight="700">Middleware, Keamanan, &amp; Routing (/api/v1/*)</text>
+    <text x="32" y="100" fill="#312E81" font-size="10">• Sanctum Token Auth (24h expiration + auto prune) &amp; EnsureUserIsActive</text>
+    <text x="32" y="117" fill="#312E81" font-size="10">• RoleMiddleware (admin | doctor | customer) &amp; SecurityHeadersMiddleware</text>
+    <text x="32" y="134" fill="#312E81" font-size="10">• Rate Limiters (login, register, portal-booking, portal-chat, staff-upload)</text>
+    <text x="32" y="151" fill="#312E81" font-size="10">• FormRequest Validation &amp; JSON API Resources (PublicStaffResource)</text>
+
+    <!-- Application / Controller & Service Layer -->
+    <rect x="18" y="188" width="444" height="222" rx="8" fill="#FFFFFF" stroke="#4F46E5" stroke-width="1.5"/>
+    <text x="240" y="208" text-anchor="middle" fill="#1E1B4B" font-size="12" font-weight="700">Controller &amp; Domain Service Layer</text>
+    <rect x="32" y="220" width="202" height="176" rx="6" fill="#F8FAFC" stroke="#CBD5E1"/>
+    <text x="133" y="238" text-anchor="middle" fill="#0F172A" font-size="11" font-weight="700">API Controllers (13)</text>
+    <text x="42" y="256" fill="#334155" font-size="10">• AuthController, PortalController</text>
+    <text x="42" y="272" fill="#334155" font-size="10">• Owner, Pet, Service, Room, User</text>
+    <text x="42" y="288" fill="#334155" font-size="10">• Booking, Reservation</text>
+    <text x="42" y="304" fill="#334155" font-size="10">• MedicalRecordController</text>
+    <text x="42" y="320" fill="#059669" font-size="10" font-weight="700">• VaccinationRecordController</text>
+    <text x="42" y="336" fill="#334155" font-size="10">• DashboardController</text>
+    <text x="42" y="352" fill="#334155" font-size="10">• ConversationController</text>
+    <text x="42" y="374" fill="#64748B" font-size="10">+ Private Channel Auth</text>
+
+    <rect x="246" y="220" width="202" height="176" rx="6" fill="#F0FDFA" stroke="#0D9488"/>
+    <text x="347" y="238" text-anchor="middle" fill="#134E4A" font-size="11" font-weight="700">Business Services (5)</text>
+    <text x="256" y="258" fill="#0F172A" font-size="10">• BookingService</text>
+    <text x="264" y="272" fill="#475569" font-size="9">(anti-bentrok &amp; lockForUpdate)</text>
+    <text x="256" y="292" fill="#0F172A" font-size="10">• ReservationService</text>
+    <text x="264" y="306" fill="#475569" font-size="9">(slot overlap &amp; state machine)</text>
+    <text x="256" y="326" fill="#0F172A" font-size="10">• MedicalRecordService</text>
+    <text x="264" y="340" fill="#475569" font-size="9">(private upload &amp; sync weight)</text>
+    <text x="256" y="360" fill="#0F172A" font-size="10">• DashboardService &amp; ChatService</text>
+    <text x="264" y="374" fill="#475569" font-size="9">(KPI queries &amp; Reverb events)</text>
+
+    <!-- Data Access & Local Private Storage -->
+    <rect x="18" y="424" width="444" height="100" rx="8" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5"/>
+    <text x="240" y="444" text-anchor="middle" fill="#92400E" font-size="12" font-weight="700">Eloquent ORM (11 Models) &amp; Private File Storage</text>
+    <text x="32" y="464" fill="#78350F" font-size="10">• Prepared statements PDO MySQL driver &amp; row-level locking transaksi</text>
+    <text x="32" y="481" fill="#78350F" font-size="10">• Storage disk `local` (private) untuk lampiran EMR &amp; Chat (CSP sandbox + nosniff)</text>
+    <text x="32" y="498" fill="#78350F" font-size="10">• Public symlink `storage/app/public` khusus avatar profil</text>
+  </g>
+
+  <!-- NODE 3: REALTIME WEBSOCKET CONTAINER -->
+  <g transform="translate(976, 98)">
+    <rect width="398" height="224" rx="12" fill="#FFFFFF" stroke="#0891B2" stroke-width="2.2"/>
+    <rect width="398" height="44" rx="10" fill="#0891B2"/>
+    <text x="199" y="21" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700">&lt;&lt;container&gt;&gt; petcare-reverb (Port :8080)</text>
+    <text x="199" y="37" text-anchor="middle" fill="#CFFAFE" font-size="10">Laravel Reverb WebSocket Server</text>
+
+    <rect x="16" y="58" width="366" height="150" rx="8" fill="#ECFEFF" stroke="#67E8F9"/>
+    <text x="199" y="78" text-anchor="middle" fill="#155E75" font-size="11" font-weight="700">Private Channels &amp; Broadcast Events</text>
+    <text x="28" y="100" fill="#0F172A" font-size="10">• conversations.{id} (Owner, Assigned Doctor, Admin)</text>
+    <text x="28" y="118" fill="#0F172A" font-size="10">• clinic.conversations (Admin Inbox)</text>
+    <text x="28" y="136" fill="#0F172A" font-size="10">• clinic.conversations.unassigned (Doctor &amp; Admin)</text>
+    <text x="28" y="154" fill="#0F172A" font-size="10">• doctors.{id}.conversations &amp; owners.{id}.conversations</text>
+    <text x="28" y="176" fill="#0E7490" font-size="10" font-weight="700">Events: MessageSent (.message.sent), ConversationUpdated</text>
+  </g>
+
+  <!-- NODE 4: DATABASE CONTAINER -->
+  <g transform="translate(976, 366)">
+    <rect width="398" height="272" rx="12" fill="#FFFFFF" stroke="#334155" stroke-width="2.2"/>
+    <rect width="398" height="44" rx="10" fill="#1E293B"/>
+    <text x="199" y="21" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700">&lt;&lt;database&gt;&gt; petcare-db (127.0.0.1:3307)</text>
+    <text x="199" y="37" text-anchor="middle" fill="#CBD5E1" font-size="10">Docker MySQL 8.0 Server (Engine InnoDB)</text>
+
+    <rect x="16" y="58" width="366" height="198" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+    <text x="199" y="78" text-anchor="middle" fill="#0F172A" font-size="11" font-weight="700">Skema Database Relasional (18 Migrasi)</text>
+    <text x="28" y="100" fill="#334155" font-size="10">• users, personal_access_tokens, owners, pets</text>
+    <text x="28" y="118" fill="#334155" font-size="10">• services, rooms, bookings, reservations</text>
+    <text x="28" y="136" fill="#334155" font-size="10">• medical_records, vaccination_records</text>
+    <text x="28" y="154" fill="#334155" font-size="10">• conversations, messages, cache, jobs</text>
+    <text x="28" y="180" fill="#059669" font-size="10" font-weight="700">Integritas: FK ON DELETE RESTRICT, Composite Indexes,</text>
+    <text x="28" y="196" fill="#059669" font-size="10" font-weight="700">Snapshot bookings.price, &amp; Named Persistent Volume</text>
+  </g>
+
+  <!-- NETWORK CONNECTIONS -->
+  <!-- Client <-> App API -->
+  <line x1="344" y1="250" x2="416" y2="250" stroke="#334155" stroke-width="2.2" marker-start="url(#dep-arr)" marker-end="url(#dep-arr)"/>
+  <text x="380" y="228" text-anchor="middle" fill="#0F172A" font-size="10" font-weight="700">HTTPS /</text>
+  <text x="380" y="241" text-anchor="middle" fill="#4F46E5" font-size="10" font-weight="700">REST JSON</text>
+
+  <!-- Client <-> Reverb WS (bottom bridge) -->
+  <path d="M 185 638 L 185 686 L 1175 686 L 1175 326" fill="none" stroke="#0891B2" stroke-width="2" stroke-dasharray="6,4" marker-start="url(#dep-ws)" marker-end="url(#dep-ws)"/>
+  <rect x="460" y="672" width="420" height="24" rx="6" fill="#ECFEFF" stroke="#0891B2"/>
+  <text x="670" y="688" text-anchor="middle" fill="#0E7490" font-size="10" font-weight="700">WebSocket (ws://localhost:8080 / wss://) — Realtime Chat Push via Laravel Echo</text>
+
+  <!-- App -> Reverb -->
+  <line x1="900" y1="210" x2="972" y2="210" stroke="#0891B2" stroke-width="2" marker-end="url(#dep-ws)"/>
+  <text x="936" y="190" text-anchor="middle" fill="#0E7490" font-size="10" font-weight="700">Broadcast</text>
+  <text x="936" y="203" text-anchor="middle" fill="#0E7490" font-size="10">HTTP Internal</text>
+
+  <!-- App <-> MySQL -->
+  <line x1="900" y1="490" x2="972" y2="490" stroke="#334155" stroke-width="2.2" marker-start="url(#dep-arr)" marker-end="url(#dep-arr)"/>
+  <text x="936" y="472" text-anchor="middle" fill="#0F172A" font-size="10" font-weight="700">TCP 3306</text>
+  <text x="936" y="484" text-anchor="middle" fill="#475569" font-size="10">PDO MySQL</text>
+
+  <!-- Legend -->
+  <rect x="26" y="724" width="1348" height="38" rx="8" fill="#0F172A"/>
+  <text x="700" y="748" text-anchor="middle" fill="#E2E8F0" font-size="11">Jaringan Internal Docker Bridge (`petcare-network`) mengisolasi container database (`127.0.0.1:3307`) &amp; berkomunikasi aman via Sanctum API + Reverb.</text>
+</svg>

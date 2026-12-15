@@ -19,6 +19,9 @@ const ReservationsPage = lazy(() =>
 const MedicalRecordsPage = lazy(() =>
   import('@/pages/MedicalRecordsPage').then((m) => ({ default: m.MedicalRecordsPage })),
 )
+const VaccinationsPage = lazy(() =>
+  import('@/pages/VaccinationsPage').then((m) => ({ default: m.VaccinationsPage })),
+)
 const PatientsPage = lazy(() => import('@/pages/PatientsPage').then((m) => ({ default: m.PatientsPage })))
 const CatalogPage = lazy(() => import('@/pages/CatalogPage').then((m) => ({ default: m.CatalogPage })))
 const StaffPage = lazy(() => import('@/pages/StaffPage').then((m) => ({ default: m.StaffPage })))
@@ -33,6 +36,9 @@ const PortalBookingsPage = lazy(() =>
 )
 const PortalMedicalRecordsPage = lazy(() =>
   import('@/pages/portal/PortalMedicalRecordsPage').then((m) => ({ default: m.PortalMedicalRecordsPage })),
+)
+const PortalVaccinationsPage = lazy(() =>
+  import('@/pages/portal/PortalVaccinationsPage').then((m) => ({ default: m.PortalVaccinationsPage })),
 )
 const PortalChatPage = lazy(() =>
   import('@/pages/portal/PortalChatPage').then((m) => ({ default: m.PortalChatPage })),
@@ -58,6 +64,7 @@ export function AppRoutes() {
                 <Route path="/bookings" element={<BookingsPage />} />
                 <Route path="/reservations" element={<ReservationsPage />} />
                 <Route path="/medical-records" element={<MedicalRecordsPage />} />
+                <Route path="/vaccinations" element={<VaccinationsPage />} />
                 <Route path="/patients" element={<PatientsPage />} />
                 <Route path="/catalog" element={<CatalogPage />} />
 
@@ -74,6 +81,7 @@ export function AppRoutes() {
                 <Route path="pets" element={<PortalPetsPage />} />
                 <Route path="bookings" element={<PortalBookingsPage />} />
                 <Route path="medical-records" element={<PortalMedicalRecordsPage />} />
+                <Route path="vaccinations" element={<PortalVaccinationsPage />} />
                 <Route path="chat" element={<PortalChatPage />} />
               </Route>
             </Route>

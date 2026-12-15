@@ -74,7 +74,7 @@ class PetController extends Controller
             if (
                 isset($data['owner_id'])
                 && (int) $data['owner_id'] !== (int) $lockedPet->owner_id
-                && ($lockedPet->bookings()->exists() || $lockedPet->medicalRecords()->exists())
+                && ($lockedPet->bookings()->exists() || $lockedPet->medicalRecords()->exists() || $lockedPet->vaccinationRecords()->exists())
             ) {
                 return null;
             }
@@ -101,7 +101,7 @@ class PetController extends Controller
         $deleted = DB::transaction(function () use ($pet) {
             $lockedPet = Pet::whereKey($pet->id)->lockForUpdate()->firstOrFail();
 
-            if ($lockedPet->bookings()->exists() || $lockedPet->medicalRecords()->exists()) {
+            if ($lockedPet->bookings()->exists() || $lockedPet->medicalRecords()->exists() || $lockedPet->vaccinationRecords()->exists()) {
                 return false;
             }
 

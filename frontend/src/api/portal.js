@@ -61,6 +61,16 @@ export const portalApi = {
     return data
   },
 
+  async listVaccinations(params = {}) {
+    const { data } = await apiClient.get('/portal/vaccinations', { params })
+    return data
+  },
+
+  async getVaccination(id) {
+    const { data } = await apiClient.get(`/portal/vaccinations/${id}`)
+    return data.data ?? data
+  },
+
   async listConversations(params = {}) {
     const { data } = await apiClient.get('/portal/conversations', { params })
     return data

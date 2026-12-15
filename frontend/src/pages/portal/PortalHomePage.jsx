@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { CalendarClock, ClipboardPlus, MessageSquareText, PawPrint } from 'lucide-react'
+import { CalendarClock, ClipboardPlus, MessageSquareText, PawPrint, Syringe } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { portalApi } from '@/api/portal'
 import { Button } from '@/components/ui/Button'
@@ -32,6 +32,11 @@ export function PortalHomePage() {
     queryFn: () => portalApi.listMedicalRecords({ per_page: 5 }),
   })
 
+  const vaccinationsQuery = useQuery({
+    queryKey: ['portal-vaccinations', 'summary'],
+    queryFn: () => portalApi.listVaccinations({ per_page: 5 }),
+  })
+
   if (profileQuery.isLoading) {
     return (
       <div className="flex justify-center py-16">
@@ -51,7 +56,7 @@ export function PortalHomePage() {
   }
 
   const profile = profileQuery.data
-  const hasSummaryError = petsQuery.isError || bookingsQuery.isError || recordsQuery.isError
+  const hasSummaryError = petsQuery.isError || bookingsQuery.isError || recordsQuery.isError || vaccinationsQuery.isError
   const petsCount =
     petsQuery.isLoading || petsQuery.isError ? '—' : (petsQuery.data?.meta?.total ?? petsQuery.data?.data?.length ?? 0)
   const bookingsCount =
@@ -62,6 +67,10 @@ export function PortalHomePage() {
     recordsQuery.isLoading || recordsQuery.isError
       ? '—'
       : (recordsQuery.data?.meta?.total ?? recordsQuery.data?.data?.length ?? 0)
+  const vaccinationsCount =
+    vaccinationsQuery.isLoading || vaccinationsQuery.isError
+      ? '—'
+      : (vaccinationsQuery.data?.meta?.total ?? vaccinationsQuery.data?.data?.length ?? 0)
 
   return (
     <div className="space-y-6">
@@ -83,6 +92,7 @@ export function PortalHomePage() {
               petsQuery.refetch()
               bookingsQuery.refetch()
               recordsQuery.refetch()
+              vaccinationsQuery.refetch()
             }}
           >
             Muat Ulang
@@ -90,7 +100,7 @@ export function PortalHomePage() {
         </div>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardContent className="flex items-center justify-between p-5">
             <div>
@@ -126,6 +136,18 @@ export function PortalHomePage() {
             </div>
           </CardContent>
         </Card>
+
+        <Card>
+          <CardContent className="flex items-center justify-between p-5">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Buku Vaksin</p>
+              <p className="mt-1 text-2xl font-extrabold text-slate-900">{vaccinationsCount}</p>
+            </div>
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-50 text-amber-600">
+              <Syringe className="h-5 w-5" />
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
       <Card>
@@ -145,6 +167,10 @@ export function PortalHomePage() {
             <Link to="/portal/bookings" className={buttonClassName({ variant: 'primary', size: 'sm' })}>
               <CalendarClock className="h-4 w-4" />
               Buat Janji Temu
+            </Link>
+            <Link to="/portal/vaccinations" className={buttonClassName({ variant: 'outline', size: 'sm' })}>
+              <Syringe className="h-4 w-4" />
+              Buku Vaksin
             </Link>
             <Link to="/portal/chat" className={buttonClassName({ variant: 'outline', size: 'sm' })}>
               <MessageSquareText className="h-4 w-4" />

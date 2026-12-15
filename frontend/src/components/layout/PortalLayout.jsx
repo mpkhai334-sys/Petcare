@@ -6,6 +6,7 @@ import {
   LogOut,
   MessageSquareText,
   PawPrint,
+  Syringe,
 } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { Badge } from '@/components/ui/Badge'
@@ -17,6 +18,7 @@ const PORTAL_NAV = [
   { to: '/portal/pets', label: 'Hewan Saya', icon: PawPrint },
   { to: '/portal/bookings', label: 'Booking', icon: CalendarClock },
   { to: '/portal/medical-records', label: 'Rekam Medis', icon: ClipboardPlus },
+  { to: '/portal/vaccinations', label: 'Buku Vaksin', icon: Syringe },
   { to: '/portal/chat', label: 'Chat Klinik', icon: MessageSquareText },
 ]
 

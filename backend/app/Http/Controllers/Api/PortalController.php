@@ -17,6 +17,7 @@ use App\Http\Resources\OwnerResource;
 use App\Http\Resources\PetResource;
 use App\Http\Resources\PublicStaffResource;
 use App\Http\Resources\ServiceResource;
+use App\Http\Resources\VaccinationRecordResource;
 use App\Models\Booking;
 use App\Models\Conversation;
 use App\Models\MedicalRecord;
@@ -25,6 +26,7 @@ use App\Models\Owner;
 use App\Models\Pet;
 use App\Models\Service;
 use App\Models\User;
+use App\Models\VaccinationRecord;
 use App\Services\BookingService;
 use App\Services\ChatService;
 use Illuminate\Http\JsonResponse;
@@ -174,7 +176,11 @@ class PortalController extends Controller
                 return 'forbidden';
             }
 
-            if ($lockedPet->bookings()->exists() || $lockedPet->medicalRecords()->exists()) {
+            if (
+                $lockedPet->bookings()->exists()
+                || $lockedPet->medicalRecords()->exists()
+                || $lockedPet->vaccinationRecords()->exists()
+            ) {
                 return 'conflict';
             }
 
@@ -305,6 +311,46 @@ class PortalController extends Controller
             'Content-Security-Policy' => "default-src 'none'; sandbox",
             'Cache-Control' => 'private, no-store, no-cache, must-revalidate, max-age=0',
             'Pragma' => 'no-cache',
+        ]);
+    }
+
+    public function vaccinations(Request $request): AnonymousResourceCollection
+    {
+        $owner = $this->resolveOwner($request);
+        $perPage = min(max((int) $request->integer('per_page', 15), 1), 100);
+
+        $query = VaccinationRecord::query()
+            ->whereHas('pet', fn ($q) => $q->where('owner_id', $owner->id))
+            ->with(['pet', 'doctor', 'medicalRecord']);
+
+        if ($request->filled('pet_id') && is_numeric($request->query('pet_id'))) {
+            $query->where('pet_id', $request->integer('pet_id'));
+        }
+
+        if ($request->has('upcoming_only') && $request->boolean('upcoming_only')) {
+            $query->whereNotNull('next_due_date')
+                ->whereDate('next_due_date', '>=', today());
+        }
+
+        $records = $query
+            ->orderByDesc('administered_at')
+            ->orderByDesc('id')
+            ->paginate($perPage);
+
+        return VaccinationRecordResource::collection($records);
+    }
+
+    public function showVaccination(Request $request, VaccinationRecord $vaccinationRecord): JsonResponse
+    {
+        $owner = $this->resolveOwner($request);
+        $vaccinationRecord->load(['pet', 'doctor', 'medicalRecord']);
+
+        if ((int) $vaccinationRecord->pet?->owner_id !== (int) $owner->id) {
+            return response()->json(['message' => 'Anda tidak memiliki akses ke catatan vaksinasi ini.'], 403);
+        }
+
+        return response()->json([
+            'data' => new VaccinationRecordResource($vaccinationRecord),
         ]);
     }
 

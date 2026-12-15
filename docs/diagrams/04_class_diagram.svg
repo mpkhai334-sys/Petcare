@@ -1,0 +1,252 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1560 980" width="1560" height="980" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="1560" height="980" fill="#F8FAFC" rx="12"/>
+  <rect x="20" y="16" width="1520" height="58" rx="10" fill="#0F172A"/>
+  <text x="780" y="43" text-anchor="middle" fill="#FFFFFF" font-size="18" font-weight="700">GAMBAR 5.1 — CLASS DIAGRAM DOMAIN MODEL ELOQUENT (11 MODEL AKTUAL)</text>
+  <text x="780" y="62" text-anchor="middle" fill="#94A3B8" font-size="12">Backend Laravel 13 (app/Models/*) — Lengkap dengan Atribut Tabel Terkini, Relasi Kepemilikan, Booking, Ruangan, EMR, Buku Vaksin, &amp; Chat</text>
+
+  <!-- 1. User (Top Left) -->
+  <g transform="translate(40, 100)">
+    <rect width="265" height="232" rx="8" fill="#FFFFFF" stroke="#4F46E5" stroke-width="2"/>
+    <rect width="265" height="32" rx="8" fill="#4F46E5"/>
+    <text x="132" y="21" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="700">User</text>
+    <line x1="0" y1="32" x2="265" y2="32" stroke="#4F46E5"/>
+    <text x="12" y="52" fill="#0F172A" font-size="11">+bigint id</text>
+    <text x="12" y="68" fill="#0F172A" font-size="11">+string name, email, password</text>
+    <text x="12" y="84" fill="#0F172A" font-size="11">+enum role (admin|doctor|customer)</text>
+    <text x="12" y="100" fill="#0F172A" font-size="11">+string specialization, avatar</text>
+    <text x="12" y="116" fill="#0F172A" font-size="11">+boolean is_active</text>
+    <line x1="0" y1="128" x2="265" y2="128" stroke="#CBD5E1"/>
+    <text x="12" y="146" fill="#4338CA" font-size="11">+isAdmin(): bool</text>
+    <text x="12" y="162" fill="#4338CA" font-size="11">+isDoctor(): bool</text>
+    <text x="12" y="178" fill="#4338CA" font-size="11">+isCustomer(): bool</text>
+    <text x="12" y="194" fill="#4338CA" font-size="11">+ownerProfile(): HasOne</text>
+    <text x="12" y="210" fill="#4338CA" font-size="11">+bookings(), medicalRecords(): HasMany</text>
+    <text x="12" y="224" fill="#4338CA" font-size="11">+vaccinationRecords(), conversations()</text>
+  </g>
+
+  <!-- 2. Owner (Top Center-Left) -->
+  <g transform="translate(385, 100)">
+    <rect width="245" height="196" rx="8" fill="#FFFFFF" stroke="#0D9488" stroke-width="2"/>
+    <rect width="245" height="32" rx="8" fill="#0D9488"/>
+    <text x="122" y="21" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="700">Owner</text>
+    <text x="12" y="52" fill="#0F172A" font-size="11">+bigint id</text>
+    <text x="12" y="68" fill="#0F172A" font-size="11">+bigint user_id (nullable FK)</text>
+    <text x="12" y="84" fill="#0F172A" font-size="11">+string name, phone, email</text>
+    <text x="12" y="100" fill="#0F172A" font-size="11">+text address</text>
+    <line x1="0" y1="112" x2="245" y2="112" stroke="#CBD5E1"/>
+    <text x="12" y="132" fill="#0F766E" font-size="11">+user(): BelongsTo</text>
+    <text x="12" y="148" fill="#0F766E" font-size="11">+pets(): HasMany</text>
+    <text x="12" y="164" fill="#0F766E" font-size="11">+bookings(): HasMany</text>
+    <text x="12" y="180" fill="#0F766E" font-size="11">+conversations(): HasMany</text>
+  </g>
+
+  <!-- 3. Pet (Middle Center-Left) -->
+  <g transform="translate(385, 360)">
+    <rect width="255" height="232" rx="8" fill="#FFFFFF" stroke="#0D9488" stroke-width="2"/>
+    <rect width="255" height="32" rx="8" fill="#0D9488"/>
+    <text x="127" y="21" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="700">Pet</text>
+    <text x="12" y="52" fill="#0F172A" font-size="11">+bigint id, owner_id (FK)</text>
+    <text x="12" y="68" fill="#0F172A" font-size="11">+string name, breed</text>
+    <text x="12" y="84" fill="#0F172A" font-size="11">+enum species (dog|cat|other)</text>
+    <text x="12" y="100" fill="#0F172A" font-size="11">+enum gender (male|female)</text>
+    <text x="12" y="116" fill="#0F172A" font-size="11">+date birth_date, decimal weight</text>
+    <text x="12" y="132" fill="#0F172A" font-size="11">+text notes</text>
+    <line x1="0" y1="144" x2="255" y2="144" stroke="#CBD5E1"/>
+    <text x="12" y="164" fill="#0F766E" font-size="11">+owner(): BelongsTo</text>
+    <text x="12" y="180" fill="#0F766E" font-size="11">+bookings(): HasMany</text>
+    <text x="12" y="196" fill="#0F766E" font-size="11">+medicalRecords(): HasMany</text>
+    <text x="12" y="212" fill="#0F766E" font-size="11">+vaccinationRecords(): HasMany</text>
+  </g>
+
+  <!-- 4. Service (Top Center-Right) -->
+  <g transform="translate(720, 100)">
+    <rect width="235" height="170" rx="8" fill="#FFFFFF" stroke="#D97706" stroke-width="2"/>
+    <rect width="235" height="32" rx="8" fill="#D97706"/>
+    <text x="117" y="21" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="700">Service</text>
+    <text x="12" y="52" fill="#0F172A" font-size="11">+bigint id</text>
+    <text x="12" y="68" fill="#0F172A" font-size="11">+string name, category</text>
+    <text x="12" y="84" fill="#0F172A" font-size="11">+decimal price</text>
+    <text x="12" y="100" fill="#0F172A" font-size="11">+int duration_minutes</text>
+    <text x="12" y="116" fill="#0F172A" font-size="11">+boolean is_active</text>
+    <line x1="0" y1="128" x2="235" y2="128" stroke="#CBD5E1"/>
+    <text x="12" y="148" fill="#B45309" font-size="11">+bookings(): HasMany</text>
+  </g>
+
+  <!-- 5. Room (Top Right) -->
+  <g transform="translate(1035, 100)">
+    <rect width="225" height="154" rx="8" fill="#FFFFFF" stroke="#D97706" stroke-width="2"/>
+    <rect width="225" height="32" rx="8" fill="#D97706"/>
+    <text x="112" y="21" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="700">Room</text>
+    <text x="12" y="52" fill="#0F172A" font-size="11">+bigint id</text>
+    <text x="12" y="68" fill="#0F172A" font-size="11">+string name, type</text>
+    <text x="12" y="84" fill="#0F172A" font-size="11">+boolean is_active</text>
+    <line x1="0" y1="100" x2="225" y2="100" stroke="#CBD5E1"/>
+    <text x="12" y="122" fill="#B45309" font-size="11">+reservations(): HasMany</text>
+  </g>
+
+  <!-- 6. Booking (Middle Center-Right) -->
+  <g transform="translate(715, 360)">
+    <rect width="250" height="252" rx="8" fill="#FFFFFF" stroke="#0891B2" stroke-width="2"/>
+    <rect width="250" height="32" rx="8" fill="#0891B2"/>
+    <text x="125" y="21" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="700">Booking</text>
+    <text x="12" y="52" fill="#0F172A" font-size="11">+bigint id, pet_id, owner_id (FK)</text>
+    <text x="12" y="68" fill="#0F172A" font-size="11">+bigint service_id, doctor_id (FK)</text>
+    <text x="12" y="84" fill="#0F172A" font-size="11">+string code (BK-YYYYMMDD-NNN)</text>
+    <text x="12" y="100" fill="#0F172A" font-size="11">+date booking_date, decimal price</text>
+    <text x="12" y="116" fill="#0F172A" font-size="11">+time start_time, end_time</text>
+    <text x="12" y="132" fill="#0F172A" font-size="11">+enum status, text complaint</text>
+    <line x1="0" y1="144" x2="250" y2="144" stroke="#CBD5E1"/>
+    <text x="12" y="164" fill="#0E7490" font-size="11">+pet(), owner(): BelongsTo</text>
+    <text x="12" y="180" fill="#0E7490" font-size="11">+service(), doctor(): BelongsTo</text>
+    <text x="12" y="196" fill="#0E7490" font-size="11">+creator(): BelongsTo</text>
+    <text x="12" y="212" fill="#0E7490" font-size="11">+reservation(): HasOne</text>
+    <text x="12" y="228" fill="#0E7490" font-size="11">+medicalRecord(): HasOne</text>
+  </g>
+
+  <!-- 7. Reservation (Middle Right) -->
+  <g transform="translate(1035, 360)">
+    <rect width="235" height="196" rx="8" fill="#FFFFFF" stroke="#0891B2" stroke-width="2"/>
+    <rect width="235" height="32" rx="8" fill="#0891B2"/>
+    <text x="117" y="21" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="700">Reservation</text>
+    <text x="12" y="52" fill="#0F172A" font-size="11">+bigint id, room_id (FK)</text>
+    <text x="12" y="68" fill="#0F172A" font-size="11">+bigint booking_id (nullable FK)</text>
+    <text x="12" y="84" fill="#0F172A" font-size="11">+datetime start_at, end_at</text>
+    <text x="12" y="100" fill="#0F172A" font-size="11">+enum status (reserved|in_use|</text>
+    <text x="12" y="116" fill="#0F172A" font-size="11">  finished|cancelled), text notes</text>
+    <line x1="0" y1="128" x2="235" y2="128" stroke="#CBD5E1"/>
+    <text x="12" y="148" fill="#0E7490" font-size="11">+room(): BelongsTo</text>
+    <text x="12" y="164" fill="#0E7490" font-size="11">+booking(): BelongsTo</text>
+  </g>
+
+  <!-- 8. Conversation (Bottom Left) -->
+  <g transform="translate(40, 420)">
+    <rect width="265" height="196" rx="8" fill="#FFFFFF" stroke="#6366F1" stroke-width="2"/>
+    <rect width="265" height="32" rx="8" fill="#6366F1"/>
+    <text x="132" y="21" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="700">Conversation</text>
+    <text x="12" y="52" fill="#0F172A" font-size="11">+bigint id, owner_id (FK)</text>
+    <text x="12" y="68" fill="#0F172A" font-size="11">+bigint doctor_id (nullable FK)</text>
+    <text x="12" y="84" fill="#0F172A" font-size="11">+string subject</text>
+    <text x="12" y="100" fill="#0F172A" font-size="11">+enum status (open|closed)</text>
+    <text x="12" y="116" fill="#0F172A" font-size="11">+timestamp last_message_at</text>
+    <line x1="0" y1="128" x2="265" y2="128" stroke="#CBD5E1"/>
+    <text x="12" y="148" fill="#4338CA" font-size="11">+owner(), doctor(): BelongsTo</text>
+    <text x="12" y="164" fill="#4338CA" font-size="11">+messages(): HasMany</text>
+    <text x="12" y="180" fill="#4338CA" font-size="11">+latestMessage(): HasOne</text>
+  </g>
+
+  <!-- 9. Message (Bottom Left-2) -->
+  <g transform="translate(40, 690)">
+    <rect width="265" height="196" rx="8" fill="#FFFFFF" stroke="#6366F1" stroke-width="2"/>
+    <rect width="265" height="32" rx="8" fill="#6366F1"/>
+    <text x="132" y="21" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="700">Message</text>
+    <text x="12" y="52" fill="#0F172A" font-size="11">+bigint id, conversation_id (FK)</text>
+    <text x="12" y="68" fill="#0F172A" font-size="11">+enum sender_type (staff|owner)</text>
+    <text x="12" y="84" fill="#0F172A" font-size="11">+bigint sender_id (nullable FK)</text>
+    <text x="12" y="100" fill="#0F172A" font-size="11">+text body, string attachment_path</text>
+    <text x="12" y="116" fill="#0F172A" font-size="11">+timestamp read_at</text>
+    <line x1="0" y1="128" x2="265" y2="128" stroke="#CBD5E1"/>
+    <text x="12" y="148" fill="#4338CA" font-size="11">+conversation(): BelongsTo</text>
+    <text x="12" y="164" fill="#4338CA" font-size="11">+sender(): BelongsTo (User)</text>
+  </g>
+
+  <!-- 10. MedicalRecord (Bottom Center) -->
+  <g transform="translate(385, 690)">
+    <rect width="275" height="232" rx="8" fill="#FFFFFF" stroke="#059669" stroke-width="2"/>
+    <rect width="275" height="32" rx="8" fill="#059669"/>
+    <text x="137" y="21" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="700">MedicalRecord</text>
+    <text x="12" y="52" fill="#0F172A" font-size="11">+bigint id, booking_id (FK Unique)</text>
+    <text x="12" y="68" fill="#0F172A" font-size="11">+bigint pet_id, doctor_id (FK)</text>
+    <text x="12" y="84" fill="#0F172A" font-size="11">+text diagnosis, treatment</text>
+    <text x="12" y="100" fill="#0F172A" font-size="11">+text prescription, json attachments</text>
+    <text x="12" y="116" fill="#0F172A" font-size="11">+decimal weight_at_visit</text>
+    <text x="12" y="132" fill="#0F172A" font-size="11">+date follow_up_date</text>
+    <line x1="0" y1="144" x2="275" y2="144" stroke="#CBD5E1"/>
+    <text x="12" y="164" fill="#047857" font-size="11">+booking(): BelongsTo</text>
+    <text x="12" y="180" fill="#047857" font-size="11">+pet(): BelongsTo</text>
+    <text x="12" y="196" fill="#047857" font-size="11">+doctor(): BelongsTo</text>
+    <text x="12" y="212" fill="#047857" font-size="11">+vaccinationRecords(): HasMany</text>
+  </g>
+
+  <!-- 11. VaccinationRecord (Bottom Right) -->
+  <g transform="translate(745, 690)">
+    <rect width="285" height="232" rx="8" fill="#FFFFFF" stroke="#059669" stroke-width="2"/>
+    <rect width="285" height="32" rx="8" fill="#059669"/>
+    <text x="142" y="21" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="700">VaccinationRecord</text>
+    <text x="12" y="52" fill="#0F172A" font-size="11">+bigint id, pet_id, doctor_id (FK)</text>
+    <text x="12" y="68" fill="#0F172A" font-size="11">+bigint medical_record_id (nullable FK)</text>
+    <text x="12" y="84" fill="#0F172A" font-size="11">+string vaccine_name</text>
+    <text x="12" y="100" fill="#0F172A" font-size="11">+date administered_at, next_due_date</text>
+    <text x="12" y="116" fill="#0F172A" font-size="11">+string batch_number</text>
+    <text x="12" y="132" fill="#0F172A" font-size="11">+text notes</text>
+    <line x1="0" y1="144" x2="285" y2="144" stroke="#CBD5E1"/>
+    <text x="12" y="164" fill="#047857" font-size="11">+pet(): BelongsTo</text>
+    <text x="12" y="180" fill="#047857" font-size="11">+doctor(): BelongsTo (User)</text>
+    <text x="12" y="196" fill="#047857" font-size="11">+medicalRecord(): BelongsTo</text>
+  </g>
+
+  <!-- Controllers Summary Box (Right Bottom) -->
+  <g transform="translate(1110, 620)">
+    <rect width="410" height="302" rx="10" fill="#FFFFFF" stroke="#334155" stroke-width="1.8" stroke-dasharray="6,3"/>
+    <rect width="410" height="34" rx="8" fill="#1E293B"/>
+    <text x="205" y="22" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700">Lapisan Controller &amp; Service (Backend API)</text>
+    <text x="16" y="58" fill="#0F172A" font-size="11" font-weight="700">Controllers (app/Http/Controllers/Api):</text>
+    <text x="16" y="78" fill="#334155" font-size="11">• AuthController, PortalController</text>
+    <text x="16" y="96" fill="#334155" font-size="11">• OwnerController, PetController</text>
+    <text x="16" y="114" fill="#334155" font-size="11">• ServiceController, RoomController, UserController</text>
+    <text x="16" y="132" fill="#334155" font-size="11">• BookingController, ReservationController</text>
+    <text x="16" y="150" fill="#334155" font-size="11">• MedicalRecordController, VaccinationRecordController</text>
+    <text x="16" y="168" fill="#334155" font-size="11">• DashboardController, ConversationController</text>
+    <line x1="16" y1="184" x2="394" y2="184" stroke="#E2E8F0"/>
+    <text x="16" y="206" fill="#0F172A" font-size="11" font-weight="700">Domain Services (app/Services):</text>
+    <text x="16" y="226" fill="#0D9488" font-size="11">• BookingService (anti-bentrok &amp; lockForUpdate)</text>
+    <text x="16" y="244" fill="#0D9488" font-size="11">• ReservationService (slot ruangan)</text>
+    <text x="16" y="262" fill="#0D9488" font-size="11">• MedicalRecordService (private disk &amp; sync weight)</text>
+    <text x="16" y="280" fill="#0D9488" font-size="11">• DashboardService &amp; ChatService (Reverb broadcast)</text>
+  </g>
+
+  <!-- RELATIONSHIP CONNECTORS -->
+  <g stroke="#334155" stroke-width="1.6" fill="none">
+    <!-- User 1 - 0..1 Owner -->
+    <line x1="305" y1="165" x2="385" y2="165"/>
+    <!-- Owner 1 - 0..* Pet -->
+    <line x1="508" y1="296" x2="508" y2="360"/>
+    <!-- Pet 1 - 0..* Booking -->
+    <line x1="640" y1="450" x2="715" y2="450"/>
+    <!-- Service 1 - 0..* Booking -->
+    <line x1="840" y1="270" x2="840" y2="360"/>
+    <!-- Room 1 - 0..* Reservation -->
+    <line x1="1148" y1="254" x2="1148" y2="360"/>
+    <!-- Booking 1 - 0..1 Reservation -->
+    <line x1="965" y1="450" x2="1035" y2="450"/>
+    <!-- Pet 1 - 0..* MedicalRecord -->
+    <line x1="512" y1="592" x2="512" y2="690"/>
+    <!-- Booking 1 - 0..1 MedicalRecord -->
+    <path d="M 780 612 L 780 650 L 620 650 L 620 690"/>
+    <!-- MedicalRecord 1 - 0..* VaccinationRecord -->
+    <line x1="660" y1="805" x2="745" y2="805"/>
+    <!-- Pet 1 - 0..* VaccinationRecord -->
+    <path d="M 595 592 L 595 636 L 885 636 L 885 690"/>
+    <!-- User 1 - 0..* Conversation -->
+    <line x1="172" y1="332" x2="172" y2="420"/>
+    <!-- Conversation 1 - 0..* Message -->
+    <line x1="172" y1="616" x2="172" y2="690"/>
+    <!-- Owner 1 - 0..* Conversation -->
+    <path d="M 385 245 L 340 245 L 340 500 L 305 500"/>
+    <!-- User (Doctor) - Booking -->
+    <path d="M 305 130 L 348 130 L 348 330 L 760 330 L 760 360"/>
+  </g>
+
+  <!-- Multiplicities -->
+  <g fill="#0F172A" font-size="11" font-weight="700">
+    <text x="312" y="158">1</text><text x="358" y="158">0..1</text>
+    <text x="515" y="314">1</text><text x="515" y="352">0..*</text>
+    <text x="646" y="443">1</text><text x="690" y="443">0..*</text>
+    <text x="846" y="288">1</text><text x="846" y="352">0..*</text>
+    <text x="1154" y="272">1</text><text x="1154" y="352">0..*</text>
+    <text x="972" y="443">1</text><text x="1008" y="443">0..1</text>
+    <text x="518" y="610">1</text><text x="518" y="682">0..*</text>
+    <text x="668" y="798">1</text><text x="718" y="798">0..*</text>
+    <text x="180" y="350">1</text><text x="180" y="412">0..*</text>
+    <text x="180" y="634">1</text><text x="180" y="682">0..*</text>
+  </g>
+</svg>

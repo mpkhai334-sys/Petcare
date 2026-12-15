@@ -1,8 +1,8 @@
 # PetCare Frontend
 
-Antarmuka web client untuk **PetCare Dashboard** yang dibangun menggunakan **React 19**, **Vite 8**, dan **Tailwind CSS v4**.
+Antarmuka web client untuk **PetCare Dashboard** & **Customer Portal** yang dibangun menggunakan **React 19**, **Vite 8**, dan **Tailwind CSS v4**.
 
-> **Status Saat Ini:** **Fase 11 Selesai** (Halaman operasional lengkap dari Fase 10 kini dilengkapi suite pengujian otomatis **Vitest + React Testing Library** — 7 file test / 17 test case lulus, `oxlint` 0 error/warning, dan build produksi Vite bersih).
+> **Status Saat Ini:** **Fase 11 Selesai** (Seluruh halaman Staf & Customer Portal — termasuk **Buku Vaksin Digital** — dilengkapi suite pengujian otomatis **Vitest + React Testing Library**: **13 file test / 41 test case lulus**, `oxlint` **0 error/warning** pada **83 file**, dan build produksi Vite bersih dalam `3.02s`).
 
 ## Prasyarat
 
@@ -25,23 +25,27 @@ Aplikasi berjalan secara default di `http://localhost:5173` (sudah diizinkan di 
 | Perintah | Deskripsi |
 |---|---|
 | `npm run dev` | Menjalankan dev server Vite dengan HMR |
-| `npm run build` | Build bundle produksi ke `dist/` |
-| `npm run lint` | Menjalankan linter `oxlint` |
-| `npm run test` | Menjalankan automated test Vitest + React Testing Library (`vitest run`) |
+| `npm run build` | Build bundle produksi ke `dist/` (`3.087` modul, `vite v8.3.8`) |
+| `npm run lint` | Menjalankan linter `oxlint` (`83` file) |
+| `npm run test` | Menjalankan automated test Vitest + React Testing Library (`vitest run`, 13 suites / 41 tests) |
 | `npm run test:watch` | Menjalankan Vitest dalam mode watch |
 | `npm run preview` | Preview hasil build produksi |
 
 ## Struktur `src/`
 
-- `src/api/` — Centralized Axios instance (`client.js`) & service per modul (`auth.js`, `dashboard.js`, `masterData.js`, `bookings.js`, `reservations.js`, `medicalRecords.js`, `chat.js`)
-- `src/components/` — Layout shell (`AppLayout`, `Sidebar`, `Topbar`) & komponen UI reusable (`Button`, `Badge`, `Card`, `Input`, `Select`, `Textarea`, `Modal`, `ConfirmDialog`, `Pagination`, `Spinner`, `PageHeader`, `EmptyState`)
+- `src/api/` — Centralized Axios instance (`client.js`, termasuk `openProtectedFile` & token-forwarding guard) & service per modul (`auth.js`, `dashboard.js`, `masterData.js`, `bookings.js`, `reservations.js`, `medicalRecords.js`, `vaccinations.js`, `chat.js`, `portal.js`)
+- `src/components/` — Layout shell (`AppLayout`, `PortalLayout`, `Sidebar`, `Topbar`), resilience (`ErrorBoundary`, `QueryErrorState`), & komponen UI reusable (`Button`, `Badge`, `Card`, `Input`, `Select`, `Textarea`, `Modal`, `ConfirmDialog`, `Pagination`, `Spinner`, `PageHeader`, `EmptyState`)
 - `src/config/` — Konfigurasi navigasi berbasis role (`navigation.js`)
-- `src/context/` & `src/hooks/` — `AuthContext` (`useAuth`), `ToastContext` (`useToast`)
-- `src/lib/` — `queryClient.js`, `storage.js`, `format.js`, `status.js`, dan `echo.js` (Laravel Reverb / Pusher)
-- `src/pages/` — `LoginPage`, `DashboardPage`, `PatientsPage`, `CatalogPage`, `StaffPage`, `BookingsPage`, `ReservationsPage`, `MedicalRecordsPage`, `ChatPage`, `NotFoundPage`
+- `src/context/` & `src/hooks/` — `AuthContext` (`useAuth`, sinkronisasi lintas tab), `ToastContext` (`useToast`)
+- `src/lib/` — `queryClient.js`, `storage.js`, `format.js`, `status.js`, dan `echo.js` (singleton client WebSocket Laravel Reverb / Pusher)
+- `src/pages/` — Halaman staf (`LoginPage`, `RegisterPage`, `DashboardPage`, `PatientsPage`, `CatalogPage`, `StaffPage`, `BookingsPage`, `ReservationsPage`, `MedicalRecordsPage`, `VaccinationsPage`, `ChatPage`, `NotFoundPage`)
+- `src/pages/portal/` — Halaman Customer Portal (`PortalHomePage`, `PortalPetsPage`, `PortalBookingsPage`, `PortalMedicalRecordsPage`, `PortalVaccinationsPage`, `PortalChatPage`)
 - `src/routes/` — `AppRoutes` (lazy-loaded code splitting), `ProtectedRoute`, `GuestRoute`, `RoleRoute`
 
 ## Target Backend API
 
 - Base URL lokal: `http://localhost:8000/api/v1` (atur via `VITE_API_BASE_URL` di `.env`)
-- Endpoint aktif saat ini: Autentikasi (`/auth/login`, `/auth/logout`, `/auth/me`), Master Data (`/owners`, `/pets`, `/services`, `/rooms`, `/doctors`, `/users`), Booking (`/bookings`, `/bookings/{id}/status`), Reservasi Ruangan (`/reservations`, `/reservations/availability`, `/reservations/{id}/status`), Rekam Medis (`/medical-records`, `/pets/{id}/medical-records`), Dashboard (`/dashboard/summary`, `/dashboard/top-treatments`, `/dashboard/schedule`, `/dashboard/visits-trend`, `/dashboard/species-distribution`), dan Chat Konsultasi Realtime (`/conversations`, `/conversations/{id}/messages`, `/conversations/{id}/read`, `/conversations/{id}/status`, `/conversations/{id}/assign`, `/broadcasting/auth`).
+- Endpoint aktif saat ini:
+  - **Autentikasi:** `/auth/login`, `/auth/register`, `/auth/logout`, `/auth/me`
+  - **Operasional Staf (`admin`/`doctor`):** Master Data (`/owners`, `/pets`, `/services`, `/rooms`, `/doctors`, `/users`), Booking (`/bookings`, `/bookings/{id}/status`), Reservasi Ruangan (`/reservations`, `/reservations/availability`, `/reservations/{id}/status`), Rekam Medis (`/medical-records`, `/medical-records/{id}/attachments/{index}`, `/pets/{id}/medical-records`), **Buku Vaksin Digital (`/vaccinations`, `/pets/{id}/vaccinations`)**, Dashboard (`/dashboard/summary`, `/dashboard/top-treatments`, `/dashboard/schedule`, `/dashboard/visits-trend`, `/dashboard/species-distribution`), dan Chat Konsultasi Realtime (`/conversations`, `/conversations/{id}/messages`, `/conversations/{id}/messages/{message}/attachment`, `/conversations/{id}/read`, `/conversations/{id}/status`, `/conversations/{id}/assign`, `/broadcasting/auth`)
+  - **Customer Portal (`customer`):** `/portal/profile`, `/portal/catalog/{services,doctors}`, `/portal/pets`, `/portal/bookings`, `/portal/medical-records` (+ attachment download), **`/portal/vaccinations`**, serta `/portal/conversations` (+ messages & attachment download).

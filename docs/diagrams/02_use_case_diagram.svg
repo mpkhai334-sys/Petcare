@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 840" width="1400" height="840" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="1400" height="840" fill="#F8FAFC" rx="12"/>
+
+  <!-- Header -->
+  <rect x="20" y="16" width="1360" height="58" rx="10" fill="#0F172A"/>
+  <text x="700" y="43" text-anchor="middle" fill="#FFFFFF" font-size="18" font-weight="700">GAMBAR 3.2 — USE CASE DIAGRAM (UML) — SISTEM PETCARE CONNECT</text>
+  <text x="700" y="62" text-anchor="middle" fill="#94A3B8" font-size="12">11 Use Case Utama &amp; Garis Asosiasi RBAC Resmi untuk 3 Aktor (Customer, Admin Klinik, &amp; Dokter Hewan)</text>
+
+  <!-- System Boundary -->
+  <rect x="290" y="96" width="820" height="710" rx="14" fill="#FFFFFF" stroke="#0F172A" stroke-width="2.5"/>
+  <rect x="290" y="96" width="820" height="40" rx="12" fill="#0F172A"/>
+  <text x="700" y="122" text-anchor="middle" fill="#FFFFFF" font-size="14" font-weight="700">SISTEM PETCARE CONNECT (Laravel 13 API + Sanctum + Reverb + React 19 SPA)</text>
+
+  <!-- ACTOR 1: CUSTOMER (Left Top) -->
+  <g transform="translate(115, 220)" stroke="#0D9488" stroke-width="3" fill="none">
+    <circle cx="0" cy="-42" r="18" fill="#CCFBF1"/>
+    <line x1="0" y1="-24" x2="0" y2="24"/>
+    <line x1="-26" y1="-8" x2="26" y2="-8"/>
+    <line x1="0" y1="24" x2="-20" y2="58"/>
+    <line x1="0" y1="24" x2="20" y2="58"/>
+  </g>
+  <text x="115" y="302" text-anchor="middle" fill="#0F172A" font-size="14" font-weight="700">Customer /</text>
+  <text x="115" y="320" text-anchor="middle" fill="#0D9488" font-size="13" font-weight="600">Pemilik Hewan</text>
+
+  <!-- ACTOR 2: ADMIN KLINIK (Left Bottom) -->
+  <g transform="translate(115, 560)" stroke="#4F46E5" stroke-width="3" fill="none">
+    <circle cx="0" cy="-42" r="18" fill="#E0E7FF"/>
+    <line x1="0" y1="-24" x2="0" y2="24"/>
+    <line x1="-26" y1="-8" x2="26" y2="-8"/>
+    <line x1="0" y1="24" x2="-20" y2="58"/>
+    <line x1="0" y1="24" x2="20" y2="58"/>
+  </g>
+  <text x="115" y="642" text-anchor="middle" fill="#0F172A" font-size="14" font-weight="700">Admin Klinik</text>
+  <text x="115" y="660" text-anchor="middle" fill="#4F46E5" font-size="12" font-weight="600">(Staf Operasional)</text>
+
+  <!-- ACTOR 3: DOKTER HEWAN (Right Middle) -->
+  <g transform="translate(1285, 420)" stroke="#059669" stroke-width="3" fill="none">
+    <circle cx="0" cy="-42" r="18" fill="#DCFCE7"/>
+    <line x1="0" y1="-24" x2="0" y2="24"/>
+    <line x1="-26" y1="-8" x2="26" y2="-8"/>
+    <line x1="0" y1="24" x2="-20" y2="58"/>
+    <line x1="0" y1="24" x2="20" y2="58"/>
+  </g>
+  <text x="1285" y="502" text-anchor="middle" fill="#0F172A" font-size="14" font-weight="700">Dokter Hewan</text>
+  <text x="1285" y="520" text-anchor="middle" fill="#059669" font-size="12" font-weight="600">(Pemeriksa &amp; EMR)</text>
+
+  <!-- USE CASE OVALS (Left Column: x=495, Right Column: x=905) -->
+  <!-- UC-01 -->
+  <ellipse cx="700" cy="178" rx="165" ry="26" fill="#F1F5F9" stroke="#334155" stroke-width="2"/>
+  <text x="700" y="182" text-anchor="middle" fill="#0F172A" font-size="12" font-weight="700">UC-01: Registrasi &amp; Autentikasi (Sanctum)</text>
+
+  <!-- UC-02 -->
+  <ellipse cx="485" cy="244" rx="158" ry="25" fill="#F0FDFA" stroke="#0D9488" stroke-width="2"/>
+  <text x="485" y="248" text-anchor="middle" fill="#0F172A" font-size="12" font-weight="700">UC-02: Kelola Profil &amp; Hewan Saya</text>
+
+  <!-- UC-05 -->
+  <ellipse cx="485" cy="310" rx="158" ry="25" fill="#F0FDFA" stroke="#0D9488" stroke-width="2"/>
+  <text x="485" y="314" text-anchor="middle" fill="#0F172A" font-size="12" font-weight="700">UC-05: Buat Booking Janji Temu</text>
+
+  <!-- UC-11 -->
+  <ellipse cx="700" cy="382" rx="168" ry="26" fill="#ECFEFF" stroke="#0891B2" stroke-width="2"/>
+  <text x="700" y="386" text-anchor="middle" fill="#0F172A" font-size="12" font-weight="700">UC-11: Chat Konsultasi Realtime (Reverb)</text>
+
+  <!-- UC-07 -->
+  <ellipse cx="910" cy="244" rx="158" ry="25" fill="#ECFDF5" stroke="#059669" stroke-width="2"/>
+  <text x="910" y="248" text-anchor="middle" fill="#0F172A" font-size="12" font-weight="700">UC-07: Kelola &amp; Lihat Rekam Medis (EMR)</text>
+
+  <!-- UC-08 -->
+  <ellipse cx="910" cy="310" rx="158" ry="25" fill="#ECFDF5" stroke="#059669" stroke-width="2"/>
+  <text x="910" y="314" text-anchor="middle" fill="#0F172A" font-size="12" font-weight="700">UC-08: Kelola &amp; Lihat Buku Vaksin Digital</text>
+
+  <!-- UC-06 -->
+  <ellipse cx="700" cy="462" rx="172" ry="26" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
+  <text x="700" y="466" text-anchor="middle" fill="#0F172A" font-size="12" font-weight="700">UC-06: Kelola Antrean &amp; Status Booking</text>
+
+  <!-- UC-10 -->
+  <ellipse cx="700" cy="530" rx="172" ry="26" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
+  <text x="700" y="534" text-anchor="middle" fill="#0F172A" font-size="12" font-weight="700">UC-10: Kelola Reservasi Ruangan</text>
+
+  <!-- UC-03 -->
+  <ellipse cx="485" cy="602" rx="160" ry="25" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
+  <text x="485" y="606" text-anchor="middle" fill="#0F172A" font-size="12" font-weight="700">UC-03: Kelola Data Pemilik &amp; Hewan</text>
+
+  <!-- UC-04 -->
+  <ellipse cx="485" cy="668" rx="160" ry="25" fill="#EEF2FF" stroke="#4F46E5" stroke-width="2"/>
+  <text x="485" y="672" text-anchor="middle" fill="#0F172A" font-size="12" font-weight="700">UC-04: Kelola Layanan, Ruangan &amp; Staf</text>
+
+  <!-- UC-09 -->
+  <ellipse cx="700" cy="744" rx="172" ry="26" fill="#F1F5F9" stroke="#334155" stroke-width="2"/>
+  <text x="700" y="748" text-anchor="middle" fill="#0F172A" font-size="12" font-weight="700">UC-09: Lihat Dashboard Analitik Peran</text>
+
+  <!-- ASSOCIATION LINES: CUSTOMER (#0D9488) -->
+  <g stroke="#0D9488" stroke-width="1.8" opacity="0.85">
+    <line x1="150" y1="205" x2="536" y2="178"/> <!-- UC-01 -->
+    <line x1="150" y1="220" x2="327" y2="244"/> <!-- UC-02 -->
+    <line x1="150" y1="238" x2="327" y2="310"/> <!-- UC-05 -->
+    <line x1="150" y1="252" x2="534" y2="378"/> <!-- UC-11 -->
+    <line x1="150" y1="212" x2="754" y2="242"/> <!-- UC-07 (read) -->
+    <line x1="150" y1="228" x2="754" y2="306"/> <!-- UC-08 (read) -->
+    <line x1="150" y1="270" x2="532" y2="736" stroke-dasharray="4,3"/> <!-- UC-09 portal home -->
+  </g>
+
+  <!-- ASSOCIATION LINES: ADMIN KLINIK (#4F46E5) -->
+  <g stroke="#4F46E5" stroke-width="1.8" opacity="0.85">
+    <line x1="150" y1="530" x2="538" y2="184"/> <!-- UC-01 -->
+    <line x1="150" y1="540" x2="532" y2="386"/> <!-- UC-11 -->
+    <line x1="150" y1="548" x2="528" y2="462"/> <!-- UC-06 -->
+    <line x1="150" y1="556" x2="528" y2="530"/> <!-- UC-10 -->
+    <line x1="150" y1="566" x2="325" y2="602"/> <!-- UC-03 -->
+    <line x1="150" y1="578" x2="325" y2="668"/> <!-- UC-04 -->
+    <line x1="150" y1="592" x2="528" y2="742"/> <!-- UC-09 -->
+    <line x1="150" y1="534" x2="754" y2="248" stroke-dasharray="4,3"/> <!-- UC-07 read-only -->
+    <line x1="150" y1="538" x2="754" y2="314" stroke-dasharray="4,3"/> <!-- UC-08 read+delete -->
+  </g>
+
+  <!-- ASSOCIATION LINES: DOKTER HEWAN (#059669) -->
+  <g stroke="#059669" stroke-width="1.8" opacity="0.85">
+    <line x1="1250" y1="392" x2="864" y2="180"/> <!-- UC-01 -->
+    <line x1="1250" y1="402" x2="1066" y2="246"/> <!-- UC-07 -->
+    <line x1="1250" y1="410" x2="1066" y2="310"/> <!-- UC-08 -->
+    <line x1="1250" y1="418" x2="868" y2="382"/> <!-- UC-11 -->
+    <line x1="1250" y1="426" x2="872" y2="462"/> <!-- UC-06 -->
+    <line x1="1250" y1="434" x2="872" y2="530"/> <!-- UC-10 -->
+    <line x1="1250" y1="442" x2="645" y2="602" stroke-dasharray="4,3"/> <!-- UC-03 CRU -->
+    <line x1="1250" y1="454" x2="872" y2="742"/> <!-- UC-09 -->
+  </g>
+
+  <!-- Legend -->
+  <rect x="290" y="814" width="820" height="20" fill="none"/>
+  <text x="700" y="828" text-anchor="middle" fill="#475569" font-size="11">Garis penuh = Akses Penuh / Tulis | Garis putus-putus = Akses Terbatas (Read-Only / CRU tanpa Hapus) sesuai middleware RBAC Laravel Sanctum</text>
+</svg>

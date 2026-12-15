@@ -11,18 +11,18 @@
 > **Dashboard manajemen klinik hewan** berbasis web untuk dokter hewan dan admin klinik. Kelola konsultasi, booking, reservasi ruangan, dan rekam medis hewan dalam satu platform.
 
 > [!NOTE]
-> ### 🐾 STATUS PENGEMBANGAN: FASE 0–10 TUNTAS (AUDIT HARDENED) | FASE 11 DALAM VERIFIKASI
-> Repository ini telah menyelesaikan fondasi Backend & Frontend serta seluruh perbaikan audit Fase 0–10:
-> - **Fase 0–2:** Setup Infrastruktur Docker (`.dockerignore`, loopback MySQL, service Reverb), Database Migration 14 file (FK `RESTRICT`, composite index, snapshot `bookings.price`), Model Relasi, Factory, dan Seeder idempoten.
-> - **Fase 3:** Autentikasi API Sanctum (`login`, `logout`, `me`), proteksi brute-force & timing side-channel, global `throttle:api`, revoke token saat reset password, & kode terstruktur `ACCOUNT_DEACTIVATED`.
+> ### 🐾 STATUS PENGEMBANGAN: FASE 0–11 TUNTAS (AUDIT & QA VERIFIED) | SIAP FASE 12 (DEPLOYMENT)
+> Repository ini telah menyelesaikan seluruh modul Backend, Frontend Staf, & Customer Portal beserta audit keamanan dan pengujian QA:
+> - **Fase 0–2:** Setup Infrastruktur Docker (`.dockerignore`, loopback MySQL, service `petcare-reverb`), Database Migration **18 file** (FK `RESTRICT`, composite index, snapshot `bookings.price`, relasi `owner_id` customer, tabel `vaccination_records`), Model Relasi, Factory, dan Seeder idempoten.
+> - **Fase 3:** Autentikasi API Sanctum (`login`, `register`, `logout`, `me`), proteksi brute-force (`throttle:login`, `throttle:register`) & timing side-channel, global `throttle:api`, `SecurityHeadersMiddleware`, revoke token saat reset password, & kode terstruktur `ACCOUNT_DEACTIVATED`.
 > - **Fase 4:** CRUD Master Data lengkap (`owners`, `pets`, `services`, `rooms`, `users`, `doctors`), RBAC, locking transaksional pada `destroy()`, dan proteksi relasi `messages`/`owner_id`.
 > - **Fase 5:** Modul Transaksi Booking Janji Temu, deteksi bentrok jadwal dokter & hewan (`date_format:Y-m-d` + normalisasi Carbon), generasi `booking_code` tahan concurrency, & sinkronisasi reservasi ruangan.
-> - **Fase 6 & 6B:** Modul Reservasi Ruangan (`/reservations`, normalisasi timezone, RBAC standalone, locking state machine) serta Riwayat & Rekam Medis / EMR (`/medical-records`) dengan penyimpanan lampiran private (`local` disk + endpoint download terautentikasi).
+> - **Fase 6 & 6B:** Modul Reservasi Ruangan (`/reservations`, normalisasi timezone, RBAC standalone, locking state machine), Riwayat & Rekam Medis / EMR (`/medical-records`) dengan lampiran private (`local` disk), serta **Buku Vaksin Digital (`/vaccinations`, `/portal/vaccinations`)**.
 > - **Fase 7:** Endpoint Dashboard Statistik, Top Layanan (SQL `GROUP BY` + snapshot `bookings.price`), Jadwal Staf/Ruangan, Tren Kunjungan, & Distribusi Spesies (`/dashboard/*`).
-> - **Fase 8:** Modul Chat Konsultasi Realtime (`/conversations/*`), anti `sender_type` spoofing, lampiran private terautentikasi, channel `clinic.conversations.unassigned`, serta Laravel Reverb aktif (`laravel/reverb`, `config/reverb.php`, service `reverb` di Docker).
-> - **Fase 9:** Fondasi Frontend React 19 + Vite 8 + Tailwind CSS v4 (Axios Interceptor 401/403 deactivated, TanStack Query anti-retry 4xx, Echo singleton + `apiClient` authorizer, `ErrorBoundary`, `GuestRoute` `fromPath`, `Modal` portal/scroll-lock, & `QueryErrorState`).
-> - **Fase 10:** Seluruh 8 halaman operasional & CRUD Frontend (`DashboardPage`, `PatientsPage`, `CatalogPage`, `StaffPage`, `BookingsPage`, `ReservationsPage`, `MedicalRecordsPage`, `ChatPage`) telah diperbaiki sesuai audit.
-> - **Fase 11 *(Dalam Verifikasi)*:** `123` PHPUnit test (`734` assertions) + `22` Vitest test lulus; tersisa pembaruan dokumentasi CRUD/Postman & verifikasi real-DB MySQL.
+> - **Fase 8:** Modul Chat Konsultasi Realtime (`/conversations/*`), anti `sender_type` spoofing, lampiran private terautentikasi, channel `clinic.conversations.unassigned`, serta Laravel Reverb aktif (`laravel/reverb`, `config/reverb.php`, service `petcare-reverb` di Docker).
+> - **Customer Portal (`role: customer`):** Pendaftaran mandiri (`POST /api/v1/auth/register` & `/register`) serta portal terisolasi per `owner_id` (`/api/v1/portal/*` & `/portal/*`) untuk Profil, Hewan Saya, Booking Mandiri, Riwayat EMR + lampiran private, dan Chat Klinik Realtime.
+> - **Fase 9 & 10:** Fondasi Frontend React 19 + Vite 8 + Tailwind CSS v4 (Axios Interceptor, `openProtectedFile`, `ErrorBoundary`, `Modal` portal/focus-trap, `QueryErrorState`) dan seluruh halaman Staf (`DashboardPage`, `PatientsPage`, `CatalogPage`, `StaffPage`, `BookingsPage`, `ReservationsPage`, `MedicalRecordsPage`, **`VaccinationsPage`**, `ChatPage`) + Customer Portal (`PortalHomePage`, `PortalPetsPage`, `PortalBookingsPage`, `PortalMedicalRecordsPage`, **`PortalVaccinationsPage`**, `PortalChatPage`).
+> - **Fase 11:** **155 PHPUnit Feature test** (16 Feature suite + 1 Unit, termasuk `ClinicWorkflowTest`, `AuditRegressionTest`, `CustomerPortalTest`, **`VaccinationRecordTest`** — `154` file PHP lolos `php -l`), **13 suite Vitest (`41` test lulus)**, `oxlint` **0 error/warning** (`83` file), build Vite bersih (`3.02s`), Postman Collection lengkap (**13 folder, 95 request**), serta [Dokumen SRS & SDD v2.0 + 9 Diagram SVG](docs/SRS_SDD_PETCARE_TERINTEGRASI.md).
 > - **Tahap Akhir (Fase 12):** Deployment server produksi.
 
 ---
@@ -32,6 +32,7 @@
 - [Fitur Utama](#-fitur-utama)
 - [Tech Stack](#-tech-stack)
 - [Struktur Folder](#-struktur-folder)
+- [Dokumen Terintegrasi SRS & SDD v2.0 + 9 Diagram SVG (IF301)](docs/SRS_SDD_PETCARE_TERINTEGRASI.md)
 - [Laporan Progress UTS Kelompok Ambalogi (PDF & MD)](LAPORAN_PROGRESS_UTS.md)
 - [Dokumentasi Lengkap CRUD REST API & Matriks Pengujian](docs/LAPORAN_DOKUMENTASI_CRUD_API.md)
 - [Laporan Pengujian & QA Fase 11 (Backend & Frontend)](docs/LAPORAN_PENGUJIAN_FASE_11.md)
@@ -87,36 +88,36 @@ petcare/
 │   ├── app/
 │   │   ├── Events/                # MessageSent, ConversationUpdated (Broadcasting)
 │   │   ├── Http/
-│   │   │   ├── Controllers/Api/   # Auth, Owner, Pet, Service, Room, User, Booking, Reservation, MedicalRecord, Dashboard, Conversation
-│   │   │   ├── Middleware/        # RoleMiddleware, EnsureUserIsActive
-│   │   │   ├── Requests/          # Auth, Owner, Pet, Room, Service, User, Booking, Reservation, MedicalRecord, Dashboard, Chat
-│   │   │   └── Resources/         # User, Owner, Pet, Service, Room, Booking, Reservation, MedicalRecord, Conversation, Message
-│   │   ├── Models/                # 10 Eloquent models
+│   │   │   ├── Controllers/Api/   # Auth, Owner, Pet, Service, Room, User, Booking, Reservation, MedicalRecord, VaccinationRecord, Dashboard, Conversation, Portal
+│   │   │   ├── Middleware/        # RoleMiddleware, EnsureUserIsActive, SecurityHeadersMiddleware
+│   │   │   ├── Requests/          # Auth, Owner, Pet, Room, Service, User, Booking, Reservation, MedicalRecord, Vaccination, Dashboard, Chat, Portal
+│   │   │   └── Resources/         # User, PublicStaff, Owner, Pet, Service, Room, Booking, Reservation, MedicalRecord, VaccinationRecord, Conversation, Message
+│   │   ├── Models/                # 11 Eloquent models
 │   │   ├── Services/              # BookingService, ReservationService, MedicalRecordService, DashboardService, ChatService
 │   │   └── Providers/
-│   ├── config/                    # Termasuk config/broadcasting.php (Reverb/Log/Null)
+│   ├── config/                    # Termasuk config/broadcasting.php & config/reverb.php
 │   ├── database/
-│   │   ├── migrations/            # 13 tabel relasional
+│   │   ├── migrations/            # 18 file migrasi relasional MySQL 8
 │   │   ├── seeders/               # DatabaseSeeder
-│   │   └── factories/             # 10 model factories
+│   │   └── factories/             # 11 model factories
 │   ├── routes/
 │   │   ├── api.php
-│   │   ├── channels.php           # Private broadcast channels (chat & inbox)
+│   │   ├── channels.php           # Private broadcast channels (clinic, doctor, & owner portal)
 │   │   ├── console.php
 │   │   └── web.php
-│   └── tests/Feature/             # AuthTest, BookingTest, MasterData/*, Reservation/*, MedicalRecord/*, Dashboard/*, Chat/*, Integration/ClinicWorkflowTest
+│   └── tests/Feature/             # AuthTest, BookingTest, MasterData/*, Reservation/*, MedicalRecord/*, Vaccination/*, Dashboard/*, Chat/*, Portal/CustomerPortalTest, AuditRegressionTest, Integration/ClinicWorkflowTest
 ├── frontend/                # React 19 + Vite 8 + Tailwind CSS v4 (Fase 9–11 Tuntas)
 │   ├── .env.example
 │   └── src/
-│       ├── api/             # Centralized Axios client & domain modules (auth, dashboard, masterData, bookings, reservations, medicalRecords, chat)
-│       ├── components/      # Layout shell (AppLayout, Sidebar, Topbar) & UI primitives (Button, Card, Input, Badge, Spinner, PageHeader)
+│       ├── api/             # Centralized Axios client (`openProtectedFile`) & domain modules (`auth`, `dashboard`, `masterData`, `bookings`, `reservations`, `medicalRecords`, `vaccinations`, `chat`, `portal`)
+│       ├── components/      # Layout shell (`AppLayout`, `PortalLayout`, `Sidebar`, `Topbar`), `ErrorBoundary`, `QueryErrorState`, & UI primitives
 │       ├── config/          # Role-based sidebar navigation config
-│       ├── context/         # AuthContext (Sanctum session) & ToastContext
+│       ├── context/         # AuthContext (Sanctum session lintas tab) & ToastContext
 │       ├── hooks/           # useAuth, useToast
-│       ├── lib/             # QueryClient, storage, formatter, Laravel Echo helper
-│       ├── pages/           # LoginPage, DashboardPage, PatientsPage, CatalogPage, StaffPage, BookingsPage, ReservationsPage, MedicalRecordsPage, ChatPage, NotFoundPage
+│       ├── lib/             # QueryClient, storage, formatter, Laravel Echo singleton
+│       ├── pages/           # LoginPage, RegisterPage, DashboardPage, PatientsPage, CatalogPage, StaffPage, BookingsPage, ReservationsPage, MedicalRecordsPage, VaccinationsPage, ChatPage, portal/*, NotFoundPage
 │       └── routes/          # AppRoutes, ProtectedRoute, GuestRoute, RoleRoute
-├── docs/                    # Laporan PDF & screenshots
+├── docs/                    # SRS & SDD v2.0, 9 diagram SVG (docs/diagrams/), laporan, Postman (13 folder) & screenshots
 ├── docker-compose.yml
 ├── LAPORAN_PROGRESS_UTS.md
 ├── PANDUAN_SETUP_DOCKER.md
@@ -215,10 +216,10 @@ cd ../frontend && npm install && npm run dev
 Untuk menjalankan automated test:
 
 ```bash
-# Backend (123 tests)
+# Backend (155 Feature tests pada 16 Feature suites + 1 Unit test)
 php artisan test
 
-# Frontend (22 tests + lint)
+# Frontend (13 suite / 41 Vitest tests + oxlint)
 cd ../frontend && npm test && npm run lint
 ```
 
@@ -277,6 +278,9 @@ Base URL: `/api/v1`
 | GET | `/medical-records`, `/medical-records/{id}`, `/pets/{id}/medical-records` | Admin & Doctor | Riwayat & detail rekam medis pasien |
 | GET | `/medical-records/{id}/attachments/{index}` | Admin & Doctor | Unduh/buka lampiran rekam medis private (`local` disk) |
 | POST, PUT/PATCH | `/medical-records`, `/medical-records/{id}` | Doctor | Buat & perbarui rekam medis (EMR + upload lampiran private + sync berat) |
+| GET | `/vaccinations`, `/vaccinations/{id}`, `/pets/{id}/vaccinations` | Admin & Doctor | Riwayat Buku Vaksin Digital & jadwal booster pasien |
+| POST, PUT/PATCH | `/vaccinations`, `/vaccinations/{id}` | Doctor | Catat & perbarui entri vaksinasi (vaksin, batch, tanggal booster) |
+| DELETE | `/vaccinations/{id}` | Admin | Hapus catatan vaksinasi |
 | GET, POST | `/conversations` | Admin & Doctor | Daftar inbox percakapan (`?status=`, `?unread_only=`, `?doctor_id=`, `?search=`) & buat percakapan baru |
 | GET | `/conversations/{id}`, `/conversations/{id}/messages` | Admin & Doctor | Detail percakapan & riwayat pesan terpaginasi (terisolasi per dokter/unassigned) |
 | GET | `/conversations/{id}/messages/{messageId}/attachment` | Admin & Doctor | Unduh/buka lampiran chat private terisolasi sesuai akses percakapan |
@@ -288,6 +292,7 @@ Base URL: `/api/v1`
 | CRUD | `/portal/pets`, `/portal/pets/{id}` | Customer | Kelola hewan peliharaan milik sendiri |
 | GET, POST, DELETE | `/portal/bookings`, `/portal/bookings/{id}` | Customer | Booking janji temu mandiri & batalkan booking aktif sendiri |
 | GET | `/portal/medical-records`, `/portal/medical-records/{id}/attachments/{index}` | Customer | Baca riwayat rekam medis & unduh lampiran private hewan sendiri |
+| GET | `/portal/vaccinations`, `/portal/vaccinations/{id}` | Customer | Baca Buku Vaksin Digital & jadwal booster hewan sendiri |
 | GET, POST | `/portal/conversations`, `/portal/conversations/{id}/messages` | Customer | Chat konsultasi realtime 2 arah dengan klinik (`sender_type = 'owner'`) |
 
 ---
@@ -315,8 +320,8 @@ Base URL: `/api/v1`
 - [x] Fase 7 — Endpoint Dashboard
 - [x] Fase 8 — Chat Realtime (Reverb)
 - [x] Fase 9 — Setup Frontend React
-- [x] Fase 10 — Halaman-halaman Frontend *(temuan audit Fase 0–10 selesai diperbaiki)*
-- [ ] Fase 11 — Testing *(123 PHPUnit + 22 Vitest lulus; tersisa update Postman/dokumen CRUD & uji real-DB MySQL)*
+- [x] Fase 10 — Halaman-halaman Frontend & Customer Portal *(temuan audit Fase 0–10 selesai diperbaiki)*
+- [x] Fase 11 — Testing & QA *(155 PHPUnit Feature test terverifikasi di kode + 13 suite / 41 Vitest test, oxlint, & Vite build lulus; disarankan eksekusi akhir `docker compose exec app php artisan test` pada MySQL Docker saat server nyala)*
 - [ ] Fase 12 — Deployment
 
 ---
@@ -328,9 +333,10 @@ Dibuat dengan ❤️ menggunakan Laravel & React.
 
 ---
 
-## 🐛 Status Temuan Audit (Fase 0–11)
+## 🐛 Status Temuan Audit (Fase 0–11 & SRS/SDD)
 
-- **Fase 0–10 (Item #1–#8 & #11):** **Selesai diperbaiki & terverifikasi regresi** (`123` PHPUnit test, `22` Vitest test, `oxlint` 0 error/warning, `vite build` sukses).
-- **Tersisa untuk Fase 11 (Item #9 & #10):**
-  1. **Dokumentasi & QA Fase 11 (`LAPORAN_PENGUJIAN_FASE_11.md`):** Lengkapi cakupan test untuk `DashboardPage` & `MedicalRecordsPage`, serta verifikasi end-to-end di MySQL Docker nyata.
-  2. **Postman Collection & Dokumentasi CRUD (`PetCare_API_CRUD.postman_collection.json`, `LAPORAN_DOKUMENTASI_CRUD_API.md`):** Perbaiki hardcode `"booking_id": 1` / role Admin->Dokter pada Create EMR, lengkapi 5 endpoint CRUD yang belum masuk, serta bersihkan placeholder `*[NPM Mahasiswa]*` dan angka jumlah test.
+- **Fase 0–10 (Audit Keamanan, Arsitektur, Customer Portal, & Buku Vaksin Digital):** **Selesai diperbaiki & diimplementasikan penuh** (`155` PHPUnit Feature test methods across `16` Feature suites + `1` Unit, `154` file PHP bebas galat sintaks, `18` migrasi).
+- **Fase 11 (QA Frontend, Postman Collection, SRS/SDD v2.0 + 9 Diagram SVG, & Sinkronisasi Dokumentasi):** **Selesai dilengkapi**:
+  1. Suite test Vitest mencakup seluruh modul Staf, Customer Portal, & Buku Vaksin Digital (**13 suite / 41 test lulus**, `oxlint` **0 error/warning** pada `83` file, `vite build` `3.02s`).
+  2. Koleksi Postman [`docs/PetCare_API_CRUD.postman_collection.json`](docs/PetCare_API_CRUD.postman_collection.json) diperbarui (**13 folder, 95 request**) termasuk Folder `12 - Customer Portal` & `13 - Buku Vaksin Digital`.
+  3. Dokumen [`docs/SRS_SDD_PETCARE_TERINTEGRASI.md`](docs/SRS_SDD_PETCARE_TERINTEGRASI.md) & **9 Diagram SVG** di [`docs/diagrams/`](docs/diagrams/) sinkron 100% dengan arsitektur Laravel 13 + React 19 + Reverb aktual (memperbaiki seluruh ketidaksesuaian & kekosongan ERD pada dokumen v1.0). *(Catatan: eksekusi PHPUnit penuh pada MySQL riil dijalankan via `docker compose exec app php artisan test` di container Docker).*

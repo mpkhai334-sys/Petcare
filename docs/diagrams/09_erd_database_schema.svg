@@ -1,0 +1,238 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1560 980" width="1560" height="980" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="1560" height="980" fill="#F8FAFC" rx="12"/>
+  <rect x="20" y="16" width="1520" height="58" rx="10" fill="#0F172A"/>
+  <text x="780" y="43" text-anchor="middle" fill="#FFFFFF" font-size="18" font-weight="700">GAMBAR 7.1 — ENTITY RELATIONSHIP DIAGRAM (ERD) SKEMA MYSQL 8 INNODB (12 TABEL)</text>
+  <text x="780" y="62" text-anchor="middle" fill="#94A3B8" font-size="12">Sesuai 18 File Migrasi Laravel (database/migrations/*) — Normalisasi 3NF, FK RESTRICT, Composite Index, &amp; Buku Vaksin Digital</text>
+
+  <!-- 1. users -->
+  <g transform="translate(36, 98)">
+    <rect width="270" height="196" rx="8" fill="#FFFFFF" stroke="#4F46E5" stroke-width="2"/>
+    <rect width="270" height="30" rx="8" fill="#4F46E5"/><text x="135" y="20" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700">users</text>
+    <text x="12" y="48" fill="#B45309" font-size="10" font-weight="700">PK  id : BIGINT UNSIGNED</text>
+    <text x="12" y="64" fill="#0F172A" font-size="10">    name : VARCHAR(255)</text>
+    <text x="12" y="80" fill="#0F172A" font-size="10">UQ  email : VARCHAR(255)</text>
+    <text x="12" y="96" fill="#0F172A" font-size="10">    password : VARCHAR(255)</text>
+    <text x="12" y="112" fill="#0F172A" font-size="10">    role : ENUM(admin|doctor|customer)</text>
+    <text x="12" y="128" fill="#0F172A" font-size="10">    specialization : VARCHAR(255)</text>
+    <text x="12" y="144" fill="#0F172A" font-size="10">    avatar : VARCHAR(255) NULL</text>
+    <text x="12" y="160" fill="#0F172A" font-size="10">    is_active : TINYINT(1)</text>
+    <text x="12" y="176" fill="#64748B" font-size="10">    created_at, updated_at : TIMESTAMP</text>
+  </g>
+
+  <!-- 2. personal_access_tokens -->
+  <g transform="translate(36, 326)">
+    <rect width="270" height="148" rx="8" fill="#FFFFFF" stroke="#64748B" stroke-width="1.8"/>
+    <rect width="270" height="28" rx="8" fill="#475569"/><text x="135" y="19" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700">personal_access_tokens (Sanctum)</text>
+    <text x="12" y="48" fill="#B45309" font-size="10" font-weight="700">PK  id : BIGINT UNSIGNED</text>
+    <text x="12" y="64" fill="#4F46E5" font-size="10" font-weight="700">FK  tokenable_type, tokenable_id</text>
+    <text x="12" y="80" fill="#0F172A" font-size="10">    name : VARCHAR(255)</text>
+    <text x="12" y="96" fill="#0F172A" font-size="10">UQ  token : VARCHAR(64)</text>
+    <text x="12" y="112" fill="#0F172A" font-size="10">    abilities, expires_at, last_used_at</text>
+    <text x="12" y="128" fill="#64748B" font-size="10">    created_at, updated_at : TIMESTAMP</text>
+  </g>
+
+  <!-- 3. owners -->
+  <g transform="translate(390, 98)">
+    <rect width="250" height="164" rx="8" fill="#FFFFFF" stroke="#0D9488" stroke-width="2"/>
+    <rect width="250" height="30" rx="8" fill="#0D9488"/><text x="125" y="20" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700">owners</text>
+    <text x="12" y="48" fill="#B45309" font-size="10" font-weight="700">PK  id : BIGINT UNSIGNED</text>
+    <text x="12" y="64" fill="#4F46E5" font-size="10" font-weight="700">FK  user_id : BIGINT NULL (UQ)</text>
+    <text x="12" y="80" fill="#0F172A" font-size="10">    name : VARCHAR(255)</text>
+    <text x="12" y="96" fill="#0F172A" font-size="10">    phone : VARCHAR(30)</text>
+    <text x="12" y="112" fill="#0F172A" font-size="10">    email : VARCHAR(255) NULL</text>
+    <text x="12" y="128" fill="#0F172A" font-size="10">    address : TEXT NULL</text>
+    <text x="12" y="144" fill="#64748B" font-size="10">    created_at, updated_at : TIMESTAMP</text>
+  </g>
+
+  <!-- 4. pets -->
+  <g transform="translate(390, 326)">
+    <rect width="250" height="196" rx="8" fill="#FFFFFF" stroke="#0D9488" stroke-width="2"/>
+    <rect width="250" height="30" rx="8" fill="#0D9488"/><text x="125" y="20" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700">pets</text>
+    <text x="12" y="48" fill="#B45309" font-size="10" font-weight="700">PK  id : BIGINT UNSIGNED</text>
+    <text x="12" y="64" fill="#4F46E5" font-size="10" font-weight="700">FK  owner_id → owners.id (RESTRICT)</text>
+    <text x="12" y="80" fill="#0F172A" font-size="10">    name, breed : VARCHAR(255)</text>
+    <text x="12" y="96" fill="#0F172A" font-size="10">    species : ENUM(dog|cat|other)</text>
+    <text x="12" y="112" fill="#0F172A" font-size="10">    gender : ENUM(male|female)</text>
+    <text x="12" y="128" fill="#0F172A" font-size="10">    birth_date : DATE NULL</text>
+    <text x="12" y="144" fill="#0F172A" font-size="10">    weight : DECIMAL(6,2) NULL</text>
+    <text x="12" y="160" fill="#0F172A" font-size="10">    notes : TEXT NULL</text>
+    <text x="12" y="176" fill="#64748B" font-size="10">    created_at, updated_at : TIMESTAMP</text>
+  </g>
+
+  <!-- 5. services -->
+  <g transform="translate(725, 98)">
+    <rect width="245" height="164" rx="8" fill="#FFFFFF" stroke="#D97706" stroke-width="2"/>
+    <rect width="245" height="30" rx="8" fill="#D97706"/><text x="122" y="20" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700">services</text>
+    <text x="12" y="48" fill="#B45309" font-size="10" font-weight="700">PK  id : BIGINT UNSIGNED</text>
+    <text x="12" y="64" fill="#0F172A" font-size="10">    name : VARCHAR(255)</text>
+    <text x="12" y="80" fill="#0F172A" font-size="10">    category : VARCHAR(100)</text>
+    <text x="12" y="96" fill="#0F172A" font-size="10">    price : DECIMAL(12,2)</text>
+    <text x="12" y="112" fill="#0F172A" font-size="10">    duration_minutes : SMALLINT</text>
+    <text x="12" y="128" fill="#0F172A" font-size="10">    is_active : TINYINT(1)</text>
+    <text x="12" y="144" fill="#64748B" font-size="10">    created_at, updated_at : TIMESTAMP</text>
+  </g>
+
+  <!-- 6. rooms -->
+  <g transform="translate(1060, 98)">
+    <rect width="240" height="148" rx="8" fill="#FFFFFF" stroke="#D97706" stroke-width="2"/>
+    <rect width="240" height="30" rx="8" fill="#D97706"/><text x="120" y="20" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700">rooms</text>
+    <text x="12" y="48" fill="#B45309" font-size="10" font-weight="700">PK  id : BIGINT UNSIGNED</text>
+    <text x="12" y="64" fill="#0F172A" font-size="10">    name : VARCHAR(255)</text>
+    <text x="12" y="80" fill="#0F172A" font-size="10">    type : VARCHAR(100)</text>
+    <text x="12" y="96" fill="#0F172A" font-size="10">    is_active : TINYINT(1)</text>
+    <text x="12" y="112" fill="#64748B" font-size="10">    created_at, updated_at : TIMESTAMP</text>
+  </g>
+
+  <!-- 7. bookings -->
+  <g transform="translate(725, 326)">
+    <rect width="270" height="236" rx="8" fill="#FFFFFF" stroke="#0891B2" stroke-width="2"/>
+    <rect width="270" height="30" rx="8" fill="#0891B2"/><text x="135" y="20" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700">bookings</text>
+    <text x="12" y="48" fill="#B45309" font-size="10" font-weight="700">PK  id : BIGINT UNSIGNED</text>
+    <text x="12" y="64" fill="#0F172A" font-size="10">UQ  code : VARCHAR(30)</text>
+    <text x="12" y="80" fill="#4F46E5" font-size="10" font-weight="700">FK  pet_id, owner_id (RESTRICT)</text>
+    <text x="12" y="96" fill="#4F46E5" font-size="10" font-weight="700">FK  service_id, doctor_id, created_by</text>
+    <text x="12" y="112" fill="#0F172A" font-size="10">    booking_date : DATE</text>
+    <text x="12" y="128" fill="#0F172A" font-size="10">    start_time, end_time : TIME</text>
+    <text x="12" y="144" fill="#0F172A" font-size="10">    price : DECIMAL(12,2) (snapshot)</text>
+    <text x="12" y="160" fill="#0F172A" font-size="10">    status : ENUM(pending|confirmed|</text>
+    <text x="12" y="176" fill="#0F172A" font-size="10">      in_progress|done|cancelled)</text>
+    <text x="12" y="192" fill="#0F172A" font-size="10">    complaint : TEXT NULL</text>
+    <text x="12" y="208" fill="#64748B" font-size="10">IDX (doctor_id, booking_date, status)</text>
+    <text x="12" y="224" fill="#64748B" font-size="10">IDX (pet_id, booking_date, status)</text>
+  </g>
+
+  <!-- 8. reservations -->
+  <g transform="translate(1060, 326)">
+    <rect width="265" height="176" rx="8" fill="#FFFFFF" stroke="#0891B2" stroke-width="2"/>
+    <rect width="265" height="30" rx="8" fill="#0891B2"/><text x="132" y="20" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700">reservations</text>
+    <text x="12" y="48" fill="#B45309" font-size="10" font-weight="700">PK  id : BIGINT UNSIGNED</text>
+    <text x="12" y="64" fill="#4F46E5" font-size="10" font-weight="700">FK  room_id → rooms.id (RESTRICT)</text>
+    <text x="12" y="80" fill="#4F46E5" font-size="10" font-weight="700">FK  booking_id → bookings.id (NULL)</text>
+    <text x="12" y="96" fill="#0F172A" font-size="10">    start_at, end_at : DATETIME</text>
+    <text x="12" y="112" fill="#0F172A" font-size="10">    status : ENUM(reserved|in_use|</text>
+    <text x="12" y="128" fill="#0F172A" font-size="10">      finished|cancelled)</text>
+    <text x="12" y="144" fill="#0F172A" font-size="10">    notes : TEXT NULL</text>
+    <text x="12" y="160" fill="#64748B" font-size="10">IDX (room_id, start_at, end_at)</text>
+  </g>
+
+  <!-- 9. conversations -->
+  <g transform="translate(36, 536)">
+    <rect width="270" height="176" rx="8" fill="#FFFFFF" stroke="#6366F1" stroke-width="2"/>
+    <rect width="270" height="30" rx="8" fill="#6366F1"/><text x="135" y="20" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700">conversations</text>
+    <text x="12" y="48" fill="#B45309" font-size="10" font-weight="700">PK  id : BIGINT UNSIGNED</text>
+    <text x="12" y="64" fill="#4F46E5" font-size="10" font-weight="700">FK  owner_id → owners.id (RESTRICT)</text>
+    <text x="12" y="80" fill="#4F46E5" font-size="10" font-weight="700">FK  doctor_id → users.id (NULL)</text>
+    <text x="12" y="96" fill="#0F172A" font-size="10">    subject : VARCHAR(255) NULL</text>
+    <text x="12" y="112" fill="#0F172A" font-size="10">    status : ENUM(open|closed)</text>
+    <text x="12" y="128" fill="#0F172A" font-size="10">    last_message_at : TIMESTAMP NULL</text>
+    <text x="12" y="144" fill="#64748B" font-size="10">IDX (status, last_message_at)</text>
+  </g>
+
+  <!-- 10. messages -->
+  <g transform="translate(36, 754)">
+    <rect width="270" height="180" rx="8" fill="#FFFFFF" stroke="#6366F1" stroke-width="2"/>
+    <rect width="270" height="30" rx="8" fill="#6366F1"/><text x="135" y="20" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700">messages</text>
+    <text x="12" y="48" fill="#B45309" font-size="10" font-weight="700">PK  id : BIGINT UNSIGNED</text>
+    <text x="12" y="64" fill="#4F46E5" font-size="10" font-weight="700">FK  conversation_id (CASCADE)</text>
+    <text x="12" y="80" fill="#0F172A" font-size="10">    sender_type : ENUM(staff|owner)</text>
+    <text x="12" y="96" fill="#4F46E5" font-size="10" font-weight="700">FK  sender_id → users.id NULL</text>
+    <text x="12" y="112" fill="#0F172A" font-size="10">    body : TEXT NULL</text>
+    <text x="12" y="128" fill="#0F172A" font-size="10">    attachment_path : VARCHAR(255)</text>
+    <text x="12" y="144" fill="#0F172A" font-size="10">    read_at : TIMESTAMP NULL</text>
+    <text x="12" y="160" fill="#64748B" font-size="10">IDX (conversation_id, created_at)</text>
+  </g>
+
+  <!-- 11. medical_records -->
+  <g transform="translate(390, 692)">
+    <rect width="285" height="226" rx="8" fill="#FFFFFF" stroke="#059669" stroke-width="2"/>
+    <rect width="285" height="30" rx="8" fill="#059669"/><text x="142" y="20" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700">medical_records</text>
+    <text x="12" y="48" fill="#B45309" font-size="10" font-weight="700">PK  id : BIGINT UNSIGNED</text>
+    <text x="12" y="64" fill="#4F46E5" font-size="10" font-weight="700">FK  booking_id → bookings.id (UQ)</text>
+    <text x="12" y="80" fill="#4F46E5" font-size="10" font-weight="700">FK  pet_id → pets.id (RESTRICT)</text>
+    <text x="12" y="96" fill="#4F46E5" font-size="10" font-weight="700">FK  doctor_id → users.id (RESTRICT)</text>
+    <text x="12" y="112" fill="#0F172A" font-size="10">    diagnosis : TEXT</text>
+    <text x="12" y="128" fill="#0F172A" font-size="10">    treatment : TEXT</text>
+    <text x="12" y="144" fill="#0F172A" font-size="10">    prescription : TEXT NULL</text>
+    <text x="12" y="160" fill="#0F172A" font-size="10">    weight_at_visit : DECIMAL(6,2) NULL</text>
+    <text x="12" y="176" fill="#0F172A" font-size="10">    follow_up_date : DATE NULL</text>
+    <text x="12" y="192" fill="#0F172A" font-size="10">    attachments : JSON NULL (private)</text>
+    <text x="12" y="208" fill="#64748B" font-size="10">    created_at, updated_at : TIMESTAMP</text>
+  </g>
+
+  <!-- 12. vaccination_records -->
+  <g transform="translate(760, 692)">
+    <rect width="305" height="226" rx="8" fill="#ECFDF5" stroke="#059669" stroke-width="2.4"/>
+    <rect width="305" height="30" rx="8" fill="#059669"/><text x="152" y="20" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700">vaccination_records (Buku Vaksin)</text>
+    <text x="12" y="48" fill="#B45309" font-size="10" font-weight="700">PK  id : BIGINT UNSIGNED</text>
+    <text x="12" y="64" fill="#4F46E5" font-size="10" font-weight="700">FK  pet_id → pets.id (RESTRICT)</text>
+    <text x="12" y="80" fill="#4F46E5" font-size="10" font-weight="700">FK  doctor_id → users.id (RESTRICT)</text>
+    <text x="12" y="96" fill="#4F46E5" font-size="10" font-weight="700">FK  medical_record_id (NULL ON DEL)</text>
+    <text x="12" y="112" fill="#0F172A" font-size="10">    vaccine_name : VARCHAR(150)</text>
+    <text x="12" y="128" fill="#0F172A" font-size="10">    administered_at : DATE</text>
+    <text x="12" y="144" fill="#0F172A" font-size="10">    next_due_date : DATE NULL</text>
+    <text x="12" y="160" fill="#0F172A" font-size="10">    batch_number : VARCHAR(80) NULL</text>
+    <text x="12" y="176" fill="#0F172A" font-size="10">    notes : TEXT NULL</text>
+    <text x="12" y="192" fill="#64748B" font-size="10">IDX (pet_id, administered_at)</text>
+    <text x="12" y="208" fill="#64748B" font-size="10">IDX (next_due_date)</text>
+  </g>
+
+  <!-- Legend Card (Bottom Right) -->
+  <g transform="translate(1120, 692)">
+    <rect width="400" height="226" rx="10" fill="#FFFFFF" stroke="#334155" stroke-width="1.8"/>
+    <rect width="400" height="30" rx="8" fill="#1E293B"/><text x="200" y="20" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700">Keterangan Relasi &amp; Kardinalitas ERD</text>
+    <text x="16" y="54" fill="#0F172A" font-size="11" font-weight="700">Kardinalitas Utama:</text>
+    <text x="16" y="74" fill="#334155" font-size="10">• users (1) — (0..1) owners (customer portal)</text>
+    <text x="16" y="92" fill="#334155" font-size="10">• owners (1) — (0..*) pets &amp; conversations</text>
+    <text x="16" y="110" fill="#334155" font-size="10">• pets (1) — (0..*) bookings, medical_records</text>
+    <text x="16" y="128" fill="#059669" font-size="10" font-weight="700">• pets (1) — (0..*) vaccination_records</text>
+    <text x="16" y="146" fill="#334155" font-size="10">• bookings (1) — (0..1) reservations &amp; medical_records</text>
+    <text x="16" y="164" fill="#334155" font-size="10">• rooms (1) — (0..*) reservations</text>
+    <text x="16" y="182" fill="#334155" font-size="10">• conversations (1) — (0..*) messages</text>
+    <text x="16" y="204" fill="#B45309" font-size="10" font-weight="700">PK = Primary Key | FK = Foreign Key | UQ = Unique</text>
+  </g>
+
+  <!-- ERD RELATIONSHIP CONNECTORS -->
+  <g stroke="#334155" stroke-width="1.6" fill="none">
+    <!-- users - tokens -->
+    <line x1="171" y1="294" x2="171" y2="326"/>
+    <!-- users - owners -->
+    <line x1="306" y1="168" x2="390" y2="168"/>
+    <!-- owners - pets -->
+    <line x1="515" y1="262" x2="515" y2="326"/>
+    <!-- services - bookings -->
+    <line x1="848" y1="262" x2="848" y2="326"/>
+    <!-- rooms - reservations -->
+    <line x1="1180" y1="246" x2="1180" y2="326"/>
+    <!-- pets - bookings -->
+    <line x1="640" y1="420" x2="725" y2="420"/>
+    <!-- bookings - reservations -->
+    <line x1="995" y1="420" x2="1060" y2="420"/>
+    <!-- pets - medical_records -->
+    <line x1="515" y1="522" x2="515" y2="692"/>
+    <!-- bookings - medical_records -->
+    <path d="M 810 562 L 810 618 L 620 618 L 620 692"/>
+    <!-- medical_records - vaccination_records -->
+    <line x1="675" y1="805" x2="760" y2="805"/>
+    <!-- pets - vaccination_records -->
+    <path d="M 595 522 L 595 654 L 910 654 L 910 692"/>
+    <!-- users - conversations (left side) -->
+    <path d="M 36 220 L 18 220 L 18 618 L 36 618"/>
+    <!-- owners - conversations -->
+    <path d="M 390 225 L 348 225 L 348 590 L 306 590"/>
+    <!-- conversations - messages -->
+    <line x1="171" y1="712" x2="171" y2="754"/>
+  </g>
+
+  <!-- Cardinality labels -->
+  <g fill="#0F172A" font-size="11" font-weight="700">
+    <text x="314" y="160">1</text><text x="362" y="160">0..1</text>
+    <text x="522" y="280">1</text><text x="522" y="318">0..*</text>
+    <text x="854" y="280">1</text><text x="854" y="318">0..*</text>
+    <text x="1186" y="264">1</text><text x="1186" y="318">0..*</text>
+    <text x="646" y="413">1</text><text x="698" y="413">0..*</text>
+    <text x="1002" y="413">1</text><text x="1032" y="413">0..1</text>
+    <text x="522" y="542">1</text><text x="522" y="684">0..*</text>
+    <text x="682" y="798">1</text><text x="734" y="798">0..*</text>
+    <text x="178" y="730">1</text><text x="178" y="748">0..*</text>
+  </g>
+</svg>

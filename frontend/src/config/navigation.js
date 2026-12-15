@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   MessageSquareText,
   PawPrint,
+  Syringe,
   Users,
 } from 'lucide-react'
 
@@ -46,6 +47,12 @@ export const NAV_GROUPS = [
         path: '/medical-records',
         label: 'Rekam Medis (EMR)',
         icon: ClipboardPlus,
+        roles: ['admin', 'doctor'],
+      },
+      {
+        path: '/vaccinations',
+        label: 'Buku Vaksin Digital',
+        icon: Syringe,
         roles: ['admin', 'doctor'],
       },
     ],

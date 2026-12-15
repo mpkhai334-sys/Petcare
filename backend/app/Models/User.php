@@ -58,6 +58,11 @@ class User extends Authenticatable
         return $this->hasMany(MedicalRecord::class, 'doctor_id');
     }
 
+    public function vaccinationRecords(): HasMany
+    {
+        return $this->hasMany(VaccinationRecord::class, 'doctor_id');
+    }
+
     public function conversations(): HasMany
     {
         return $this->hasMany(Conversation::class, 'doctor_id');

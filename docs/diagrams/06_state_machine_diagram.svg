@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 720" width="1400" height="720" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="sm-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+    </marker>
+    <marker id="sm-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#E11D48"/>
+    </marker>
+  </defs>
+
+  <rect width="1400" height="720" fill="#F8FAFC" rx="12"/>
+  <rect x="20" y="16" width="1360" height="58" rx="10" fill="#0F172A"/>
+  <text x="700" y="43" text-anchor="middle" fill="#FFFFFF" font-size="18" font-weight="700">GAMBAR 5.3 — STATE MACHINE DIAGRAM: SIKLUS HIDUP BOOKING &amp; RESERVASI RUANGAN</text>
+  <text x="700" y="62" text-anchor="middle" fill="#94A3B8" font-size="12">Sinkron dengan BookingService::ALLOWED_TRANSITIONS &amp; ReservationService::ALLOWED_TRANSITIONS (DB lockForUpdate)</text>
+
+  <!-- PANEL A: BOOKING STATE MACHINE -->
+  <rect x="20" y="90" width="1360" height="310" rx="12" fill="#FFFFFF" stroke="#0D9488" stroke-width="2"/>
+  <rect x="20" y="90" width="1360" height="36" rx="10" fill="#0D9488"/>
+  <text x="700" y="113" text-anchor="middle" fill="#FFFFFF" font-size="14" font-weight="700">A. STATE MACHINE: BOOKING JANJI TEMU (bookings.status)</text>
+
+  <!-- Initial State A -->
+  <circle cx="70" cy="200" r="14" fill="#0F172A"/>
+  <line x1="84" y1="200" x2="176" y2="200" stroke="#334155" stroke-width="2" marker-end="url(#sm-arr)"/>
+  <text x="130" y="176" text-anchor="middle" fill="#0F172A" font-size="10" font-weight="700">createBooking()</text>
+  <text x="130" y="190" text-anchor="middle" fill="#475569" font-size="10">[slot tersedia]</text>
+
+  <!-- pending -->
+  <rect x="180" y="162" width="210" height="76" rx="14" fill="#FEF3C7" stroke="#D97706" stroke-width="2.2"/>
+  <text x="285" y="186" text-anchor="middle" fill="#92400E" font-size="14" font-weight="700">pending</text>
+  <line x1="180" y1="196" x2="390" y2="196" stroke="#D97706"/>
+  <text x="285" y="216" text-anchor="middle" fill="#78350F" font-size="11">Menunggu konfirmasi klinik</text>
+  <text x="285" y="231" text-anchor="middle" fill="#B45309" font-size="10">entry / snapshot harga &amp; kode BK</text>
+
+  <!-- pending -> confirmed -->
+  <line x1="390" y1="200" x2="516" y2="200" stroke="#334155" stroke-width="2" marker-end="url(#sm-arr)"/>
+  <text x="453" y="178" text-anchor="middle" fill="#0F172A" font-size="10" font-weight="700">updateStatus()</text>
+  <text x="453" y="192" text-anchor="middle" fill="#4F46E5" font-size="10">[Admin / Doctor]</text>
+
+  <!-- confirmed -->
+  <rect x="520" y="162" width="210" height="76" rx="14" fill="#E0E7FF" stroke="#4F46E5" stroke-width="2.2"/>
+  <text x="625" y="186" text-anchor="middle" fill="#1E1B4B" font-size="14" font-weight="700">confirmed</text>
+  <line x1="520" y1="196" x2="730" y2="196" stroke="#4F46E5"/>
+  <text x="625" y="216" text-anchor="middle" fill="#312E81" font-size="11">Jadwal disetujui &amp; masuk antrean</text>
+  <text x="625" y="231" text-anchor="middle" fill="#4338CA" font-size="10">siap reservasi ruang tindakan</text>
+
+  <!-- confirmed -> in_progress -->
+  <line x1="730" y1="200" x2="856" y2="200" stroke="#334155" stroke-width="2" marker-end="url(#sm-arr)"/>
+  <text x="793" y="178" text-anchor="middle" fill="#0F172A" font-size="10" font-weight="700">mulaiLayanan()</text>
+  <text x="793" y="192" text-anchor="middle" fill="#0D9488" font-size="10">[Admin / Doctor]</text>
+
+  <!-- in_progress -->
+  <rect x="860" y="162" width="200" height="76" rx="14" fill="#CCFBF1" stroke="#0D9488" stroke-width="2.2"/>
+  <text x="960" y="186" text-anchor="middle" fill="#134E4A" font-size="14" font-weight="700">in_progress</text>
+  <line x1="860" y1="196" x2="1060" y2="196" stroke="#0D9488"/>
+  <text x="960" y="216" text-anchor="middle" fill="#115E59" font-size="11">Pemeriksaan sedang berjalan</text>
+  <text x="960" y="231" text-anchor="middle" fill="#0F766E" font-size="10">sinkron ruang → in_use</text>
+
+  <!-- in_progress -> done -->
+  <line x1="1060" y1="200" x2="1176" y2="200" stroke="#334155" stroke-width="2" marker-end="url(#sm-arr)"/>
+  <text x="1118" y="178" text-anchor="middle" fill="#0F172A" font-size="10" font-weight="700">selesai() / EMR</text>
+  <text x="1118" y="192" text-anchor="middle" fill="#059669" font-size="10">[Doctor Only]</text>
+
+  <!-- done -->
+  <rect x="1180" y="162" width="180" height="76" rx="14" fill="#DCFCE7" stroke="#059669" stroke-width="2.2"/>
+  <text x="1270" y="186" text-anchor="middle" fill="#064E3B" font-size="14" font-weight="700">done</text>
+  <line x1="1180" y1="196" x2="1360" y2="196" stroke="#059669"/>
+  <text x="1270" y="216" text-anchor="middle" fill="#065F46" font-size="11">Pemeriksaan selesai</text>
+  <text x="1270" y="231" text-anchor="middle" fill="#047857" font-size="10">sinkron ruang → finished</text>
+
+  <!-- Final done -->
+  <line x1="1270" y1="238" x2="1270" y2="338" stroke="#334155" stroke-width="1.8"/>
+  <line x1="1270" y1="338" x2="770" y2="338" stroke="#334155" stroke-width="1.8" marker-end="url(#sm-arr)"/>
+
+  <!-- cancelled A -->
+  <rect x="360" y="300" width="240" height="76" rx="14" fill="#FFE4E6" stroke="#E11D48" stroke-width="2.2"/>
+  <text x="480" y="324" text-anchor="middle" fill="#9F1239" font-size="14" font-weight="700">cancelled</text>
+  <line x1="360" y1="334" x2="600" y2="334" stroke="#E11D48"/>
+  <text x="480" y="354" text-anchor="middle" fill="#881337" font-size="11">Dibatalkan Admin / Customer</text>
+  <text x="480" y="369" text-anchor="middle" fill="#BE123C" font-size="10">sinkron batalkan reservasi ruang</text>
+
+  <!-- pending/confirmed -> cancelled -->
+  <path d="M 285 238 L 285 338 L 356 338" fill="none" stroke="#E11D48" stroke-width="1.8" marker-end="url(#sm-red)"/>
+  <text x="234" y="294" text-anchor="middle" fill="#E11D48" font-size="10" font-weight="700">cancel() [Customer/Staf]</text>
+  <path d="M 625 238 L 625 280 L 480 280 L 480 296" fill="none" stroke="#E11D48" stroke-width="1.8" marker-end="url(#sm-red)"/>
+  <text x="556" y="272" text-anchor="middle" fill="#E11D48" font-size="10" font-weight="700">cancel()</text>
+
+  <!-- Final circle A -->
+  <line x1="600" y1="338" x2="728" y2="338" stroke="#334155" stroke-width="1.8" marker-end="url(#sm-arr)"/>
+  <circle cx="748" cy="338" r="14" fill="none" stroke="#0F172A" stroke-width="2.5"/>
+  <circle cx="748" cy="338" r="9" fill="#0F172A"/>
+
+  <!-- PANEL B: RESERVATION STATE MACHINE -->
+  <rect x="20" y="420" width="1360" height="280" rx="12" fill="#FFFFFF" stroke="#4F46E5" stroke-width="2"/>
+  <rect x="20" y="420" width="1360" height="36" rx="10" fill="#4F46E5"/>
+  <text x="700" y="443" text-anchor="middle" fill="#FFFFFF" font-size="14" font-weight="700">B. STATE MACHINE: RESERVASI RUANGAN KLINIK (reservations.status)</text>
+
+  <circle cx="70" cy="524" r="14" fill="#0F172A"/>
+  <line x1="84" y1="524" x2="196" y2="524" stroke="#334155" stroke-width="2" marker-end="url(#sm-arr)"/>
+  <text x="140" y="502" text-anchor="middle" fill="#0F172A" font-size="10" font-weight="700">reserveRoom()</text>
+  <text x="140" y="516" text-anchor="middle" fill="#475569" font-size="10">[tidak overlap]</text>
+
+  <!-- reserved -->
+  <rect x="200" y="486" width="230" height="76" rx="14" fill="#E0E7FF" stroke="#4F46E5" stroke-width="2.2"/>
+  <text x="315" y="510" text-anchor="middle" fill="#1E1B4B" font-size="14" font-weight="700">reserved</text>
+  <line x1="200" y1="520" x2="430" y2="520" stroke="#4F46E5"/>
+  <text x="315" y="540" text-anchor="middle" fill="#312E81" font-size="11">Slot ruangan terpesan</text>
+  <text x="315" y="555" text-anchor="middle" fill="#4338CA" font-size="10">mendukung slot back-to-back</text>
+
+  <!-- reserved -> in_use -->
+  <line x1="430" y1="524" x2="576" y2="524" stroke="#334155" stroke-width="2" marker-end="url(#sm-arr)"/>
+  <text x="503" y="502" text-anchor="middle" fill="#0F172A" font-size="10" font-weight="700">gunakanRuang()</text>
+  <text x="503" y="516" text-anchor="middle" fill="#4F46E5" font-size="10">[Admin / Doctor]</text>
+
+  <!-- in_use -->
+  <rect x="580" y="486" width="230" height="76" rx="14" fill="#CCFBF1" stroke="#0D9488" stroke-width="2.2"/>
+  <text x="695" y="510" text-anchor="middle" fill="#134E4A" font-size="14" font-weight="700">in_use</text>
+  <line x1="580" y1="520" x2="810" y2="520" stroke="#0D9488"/>
+  <text x="695" y="540" text-anchor="middle" fill="#115E59" font-size="11">Ruangan sedang dipakai tindakan</text>
+  <text x="695" y="555" text-anchor="middle" fill="#0F766E" font-size="10">dilindungi 409 jika dihapus</text>
+
+  <!-- in_use -> finished -->
+  <line x1="810" y1="524" x2="966" y2="524" stroke="#334155" stroke-width="2" marker-end="url(#sm-arr)"/>
+  <text x="888" y="502" text-anchor="middle" fill="#0F172A" font-size="10" font-weight="700">selesaiRuang()</text>
+  <text x="888" y="516" text-anchor="middle" fill="#059669" font-size="10">[atau EMR complete]</text>
+
+  <!-- finished -->
+  <rect x="970" y="486" width="230" height="76" rx="14" fill="#DCFCE7" stroke="#059669" stroke-width="2.2"/>
+  <text x="1085" y="510" text-anchor="middle" fill="#064E3B" font-size="14" font-weight="700">finished</text>
+  <line x1="970" y1="520" x2="1200" y2="520" stroke="#059669"/>
+  <text x="1085" y="540" text-anchor="middle" fill="#065F46" font-size="11">Pemakaian ruangan selesai</text>
+  <text x="1085" y="555" text-anchor="middle" fill="#047857" font-size="10">dilindungi guard historis 409</text>
+
+  <!-- cancelled B -->
+  <rect x="440" y="608" width="230" height="72" rx="14" fill="#FFE4E6" stroke="#E11D48" stroke-width="2.2"/>
+  <text x="555" y="632" text-anchor="middle" fill="#9F1239" font-size="14" font-weight="700">cancelled</text>
+  <line x1="440" y1="642" x2="670" y2="642" stroke="#E11D48"/>
+  <text x="555" y="662" text-anchor="middle" fill="#881337" font-size="11">Reservasi ruang dibatalkan</text>
+
+  <path d="M 315 562 L 315 644 L 436 644" fill="none" stroke="#E11D48" stroke-width="1.8" marker-end="url(#sm-red)"/>
+  <text x="372" y="636" text-anchor="middle" fill="#E11D48" font-size="10" font-weight="700">cancel()</text>
+  <path d="M 695 562 L 695 592 L 555 592 L 555 604" fill="none" stroke="#E11D48" stroke-width="1.8" marker-end="url(#sm-red)"/>
+  <text x="630" y="586" text-anchor="middle" fill="#E11D48" font-size="10" font-weight="700">cancel()</text>
+
+  <!-- Final circle B -->
+  <path d="M 1085 562 L 1085 644 L 844 644" fill="none" stroke="#334155" stroke-width="1.8" marker-end="url(#sm-arr)"/>
+  <line x1="670" y1="644" x2="804" y2="644" stroke="#334155" stroke-width="1.8" marker-end="url(#sm-arr)"/>
+  <circle cx="824" cy="644" r="14" fill="none" stroke="#0F172A" stroke-width="2.5"/>
+  <circle cx="824" cy="644" r="9" fill="#0F172A"/>
+</svg>

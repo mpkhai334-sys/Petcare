@@ -1,0 +1,173 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 860" width="1440" height="860" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="ui-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+    </marker>
+  </defs>
+
+  <rect width="1440" height="860" fill="#F8FAFC" rx="12"/>
+  <rect x="20" y="16" width="1400" height="58" rx="10" fill="#0F172A"/>
+  <text x="720" y="43" text-anchor="middle" fill="#FFFFFF" font-size="18" font-weight="700">GAMBAR 6.2 — ARSITEKTUR NAVIGASI ANTARMUKA &amp; UI WIREFRAME (STAFF &amp; CUSTOMER PORTAL)</text>
+  <text x="720" y="62" text-anchor="middle" fill="#94A3B8" font-size="12">React 19 + Tailwind CSS v4 (frontend/src/pages/* &amp; routes/AppRoutes.jsx) dengan Role-Based Access Guards</text>
+
+  <!-- TOP GATE: AUTH SCREENS -->
+  <g transform="translate(490, 96)">
+    <rect width="460" height="114" rx="10" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/>
+    <rect width="460" height="30" rx="8" fill="#1E293B"/>
+    <text x="230" y="20" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700">UI-01: Guest Routes (/login &amp; /register)</text>
+    <rect x="18" y="42" width="204" height="58" rx="6" fill="#F8FAFC" stroke="#4F46E5"/>
+    <text x="120" y="60" text-anchor="middle" fill="#0F172A" font-size="11" font-weight="700">/login (LoginPage)</text>
+    <text x="120" y="76" text-anchor="middle" fill="#475569" font-size="10">Email, Password, Demo Login</text>
+    <text x="120" y="90" text-anchor="middle" fill="#4F46E5" font-size="9">Admin • Dokter • Customer</text>
+
+    <rect x="238" y="42" width="204" height="58" rx="6" fill="#F0FDFA" stroke="#0D9488"/>
+    <text x="340" y="60" text-anchor="middle" fill="#0F172A" font-size="11" font-weight="700">/register (RegisterPage)</text>
+    <text x="340" y="76" text-anchor="middle" fill="#475569" font-size="10">Nama, Email, HP, Alamat, Pass</text>
+    <text x="340" y="90" text-anchor="middle" fill="#0D9488" font-size="9">Auto Role: customer → /portal</text>
+  </g>
+
+  <!-- Role Router Split -->
+  <line x1="720" y1="210" x2="720" y2="236" stroke="#334155" stroke-width="2"/>
+  <rect x="645" y="236" width="150" height="28" rx="14" fill="#FEF3C7" stroke="#D97706" stroke-width="1.8"/>
+  <text x="720" y="254" text-anchor="middle" fill="#92400E" font-size="11" font-weight="700">RoleRoute Guard</text>
+
+  <path d="M 645 250 L 365 250 L 365 288" fill="none" stroke="#4F46E5" stroke-width="2" marker-end="url(#ui-arr)"/>
+  <text x="480" y="242" text-anchor="middle" fill="#4F46E5" font-size="11" font-weight="700">role: admin / doctor</text>
+
+  <path d="M 795 250 L 1085 250 L 1085 288" fill="none" stroke="#0D9488" stroke-width="2" marker-end="url(#ui-arr)"/>
+  <text x="960" y="242" text-anchor="middle" fill="#0D9488" font-size="11" font-weight="700">role: customer</text>
+
+  <!-- LEFT SECTION: STAFF SHELL (AppLayout) -->
+  <rect x="20" y="292" width="690" height="546" rx="12" fill="#FFFFFF" stroke="#4F46E5" stroke-width="2"/>
+  <rect x="20" y="292" width="690" height="36" rx="10" fill="#4F46E5"/>
+  <text x="365" y="315" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="700">STAFF DASHBOARD SHELL (AppLayout — Sidebar + Topbar)</text>
+
+  <!-- UI-02 Staff Dashboard -->
+  <g transform="translate(38, 344)">
+    <rect width="316" height="154" rx="8" fill="#F8FAFC" stroke="#6366F1" stroke-width="1.5"/>
+    <rect width="316" height="24" rx="6" fill="#E0E7FF"/>
+    <text x="12" y="16" fill="#1E1B4B" font-size="11" font-weight="700">UI-02: / DashboardPage (Admin &amp; Dokter)</text>
+    <rect x="12" y="34" width="68" height="34" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/><text x="46" y="55" text-anchor="middle" font-size="9" fill="#0F172A">KPI Booking</text>
+    <rect x="86" y="34" width="68" height="34" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/><text x="120" y="55" text-anchor="middle" font-size="9" fill="#0F172A">Pasien</text>
+    <rect x="160" y="34" width="68" height="34" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/><text x="194" y="55" text-anchor="middle" font-size="9" fill="#0F172A">Ruangan</text>
+    <rect x="234" y="34" width="70" height="34" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/><text x="269" y="55" text-anchor="middle" font-size="9" fill="#0F172A">Pendapatan</text>
+    <rect x="12" y="76" width="188" height="66" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/><text x="106" y="112" text-anchor="middle" font-size="10" fill="#4F46E5">Recharts AreaChart (Bulanan/Harian)</text>
+    <rect x="208" y="76" width="96" height="66" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/><text x="256" y="112" text-anchor="middle" font-size="9" fill="#0D9488">Pie &amp; Jadwal</text>
+  </g>
+
+  <!-- UI-03 Patients & Catalog & Staff -->
+  <g transform="translate(374, 344)">
+    <rect width="318" height="154" rx="8" fill="#F8FAFC" stroke="#6366F1" stroke-width="1.5"/>
+    <rect width="318" height="24" rx="6" fill="#E0E7FF"/>
+    <text x="12" y="16" fill="#1E1B4B" font-size="11" font-weight="700">UI-03: Master Data &amp; Staf CRUD</text>
+    <rect x="12" y="34" width="294" height="34" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/>
+    <text x="22" y="55" font-size="10" fill="#0F172A" font-weight="700">/patients</text><text x="90" y="55" font-size="9" fill="#475569">Tab Pemilik &amp; Hewan + Modal CRUD</text>
+    <rect x="12" y="74" width="294" height="34" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/>
+    <text x="22" y="95" font-size="10" fill="#0F172A" font-weight="700">/catalog</text><text x="90" y="95" font-size="9" fill="#475569">Tab Layanan &amp; Ruangan (Admin Write)</text>
+    <rect x="12" y="114" width="294" height="30" rx="4" fill="#EEF2FF" stroke="#4F46E5"/>
+    <text x="22" y="133" font-size="10" fill="#4F46E5" font-weight="700">/staff</text><text x="90" y="133" font-size="9" fill="#312E81">Kelola Staf &amp; Dokter (Admin Only)</text>
+  </g>
+
+  <!-- UI-04 Bookings & Reservations -->
+  <g transform="translate(38, 514)">
+    <rect width="316" height="148" rx="8" fill="#F8FAFC" stroke="#0D9488" stroke-width="1.5"/>
+    <rect width="316" height="24" rx="6" fill="#CCFBF1"/>
+    <text x="12" y="16" fill="#134E4A" font-size="11" font-weight="700">UI-04: /bookings &amp; /reservations</text>
+    <rect x="12" y="34" width="292" height="50" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/>
+    <text x="22" y="54" font-size="10" fill="#0F172A" font-weight="700">BookingPage</text>
+    <text x="22" y="72" font-size="9" fill="#475569">Tabel Antrean • Badge Status • Konfirmasi/Selesai (Doctor)</text>
+    <rect x="12" y="92" width="292" height="46" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/>
+    <text x="22" y="110" font-size="10" fill="#0F172A" font-weight="700">ReservationsPage</text>
+    <text x="22" y="126" font-size="9" fill="#475569">Slot Ketersediaan Ruangan &amp; Timeline Harian</text>
+  </g>
+
+  <!-- UI-05 EMR & Digital Vaccine Book -->
+  <g transform="translate(374, 514)">
+    <rect width="318" height="148" rx="8" fill="#ECFDF5" stroke="#059669" stroke-width="1.8"/>
+    <rect width="318" height="24" rx="6" fill="#D1FAE5"/>
+    <text x="12" y="16" fill="#064E3B" font-size="11" font-weight="700">UI-05: /medical-records &amp; /vaccinations</text>
+    <rect x="12" y="34" width="294" height="48" rx="4" fill="#FFFFFF" stroke="#059669"/>
+    <text x="22" y="52" font-size="10" fill="#0F172A" font-weight="700">MedicalRecordsPage (EMR)</text>
+    <text x="22" y="68" font-size="9" fill="#475569">Diagnosis, Resep, &amp; Lampiran Private (openProtectedFile)</text>
+    <rect x="12" y="90" width="294" height="48" rx="4" fill="#FFFFFF" stroke="#059669"/>
+    <text x="22" y="108" font-size="10" fill="#059669" font-weight="700">VaccinationsPage (Buku Vaksin Digital)</text>
+    <text x="22" y="124" font-size="9" fill="#475569">Nama Vaksin, Batch, Jadwal Booster • Dokter Catat / Admin Hapus</text>
+  </g>
+
+  <!-- UI-06 Staff Chat -->
+  <g transform="translate(38, 678)">
+    <rect width="654" height="140" rx="8" fill="#ECFEFF" stroke="#0891B2" stroke-width="1.5"/>
+    <rect width="654" height="24" rx="6" fill="#CFFAFE"/>
+    <text x="12" y="16" fill="#155E75" font-size="11" font-weight="700">UI-06: /chat — ChatPage (Konsultasi Klinik Realtime)</text>
+    <rect x="12" y="34" width="210" height="94" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/>
+    <text x="117" y="54" text-anchor="middle" font-size="10" fill="#0F172A" font-weight="700">Inbox Percakapan</text>
+    <text x="117" y="72" text-anchor="middle" font-size="9" fill="#475569">Filter Status, Unread Badge</text>
+    <text x="117" y="88" text-anchor="middle" font-size="9" fill="#0891B2">Reverb Live Channel Sync</text>
+    <rect x="232" y="34" width="410" height="94" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/>
+    <text x="437" y="54" text-anchor="middle" font-size="10" fill="#0F172A" font-weight="700">Room Chat 2-Arah + Assign Dokter (Admin)</text>
+    <text x="437" y="72" text-anchor="middle" font-size="9" fill="#475569">Kirim Teks / Lampiran Private • Tutup Percakapan (Closed Composer Guard)</text>
+  </g>
+
+  <!-- RIGHT SECTION: CUSTOMER PORTAL (PortalLayout) -->
+  <rect x="730" y="292" width="690" height="546" rx="12" fill="#FFFFFF" stroke="#0D9488" stroke-width="2"/>
+  <rect x="730" y="292" width="690" height="36" rx="10" fill="#0D9488"/>
+  <text x="1075" y="315" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="700">CUSTOMER PORTAL SHELL (PortalLayout — Top Navbar /portal/*)</text>
+
+  <!-- PUI-01 Portal Home -->
+  <g transform="translate(750, 344)">
+    <rect width="650" height="122" rx="8" fill="#F0FDFA" stroke="#0D9488" stroke-width="1.5"/>
+    <rect width="650" height="24" rx="6" fill="#CCFBF1"/>
+    <text x="12" y="16" fill="#134E4A" font-size="11" font-weight="700">PUI-01: /portal — PortalHomePage (Ringkasan Pemilik Hewan)</text>
+    <rect x="14" y="36" width="146" height="44" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/><text x="87" y="62" text-anchor="middle" font-size="10" fill="#0F172A">Hewan Terdaftar</text>
+    <rect x="172" y="36" width="146" height="44" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/><text x="245" y="62" text-anchor="middle" font-size="10" fill="#0F172A">Total Booking</text>
+    <rect x="330" y="36" width="146" height="44" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/><text x="403" y="62" text-anchor="middle" font-size="10" fill="#0F172A">Rekam Medis</text>
+    <rect x="488" y="36" width="148" height="44" rx="4" fill="#FFFFFF" stroke="#059669"/><text x="562" y="62" text-anchor="middle" font-size="10" fill="#059669" font-weight="700">Buku Vaksin</text>
+    <text x="14" y="106" font-size="10" fill="#0F766E">Aksi Cepat: [Kelola Hewan]  [Buat Janji Temu]  [Buku Vaksin]  [Chat Klinik]</text>
+  </g>
+
+  <!-- PUI-02 & PUI-03 Pets & Bookings -->
+  <g transform="translate(750, 482)">
+    <rect width="316" height="164" rx="8" fill="#F8FAFC" stroke="#0D9488" stroke-width="1.5"/>
+    <rect width="316" height="24" rx="6" fill="#CCFBF1"/>
+    <text x="12" y="16" fill="#134E4A" font-size="11" font-weight="700">PUI-02: /portal/pets (PortalPetsPage)</text>
+    <text x="14" y="48" font-size="10" fill="#0F172A" font-weight="700">CRUD Hewan Milik Sendiri</text>
+    <text x="14" y="68" font-size="9" fill="#475569">• Tambah / Ubah / Hapus (guard 409)</text>
+    <text x="14" y="84" font-size="9" fill="#475569">• Spesies, Ras, Kelamin, Berat, Tgl Lahir</text>
+    <rect x="14" y="102" width="288" height="48" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/>
+    <text x="158" y="130" text-anchor="middle" font-size="9" fill="#0D9488">Tabel Hewan + Modal Form + ConfirmDialog</text>
+  </g>
+
+  <g transform="translate(1084, 482)">
+    <rect width="316" height="164" rx="8" fill="#F8FAFC" stroke="#0D9488" stroke-width="1.5"/>
+    <rect width="316" height="24" rx="6" fill="#CCFBF1"/>
+    <text x="12" y="16" fill="#134E4A" font-size="11" font-weight="700">PUI-03: /portal/bookings</text>
+    <text x="14" y="48" font-size="10" fill="#0F172A" font-weight="700">Booking Mandiri &amp; Pembatalan</text>
+    <text x="14" y="68" font-size="9" fill="#475569">• Pilih Hewan, Layanan, Dokter, Jam Slot</text>
+    <text x="14" y="84" font-size="9" fill="#475569">• Filter Status &amp; Batalkan (pending/confirmed)</text>
+    <rect x="14" y="102" width="288" height="48" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/>
+    <text x="158" y="130" text-anchor="middle" font-size="9" fill="#0D9488">Daftar Janji Temu + Kode BK + Status Badge</text>
+  </g>
+
+  <!-- PUI-04, PUI-05, PUI-06 -->
+  <g transform="translate(750, 662)">
+    <rect width="316" height="156" rx="8" fill="#ECFDF5" stroke="#059669" stroke-width="1.8"/>
+    <rect width="316" height="24" rx="6" fill="#D1FAE5"/>
+    <text x="12" y="16" fill="#064E3B" font-size="11" font-weight="700">PUI-04 &amp; PUI-05: EMR &amp; Buku Vaksin</text>
+    <text x="14" y="48" font-size="10" fill="#0F172A" font-weight="700">/portal/medical-records</text>
+    <text x="14" y="64" font-size="9" fill="#475569">Read-Only Riwayat Pemeriksaan &amp; Lampiran Private</text>
+    <line x1="14" y1="80" x2="302" y2="80" stroke="#A7F3D0"/>
+    <text x="14" y="100" font-size="10" fill="#059669" font-weight="700">/portal/vaccinations (Buku Vaksin)</text>
+    <text x="14" y="116" font-size="9" fill="#475569">Filter per Hewan • Nama Vaksin, Batch, Jadwal Booster</text>
+    <text x="14" y="132" font-size="9" fill="#475569">Modal Detail Sertifikat Vaksin</text>
+  </g>
+
+  <g transform="translate(1084, 662)">
+    <rect width="316" height="156" rx="8" fill="#ECFEFF" stroke="#0891B2" stroke-width="1.5"/>
+    <rect width="316" height="24" rx="6" fill="#CFFAFE"/>
+    <text x="12" y="16" fill="#155E75" font-size="11" font-weight="700">PUI-06: /portal/chat (Chat Klinik)</text>
+    <text x="14" y="48" font-size="10" fill="#0F172A" font-weight="700">PortalChatPage</text>
+    <text x="14" y="66" font-size="9" fill="#475569">• Mulai Konsultasi Baru &amp; Pilih Thread</text>
+    <text x="14" y="82" font-size="9" fill="#475569">• Kirim Teks / Lampiran &amp; Terima Push Reverb</text>
+    <text x="14" y="98" font-size="9" fill="#475569">• Composer Nonaktif Otomatis Saat Thread Closed</text>
+  </g>
+</svg>

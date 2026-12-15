@@ -189,6 +189,7 @@ class UserController extends Controller
             if (
                 $lockedUser->bookings()->exists()
                 || $lockedUser->medicalRecords()->exists()
+                || $lockedUser->vaccinationRecords()->exists()
                 || $lockedUser->conversations()->exists()
                 || Booking::where('created_by', $lockedUser->id)->exists()
                 || Message::where('sender_type', 'staff')->where('sender_id', $lockedUser->id)->exists()

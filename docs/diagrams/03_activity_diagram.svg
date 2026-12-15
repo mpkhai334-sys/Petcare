@@ -1,0 +1,197 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 760" width="1440" height="760" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+    </marker>
+    <marker id="arr-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#E11D48"/>
+    </marker>
+  </defs>
+
+  <rect width="1440" height="760" fill="#F8FAFC" rx="12"/>
+  <rect x="20" y="16" width="1400" height="58" rx="10" fill="#0F172A"/>
+  <text x="720" y="43" text-anchor="middle" fill="#FFFFFF" font-size="18" font-weight="700">GAMBAR 3.3 — ACTIVITY DIAGRAM PROSES UTAMA PETCARE CONNECT</text>
+  <text x="720" y="62" text-anchor="middle" fill="#94A3B8" font-size="12">4 Alur Aktivitas Inti: Booking Anti-Bentrok, Antrean &amp; Ruangan, Rekam Medis &amp; Buku Vaksin Digital, dan Chat Realtime Reverb</text>
+
+  <!-- COLUMN 1: UC-05 BOOKING -->
+  <rect x="20" y="92" width="335" height="646" rx="12" fill="#FFFFFF" stroke="#0D9488" stroke-width="2"/>
+  <rect x="20" y="92" width="335" height="44" rx="10" fill="#0D9488"/>
+  <text x="187" y="113" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700">UC-05: Booking Janji Temu</text>
+  <text x="187" y="129" text-anchor="middle" fill="#CCFBF1" font-size="10">Customer / Admin → BookingService</text>
+
+  <circle cx="187" cy="162" r="12" fill="#0F172A"/>
+  <line x1="187" y1="174" x2="187" y2="196" stroke="#334155" stroke-width="1.8" marker-end="url(#arr)"/>
+  <rect x="52" y="198" width="270" height="46" rx="8" fill="#F0FDFA" stroke="#0D9488" stroke-width="1.5"/>
+  <text x="187" y="220" text-anchor="middle" fill="#0F172A" font-size="11" font-weight="600">Pilih Hewan, Layanan, Dokter,</text>
+  <text x="187" y="235" text-anchor="middle" fill="#475569" font-size="10">Tanggal &amp; Jam Mulai (POST /bookings)</text>
+
+  <line x1="187" y1="244" x2="187" y2="270" stroke="#334155" stroke-width="1.8" marker-end="url(#arr)"/>
+  <rect x="44" y="272" width="286" height="50" rx="8" fill="#CCFBF1" stroke="#0D9488" stroke-width="1.5"/>
+  <text x="187" y="294" text-anchor="middle" fill="#0F172A" font-size="11" font-weight="700">Cek Kepemilikan, Layanan Aktif &amp;</text>
+  <text x="187" y="310" text-anchor="middle" fill="#0F766E" font-size="10">Bentrok Jadwal (lockForUpdate)</text>
+
+  <line x1="187" y1="322" x2="187" y2="348" stroke="#334155" stroke-width="1.8" marker-end="url(#arr)"/>
+  <polygon points="187,350 232,380 187,410 142,380" fill="#FEF3C7" stroke="#D97706" stroke-width="1.8"/>
+  <text x="187" y="384" text-anchor="middle" fill="#92400E" font-size="11" font-weight="700">Bentrok?</text>
+
+  <!-- Bentrok = Ya -->
+  <line x1="142" y1="380" x2="88" y2="380" stroke="#E11D48" stroke-width="1.8"/>
+  <line x1="88" y1="380" x2="88" y2="442" stroke="#E11D48" stroke-width="1.8" marker-end="url(#arr-red)"/>
+  <text x="115" y="374" text-anchor="middle" fill="#E11D48" font-size="10" font-weight="700">Ya</text>
+  <rect x="34" y="444" width="132" height="58" rx="8" fill="#FFE4E6" stroke="#E11D48" stroke-width="1.5"/>
+  <text x="100" y="468" text-anchor="middle" fill="#9F1239" font-size="10" font-weight="700">Tolak (422)</text>
+  <text x="100" y="484" text-anchor="middle" fill="#9F1239" font-size="10">Tampilkan Slot Penuh</text>
+
+  <!-- Bentrok = Tidak -->
+  <line x1="232" y1="380" x2="274" y2="380" stroke="#334155" stroke-width="1.8"/>
+  <line x1="274" y1="380" x2="274" y2="442" stroke="#334155" stroke-width="1.8" marker-end="url(#arr)"/>
+  <text x="255" y="374" text-anchor="middle" fill="#059669" font-size="10" font-weight="700">Tidak</text>
+  <rect x="192" y="444" width="146" height="58" rx="8" fill="#DCFCE7" stroke="#059669" stroke-width="1.5"/>
+  <text x="265" y="466" text-anchor="middle" fill="#064E3B" font-size="10" font-weight="700">Simpan BK-... (pending)</text>
+  <text x="265" y="482" text-anchor="middle" fill="#047857" font-size="10">&amp; Snapshot Harga</text>
+
+  <line x1="100" y1="502" x2="100" y2="548" stroke="#334155" stroke-width="1.5"/>
+  <line x1="265" y1="502" x2="265" y2="548" stroke="#334155" stroke-width="1.5"/>
+  <line x1="100" y1="548" x2="265" y2="548" stroke="#334155" stroke-width="1.5"/>
+  <line x1="187" y1="548" x2="187" y2="588" stroke="#334155" stroke-width="1.8" marker-end="url(#arr)"/>
+  <rect x="64" y="590" width="246" height="44" rx="8" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.5"/>
+  <text x="187" y="616" text-anchor="middle" fill="#0F172A" font-size="11" font-weight="600">Tampilkan Riwayat Booking &amp; Notifikasi</text>
+  <line x1="187" y1="634" x2="187" y2="674" stroke="#334155" stroke-width="1.8" marker-end="url(#arr)"/>
+  <circle cx="187" cy="692" r="14" fill="none" stroke="#0F172A" stroke-width="2.5"/>
+  <circle cx="187" cy="692" r="9" fill="#0F172A"/>
+
+  <!-- COLUMN 2: UC-06 & UC-10 RESERVASI RUANGAN -->
+  <rect x="375" y="92" width="335" height="646" rx="12" fill="#FFFFFF" stroke="#4F46E5" stroke-width="2"/>
+  <rect x="375" y="92" width="335" height="44" rx="10" fill="#4F46E5"/>
+  <text x="542" y="113" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700">UC-06 &amp; UC-10: Antrean &amp; Ruangan</text>
+  <text x="542" y="129" text-anchor="middle" fill="#E0E7FF" font-size="10">Admin / Dokter → ReservationService</text>
+
+  <circle cx="542" cy="162" r="12" fill="#0F172A"/>
+  <line x1="542" y1="174" x2="542" y2="196" stroke="#334155" stroke-width="1.8" marker-end="url(#arr)"/>
+  <rect x="412" y="198" width="260" height="46" rx="8" fill="#EEF2FF" stroke="#4F46E5" stroke-width="1.5"/>
+  <text x="542" y="219" text-anchor="middle" fill="#0F172A" font-size="11" font-weight="600">Admin Konfirmasi Booking (confirmed)</text>
+  <text x="542" y="235" text-anchor="middle" fill="#4338CA" font-size="10">&amp; Cek Ketersediaan Ruang Tindakan</text>
+
+  <line x1="542" y1="244" x2="542" y2="274" stroke="#334155" stroke-width="1.8" marker-end="url(#arr)"/>
+  <rect x="412" y="276" width="260" height="48" rx="8" fill="#E0E7FF" stroke="#4F46E5" stroke-width="1.5"/>
+  <text x="542" y="297" text-anchor="middle" fill="#0F172A" font-size="11" font-weight="700">Reservasi Ruangan (reserved)</text>
+  <text x="542" y="313" text-anchor="middle" fill="#4338CA" font-size="10">Validasi Overlap Start–End &amp; Lock Row</text>
+
+  <line x1="542" y1="324" x2="542" y2="354" stroke="#334155" stroke-width="1.8" marker-end="url(#arr)"/>
+  <rect x="412" y="356" width="260" height="48" rx="8" fill="#FFFFFF" stroke="#4F46E5" stroke-width="1.5"/>
+  <text x="542" y="377" text-anchor="middle" fill="#0F172A" font-size="11" font-weight="600">Dokter / Admin Mulai Layanan</text>
+  <text x="542" y="393" text-anchor="middle" fill="#4F46E5" font-size="10">Booking: in_progress | Ruang: in_use</text>
+
+  <line x1="542" y1="404" x2="542" y2="434" stroke="#334155" stroke-width="1.8" marker-end="url(#arr)"/>
+  <rect x="412" y="436" width="260" height="52" rx="8" fill="#DCFCE7" stroke="#059669" stroke-width="1.5"/>
+  <text x="542" y="458" text-anchor="middle" fill="#064E3B" font-size="11" font-weight="700">Dokter Selesaikan Pemeriksaan</text>
+  <text x="542" y="474" text-anchor="middle" fill="#047857" font-size="10">Booking: done → Sinkron Ruang: finished</text>
+
+  <line x1="542" y1="488" x2="542" y2="532" stroke="#334155" stroke-width="1.8" marker-end="url(#arr)"/>
+  <rect x="412" y="534" width="260" height="52" rx="8" fill="#FFFFFF" stroke="#4F46E5" stroke-width="1.5"/>
+  <text x="542" y="556" text-anchor="middle" fill="#0F172A" font-size="11" font-weight="600">Update Metrik Dashboard</text>
+  <text x="542" y="572" text-anchor="middle" fill="#475569" font-size="10">(Pendapatan, Tren, &amp; Top Layanan)</text>
+
+  <line x1="542" y1="586" x2="542" y2="674" stroke="#334155" stroke-width="1.8" marker-end="url(#arr)"/>
+  <circle cx="542" cy="692" r="14" fill="none" stroke="#0F172A" stroke-width="2.5"/>
+  <circle cx="542" cy="692" r="9" fill="#0F172A"/>
+
+  <!-- COLUMN 3: UC-07 & UC-08 EMR & BUKU VAKSIN -->
+  <rect x="730" y="92" width="335" height="646" rx="12" fill="#FFFFFF" stroke="#059669" stroke-width="2"/>
+  <rect x="730" y="92" width="335" height="44" rx="10" fill="#059669"/>
+  <text x="897" y="113" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700">UC-07 &amp; UC-08: EMR &amp; Buku Vaksin</text>
+  <text x="897" y="129" text-anchor="middle" fill="#D1FAE5" font-size="10">Dokter → Sanctum Auth → Customer View</text>
+
+  <circle cx="897" cy="162" r="12" fill="#0F172A"/>
+  <line x1="897" y1="174" x2="897" y2="196" stroke="#334155" stroke-width="1.8" marker-end="url(#arr)"/>
+  <rect x="767" y="198" width="260" height="44" rx="8" fill="#ECFDF5" stroke="#059669" stroke-width="1.5"/>
+  <text x="897" y="218" text-anchor="middle" fill="#0F172A" font-size="11" font-weight="600">Validasi Role: doctor &amp; Kepemilikan</text>
+  <text x="897" y="233" text-anchor="middle" fill="#047857" font-size="10">(Bearer Token Sanctum)</text>
+
+  <!-- Fork bar -->
+  <line x1="897" y1="242" x2="897" y2="266" stroke="#334155" stroke-width="1.8"/>
+  <rect x="772" y="266" width="250" height="6" rx="3" fill="#0F172A"/>
+  <line x1="822" y1="272" x2="822" y2="302" stroke="#334155" stroke-width="1.8" marker-end="url(#arr)"/>
+  <line x1="972" y1="272" x2="972" y2="302" stroke="#334155" stroke-width="1.8" marker-end="url(#arr)"/>
+
+  <!-- Left Branch: EMR -->
+  <rect x="746" y="304" width="144" height="84" rx="8" fill="#FFFFFF" stroke="#059669" stroke-width="1.5"/>
+  <text x="818" y="326" text-anchor="middle" fill="#0F172A" font-size="11" font-weight="700">Input Rekam Medis</text>
+  <text x="818" y="343" text-anchor="middle" fill="#475569" font-size="10">Diagnosis, Tindakan,</text>
+  <text x="818" y="357" text-anchor="middle" fill="#475569" font-size="10">Resep, Berat Badan &amp;</text>
+  <text x="818" y="371" text-anchor="middle" fill="#059669" font-size="10">Lampiran Private Disk</text>
+
+  <!-- Right Branch: Vaccine -->
+  <rect x="904" y="304" width="146" height="84" rx="8" fill="#FFFFFF" stroke="#059669" stroke-width="1.5"/>
+  <text x="977" y="326" text-anchor="middle" fill="#0F172A" font-size="11" font-weight="700">Input Buku Vaksin</text>
+  <text x="977" y="343" text-anchor="middle" fill="#475569" font-size="10">Nama Vaksin, Tgl,</text>
+  <text x="977" y="357" text-anchor="middle" fill="#475569" font-size="10">Jadwal Booster, &amp;</text>
+  <text x="977" y="371" text-anchor="middle" fill="#059669" font-size="10">Nomor Batch Resmi</text>
+
+  <!-- Join bar -->
+  <line x1="818" y1="388" x2="818" y2="418" stroke="#334155" stroke-width="1.8"/>
+  <line x1="977" y1="388" x2="977" y2="418" stroke="#334155" stroke-width="1.8"/>
+  <rect x="772" y="418" width="250" height="6" rx="3" fill="#0F172A"/>
+
+  <line x1="897" y1="424" x2="897" y2="454" stroke="#334155" stroke-width="1.8" marker-end="url(#arr)"/>
+  <rect x="760" y="456" width="274" height="58" rx="8" fill="#CCFBF1" stroke="#059669" stroke-width="1.5"/>
+  <text x="897" y="478" text-anchor="middle" fill="#064E3B" font-size="11" font-weight="700">Simpan ke DB + Sync Berat Hewan</text>
+  <text x="897" y="495" text-anchor="middle" fill="#047857" font-size="10">medical_records &amp; vaccination_records</text>
+
+  <line x1="897" y1="514" x2="897" y2="554" stroke="#334155" stroke-width="1.8" marker-end="url(#arr)"/>
+  <rect x="760" y="556" width="274" height="58" rx="8" fill="#FFFFFF" stroke="#059669" stroke-width="1.5"/>
+  <text x="897" y="578" text-anchor="middle" fill="#0F172A" font-size="11" font-weight="600">Pemilik Akses di Portal (/portal/*)</text>
+  <text x="897" y="595" text-anchor="middle" fill="#475569" font-size="10">&amp; Unduh Lampiran Terautentikasi</text>
+
+  <line x1="897" y1="614" x2="897" y2="674" stroke="#334155" stroke-width="1.8" marker-end="url(#arr)"/>
+  <circle cx="897" cy="692" r="14" fill="none" stroke="#0F172A" stroke-width="2.5"/>
+  <circle cx="897" cy="692" r="9" fill="#0F172A"/>
+
+  <!-- COLUMN 4: UC-11 CHAT REALTIME -->
+  <rect x="1085" y="92" width="335" height="646" rx="12" fill="#FFFFFF" stroke="#0891B2" stroke-width="2"/>
+  <rect x="1085" y="92" width="335" height="44" rx="10" fill="#0891B2"/>
+  <text x="1252" y="113" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700">UC-11: Chat Konsultasi Realtime</text>
+  <text x="1252" y="129" text-anchor="middle" fill="#CFFAFE" font-size="10">Laravel Reverb WebSocket + Private Channel</text>
+
+  <circle cx="1252" cy="162" r="12" fill="#0F172A"/>
+  <line x1="1252" y1="174" x2="1252" y2="196" stroke="#334155" stroke-width="1.8" marker-end="url(#arr)"/>
+  <rect x="1122" y="198" width="260" height="46" rx="8" fill="#ECFEFF" stroke="#0891B2" stroke-width="1.5"/>
+  <text x="1252" y="219" text-anchor="middle" fill="#0F172A" font-size="11" font-weight="600">Mulai / Pilih Thread Konsultasi</text>
+  <text x="1252" y="235" text-anchor="middle" fill="#0E7490" font-size="10">Auth Channel (/broadcasting/auth)</text>
+
+  <line x1="1252" y1="244" x2="1252" y2="274" stroke="#334155" stroke-width="1.8" marker-end="url(#arr)"/>
+  <rect x="1122" y="276" width="260" height="48" rx="8" fill="#FFFFFF" stroke="#0891B2" stroke-width="1.5"/>
+  <text x="1252" y="297" text-anchor="middle" fill="#0F172A" font-size="11" font-weight="600">Admin Assign Dokter Penanggung Jawab</text>
+  <text x="1252" y="313" text-anchor="middle" fill="#475569" font-size="10">PATCH /conversations/{id}/assign</text>
+
+  <line x1="1252" y1="324" x2="1252" y2="354" stroke="#334155" stroke-width="1.8" marker-end="url(#arr)"/>
+  <polygon points="1252,356 1296,386 1252,416 1208,386" fill="#FEF3C7" stroke="#D97706" stroke-width="1.8"/>
+  <text x="1252" y="390" text-anchor="middle" fill="#92400E" font-size="11" font-weight="700">Open?</text>
+
+  <!-- Open = Tidak -->
+  <line x1="1208" y1="386" x2="1146" y2="386" stroke="#E11D48" stroke-width="1.8"/>
+  <line x1="1146" y1="386" x2="1146" y2="444" stroke="#E11D48" stroke-width="1.8" marker-end="url(#arr-red)"/>
+  <text x="1177" y="380" text-anchor="middle" fill="#E11D48" font-size="10" font-weight="700">Closed</text>
+  <rect x="1098" y="446" width="124" height="54" rx="8" fill="#FFE4E6" stroke="#E11D48" stroke-width="1.5"/>
+  <text x="1160" y="470" text-anchor="middle" fill="#9F1239" font-size="10" font-weight="700">Blokir Composer</text>
+  <text x="1160" y="485" text-anchor="middle" fill="#9F1239" font-size="10">&amp; Tolak Pesan (422)</text>
+
+  <!-- Open = Ya -->
+  <line x1="1296" y1="386" x2="1340" y2="386" stroke="#334155" stroke-width="1.8"/>
+  <line x1="1340" y1="386" x2="1340" y2="444" stroke="#334155" stroke-width="1.8" marker-end="url(#arr)"/>
+  <text x="1320" y="380" text-anchor="middle" fill="#059669" font-size="10" font-weight="700">Open</text>
+  <rect x="1238" y="446" width="168" height="54" rx="8" fill="#CFFAFE" stroke="#0891B2" stroke-width="1.5"/>
+  <text x="1322" y="468" text-anchor="middle" fill="#0F172A" font-size="10" font-weight="700">Kirim Pesan / File</text>
+  <text x="1322" y="484" text-anchor="middle" fill="#0E7490" font-size="10">Broadcast MessageSent</text>
+
+  <line x1="1322" y1="500" x2="1322" y2="554" stroke="#334155" stroke-width="1.8" marker-end="url(#arr)"/>
+  <rect x="1122" y="556" width="260" height="56" rx="8" fill="#FFFFFF" stroke="#0891B2" stroke-width="1.5"/>
+  <text x="1252" y="578" text-anchor="middle" fill="#0F172A" font-size="11" font-weight="600">UI Penerima Update Langsung</text>
+  <text x="1252" y="595" text-anchor="middle" fill="#475569" font-size="10">&amp; Tandai Terbaca (PATCH /read)</text>
+
+  <line x1="1160" y1="500" x2="1160" y2="638" stroke="#334155" stroke-width="1.5"/>
+  <line x1="1252" y1="612" x2="1252" y2="674" stroke="#334155" stroke-width="1.8" marker-end="url(#arr)"/>
+  <line x1="1160" y1="638" x2="1252" y2="638" stroke="#334155" stroke-width="1.5"/>
+  <circle cx="1252" cy="692" r="14" fill="none" stroke="#0F172A" stroke-width="2.5"/>
+  <circle cx="1252" cy="692" r="9" fill="#0F172A"/>
+</svg>
