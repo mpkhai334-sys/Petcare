@@ -1,0 +1,35 @@
+FROM php:8.4-fpm-alpine
+
+RUN apk add --no-cache \
+    curl \
+    libpng-dev \
+    oniguruma-dev \
+    libxml2-dev \
+    zip \
+    unzip \
+    linux-headers \
+    su-exec \
+    && docker-php-ext-install pdo_mysql mbstring exif pcntl bcmath gd opcache
+
+COPY --from=composer:2.8 /usr/bin/composer /usr/bin/composer
+
+COPY docker/php-prod.ini /usr/local/etc/php/conf.d/99-petcare-prod.ini
+COPY docker/zz-petcare.conf /usr/local/etc/php-fpm.d/zz-petcare.conf
+COPY docker/entrypoint.prod.sh /usr/local/bin/entrypoint.prod.sh
+RUN sed -i 's/\r$//' /usr/local/bin/entrypoint.prod.sh \
+    && chmod +x /usr/local/bin/entrypoint.prod.sh
+
+WORKDIR /var/www
+
+COPY composer.json composer.lock ./
+RUN composer install --no-dev --no-interaction --prefer-dist --no-scripts --no-autoloader
+
+COPY . .
+RUN composer dump-autoload --optimize --no-dev --classmap-authoritative --no-interaction \
+    && mkdir -p storage/app/private storage/app/public storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
+    && chown -R www-data:www-data /var/www/storage /var/www/bootstrap/cache
+
+EXPOSE 9000
+
+ENTRYPOINT ["/usr/local/bin/entrypoint.prod.sh"]
+CMD ["php-fpm"]

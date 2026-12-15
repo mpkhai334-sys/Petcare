@@ -1,0 +1,166 @@
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-backend-build: &backend-build
+  context: ./backend
+  dockerfile: Dockerfile.prod
+
+x-backend-env: &backend-env
+  APP_NAME: ${APP_NAME:-PetCare}
+  APP_ENV: production
+  APP_KEY: ${APP_KEY:?APP_KEY wajib diisi di .env.prod}
+  APP_DEBUG: "false"
+  APP_URL: https://${APP_DOMAIN:?APP_DOMAIN wajib diisi di .env.prod}
+  APP_TIMEZONE: Asia/Jakarta
+  APP_LOCALE: en
+  APP_FALLBACK_LOCALE: en
+  SANCTUM_EXPIRATION: ${SANCTUM_EXPIRATION:-1440}
+  FRONTEND_URL: https://${APP_DOMAIN}
+  TRUSTED_PROXIES: "*"
+  LOG_CHANNEL: stderr
+  LOG_LEVEL: warning
+  DB_CONNECTION: mysql
+  DB_HOST: db
+  DB_PORT: 3306
+  DB_DATABASE: ${DB_DATABASE:-petcare}
+  DB_USERNAME: ${DB_USERNAME:-petcare}
+  DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD wajib diisi di .env.prod}
+  SESSION_DRIVER: database
+  SESSION_LIFETIME: 120
+  CACHE_STORE: database
+  QUEUE_CONNECTION: sync
+  FILESYSTEM_DISK: local
+  BROADCAST_CONNECTION: reverb
+  REVERB_APP_ID: ${REVERB_APP_ID:-petcare-app}
+  REVERB_APP_KEY: ${REVERB_APP_KEY:?REVERB_APP_KEY wajib diisi di .env.prod}
+  REVERB_APP_SECRET: ${REVERB_APP_SECRET:?REVERB_APP_SECRET wajib diisi di .env.prod}
+  REVERB_HOST: reverb
+  REVERB_PORT: 8080
+  REVERB_SCHEME: http
+  REVERB_SERVER_HOST: 0.0.0.0
+  REVERB_SERVER_PORT: 8080
+  SEED_DEFAULT_PASSWORD: ${SEED_DEFAULT_PASSWORD:-}
+
+services:
+  db:
+    image: mysql:8.0
+    container_name: petcare-prod-db
+    restart: unless-stopped
+    command:
+      - mysqld
+      - --innodb-buffer-pool-size=256M
+      - --max-connections=60
+      - --performance-schema=OFF
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-petcare}
+      MYSQL_USER: ${DB_USERNAME:-petcare}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD wajib diisi di .env.prod}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?DB_ROOT_PASSWORD wajib diisi di .env.prod}
+    volumes:
+      - petcare-prod-mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_ROOT_PASSWORD mysqladmin ping -h localhost -u root"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    logging: *default-logging
+    networks:
+      - petcare-prod-network
+
+  app:
+    build: *backend-build
+    image: petcare-backend:prod
+    container_name: petcare-prod-app
+    restart: unless-stopped
+    environment: *backend-env
+    volumes:
+      - petcare-prod-storage:/var/www/storage/app
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "php -r 'exit(@fsockopen(\"127.0.0.1\", 9000) ? 0 : 1);'"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+    logging: *default-logging
+    networks:
+      - petcare-prod-network
+
+  reverb:
+    build: *backend-build
+    image: petcare-backend:prod
+    container_name: petcare-prod-reverb
+    restart: unless-stopped
+    command: ["php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8080"]
+    environment: *backend-env
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "php -r 'exit(@fsockopen(\"127.0.0.1\", 8080) ? 0 : 1);'"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+    logging: *default-logging
+    networks:
+      - petcare-prod-network
+
+  scheduler:
+    build: *backend-build
+    image: petcare-backend:prod
+    container_name: petcare-prod-scheduler
+    restart: unless-stopped
+    command: ["php", "artisan", "schedule:work"]
+    environment: *backend-env
+    depends_on:
+      db:
+        condition: service_healthy
+    logging: *default-logging
+    networks:
+      - petcare-prod-network
+
+  nginx:
+    build:
+      context: .
+      dockerfile: deploy/nginx/Dockerfile
+      args:
+        VITE_API_BASE_URL: https://${APP_DOMAIN}/api/v1
+        VITE_REVERB_APP_KEY: ${REVERB_APP_KEY}
+        VITE_REVERB_HOST: ${APP_DOMAIN}
+        VITE_REVERB_PORT: 443
+        VITE_REVERB_SCHEME: https
+        VITE_ENABLE_DEMO_LOGIN: ${VITE_ENABLE_DEMO_LOGIN:-false}
+    image: petcare-nginx:prod
+    container_name: petcare-prod-nginx
+    restart: unless-stopped
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN}
+      NGINX_ENVSUBST_FILTER: ^APP_DOMAIN$
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/nginx/certs:/etc/nginx/certs:ro
+    depends_on:
+      app:
+        condition: service_healthy
+      reverb:
+        condition: service_healthy
+    logging: *default-logging
+    networks:
+      - petcare-prod-network
+
+volumes:
+  petcare-prod-mysql-data:
+  petcare-prod-storage:
+
+networks:
+  petcare-prod-network:
+    driver: bridge

@@ -1,16 +1,22 @@
-import { useEffect, useState } from 'react'
-import { LogOut, PawPrint, ShieldCheck, Stethoscope, X } from 'lucide-react'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import { KeyRound, LogOut, ShieldCheck, Stethoscope, X } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 import { Badge } from '@/components/ui/Badge'
+import { PetCareLogo } from '@/components/ui/PetCareLogo'
 import { NAV_GROUPS } from '@/config/navigation'
 import { useAuth } from '@/hooks/useAuth'
 import { useToast } from '@/hooks/useToast'
 import { getInitials } from '@/lib/format'
 
+const ChangePasswordModal = lazy(() =>
+  import('@/components/auth/ChangePasswordModal').then((m) => ({ default: m.ChangePasswordModal })),
+)
+
 export function Sidebar({ isOpen, onClose }) {
   const { user, hasRole, logout } = useAuth()
   const toast = useToast()
   const [isLoggingOut, setIsLoggingOut] = useState(false)
+  const [passwordModalOpen, setPasswordModalOpen] = useState(false)
 
   useEffect(() => {
     if (!isOpen) return undefined
@@ -40,8 +46,8 @@ export function Sidebar({ isOpen, onClose }) {
       {/* Brand Header */}
       <div className="flex h-16 items-center justify-between border-b border-slate-100 px-5">
         <div className="flex items-center gap-3">
-          <div className="teal-gradient flex h-9 w-9 items-center justify-center rounded-xl text-white shadow-sm">
-            <PawPrint className="h-5 w-5" />
+          <div className="brand-gradient flex h-9 w-9 items-center justify-center rounded-xl text-white shadow-sm">
+            <PetCareLogo className="h-6 w-6" />
           </div>
           <div>
             <p className="text-base font-extrabold tracking-tight text-slate-900">
@@ -139,15 +145,29 @@ export function Sidebar({ isOpen, onClose }) {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={handleLogout}
-            disabled={isLoggingOut}
-            className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            <LogOut className="h-3.5 w-3.5" />
-            <span>{isLoggingOut ? 'Keluar...' : 'Keluar dari Akun'}</span>
-          </button>
+          <div className="mt-3 flex flex-col gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                onClose?.()
+                setPasswordModalOpen(true)
+              }}
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-teal-200 hover:bg-teal-50 hover:text-teal-700"
+            >
+              <KeyRound className="h-3.5 w-3.5" />
+              <span>Ganti Kata Sandi</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              disabled={isLoggingOut}
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span>{isLoggingOut ? 'Keluar...' : 'Keluar dari Akun'}</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -170,6 +190,12 @@ export function Sidebar({ isOpen, onClose }) {
           />
           <aside className="relative z-50 w-72 max-w-[85vw]">{sidebarContent}</aside>
         </div>
+      ) : null}
+
+      {passwordModalOpen ? (
+        <Suspense fallback={null}>
+          <ChangePasswordModal isOpen={passwordModalOpen} onClose={() => setPasswordModalOpen(false)} />
+        </Suspense>
       ) : null}
     </>
   )

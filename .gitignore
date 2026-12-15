@@ -2,6 +2,11 @@
 .env
 .env.*
 !.env.example
+!.env.prod.example
+
+# Production SSL Origin Certs (jangan pernah di-commit)
+deploy/nginx/certs/*.pem
+deploy/nginx/certs/*.key
 
 # Laravel
 backend/.env

@@ -31,7 +31,7 @@ docker compose exec app php artisan key:generate
 docker compose exec app php artisan migrate:fresh --seed
 docker compose exec app php artisan storage:link
 
-# 3. Verifikasi seluruh test suite PHPUnit (155 Feature test methods pada 16 Feature suite + 1 Unit)
+# 3. Verifikasi seluruh test suite PHPUnit (158 Feature test methods pada 16 Feature suite + 1 Unit)
 docker compose exec app php artisan test
 ```
 
@@ -42,7 +42,7 @@ docker compose exec app php artisan test
 | `doctor` | `andi@petcare.id` | `password` | Lihat/Tambah/Ubah Owner & Pet, Baca Layanan/Ruangan, Booking & Jadwal sendiri, Tulis/Ubah EMR |
 | `customer` | *(Daftar via `/auth/register`)* | *(Pilihan user)* | Akses terisolasi **Customer Portal (`/api/v1/portal/*`)**: Profil, Hewan sendiri, Booking mandiri, EMR read-only, & Chat Klinik |
 
-> **Cara Login di Postman:** Import file [`docs/PetCare_API_CRUD.postman_collection.json`](PetCare_API_CRUD.postman_collection.json) (**13 folder, 95 request**). Jalankan `01 - Auth > Login Admin` (atau `Login Doctor`) untuk mengisi `{{token}}`, atau `Register Customer (Auto Set customer_token)` untuk mengisi `{{customer_token}}` bagi folder `12 - Customer Portal (/portal/*)`.
+> **Cara Login di Postman:** Import file [`docs/PetCare_API_CRUD.postman_collection.json`](PetCare_API_CRUD.postman_collection.json) (**13 folder, 96 request**). Jalankan `01 - Auth > Login Admin` (atau `Login Doctor`) untuk mengisi `{{token}}`, atau `Register Customer (Auto Set customer_token)` untuk mengisi `{{customer_token}}` bagi folder `12 - Customer Portal (/portal/*)`.
 
 ---
 
@@ -82,6 +82,7 @@ Authorization: Bearer <TOKEN_SANCTUM>
 | `POST` | `/api/v1/auth/login` | Public (`throttle:login`) | Login `admin`, `doctor`, atau `customer` dan mengembalikan Bearer token Sanctum (`200`) |
 | `POST` | `/api/v1/auth/register` | Public (`throttle:register`) | Pendaftaran mandiri `customer` (membuat `users` + `owners` terhubung secara transaksional) & mengembalikan token (`201`) |
 | `GET` | `/api/v1/auth/me` | Auth (Active) | Profil user login saat ini (`200`) |
+| `PUT` | `/api/v1/auth/password` | Auth (Active, `throttle:password-change`) | Ganti kata sandi mandiri + pencabutan token perangkat lain (`200`) |
 | `POST` | `/api/v1/auth/logout` | Auth | Logout dan mencabut token aktif (`200`) |
 
 ---

@@ -123,4 +123,6 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    'seed_default_password' => env('SEED_DEFAULT_PASSWORD', 'password'),
+
 ];

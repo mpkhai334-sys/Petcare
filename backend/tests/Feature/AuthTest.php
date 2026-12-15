@@ -363,4 +363,100 @@ class AuthTest extends TestCase
             'password' => 'wrong-password',
         ])->assertStatus(429);
     }
+
+    public function test_authenticated_users_can_change_password_and_other_device_tokens_are_revoked(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'changepw@petcare.id',
+            'password' => Hash::make('OldPassword123!'),
+            'role' => 'doctor',
+            'is_active' => true,
+        ]);
+
+        $currentToken = $user->createToken('active-device')->plainTextToken;
+        $otherDeviceToken = $user->createToken('other-device')->plainTextToken;
+
+        $this->withHeader('Authorization', 'Bearer '.$currentToken)
+            ->putJson('/api/v1/auth/password', [
+                'current_password' => 'OldPassword123!',
+                'password' => 'NewPassword456!',
+                'password_confirmation' => 'NewPassword456!',
+            ])
+            ->assertStatus(200)
+            ->assertJson([
+                'message' => 'Kata sandi berhasil diperbarui. Sesi di perangkat lain telah dikeluarkan.',
+            ]);
+
+        $user->refresh();
+        $this->assertTrue(Hash::check('NewPassword456!', $user->password));
+        $this->assertFalse(Hash::check('OldPassword123!', $user->password));
+
+        $this->app['auth']->forgetGuards();
+
+        // Current device token remains valid
+        $this->withHeader('Authorization', 'Bearer '.$currentToken)
+            ->getJson('/api/v1/auth/me')
+            ->assertStatus(200);
+
+        $this->app['auth']->forgetGuards();
+
+        // Other device token was revoked
+        $this->withHeader('Authorization', 'Bearer '.$otherDeviceToken)
+            ->getJson('/api/v1/auth/me')
+            ->assertStatus(401);
+    }
+
+    public function test_change_password_rejects_wrong_current_password_and_same_password(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'wrongcurrent@petcare.id',
+            'password' => Hash::make('CurrentPass123!'),
+            'role' => 'customer',
+            'is_active' => true,
+        ]);
+
+        $token = $user->createToken('web')->plainTextToken;
+
+        $this->withHeader('Authorization', 'Bearer '.$token)
+            ->putJson('/api/v1/auth/password', [
+                'current_password' => 'WrongCurrent123!',
+                'password' => 'BrandNewPass456!',
+                'password_confirmation' => 'BrandNewPass456!',
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['current_password']);
+
+        $this->withHeader('Authorization', 'Bearer '.$token)
+            ->putJson('/api/v1/auth/password', [
+                'current_password' => 'CurrentPass123!',
+                'password' => 'CurrentPass123!',
+                'password_confirmation' => 'CurrentPass123!',
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['password']);
+
+        $this->assertTrue(Hash::check('CurrentPass123!', $user->fresh()->password));
+    }
+
+    public function test_change_password_requires_active_authentication(): void
+    {
+        $this->putJson('/api/v1/auth/password', [
+            'current_password' => 'OldPassword123!',
+            'password' => 'NewPassword456!',
+            'password_confirmation' => 'NewPassword456!',
+        ])->assertStatus(401);
+
+        $inactive = User::factory()->inactive()->create([
+            'password' => Hash::make('OldPassword123!'),
+        ]);
+
+        $this->withHeader('Authorization', 'Bearer '.$inactive->createToken('web')->plainTextToken)
+            ->putJson('/api/v1/auth/password', [
+                'current_password' => 'OldPassword123!',
+                'password' => 'NewPassword456!',
+                'password_confirmation' => 'NewPassword456!',
+            ])
+            ->assertStatus(403)
+            ->assertJson(['code' => 'ACCOUNT_DEACTIVATED']);
+    }
 }

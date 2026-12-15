@@ -28,6 +28,7 @@ Route::prefix('v1')->group(function () {
 
         Route::middleware('active')->group(function () {
             Route::get('auth/me', [AuthController::class, 'me']);
+            Route::put('auth/password', [AuthController::class, 'changePassword'])->middleware('throttle:password-change');
 
             // Shared Master Data & Transactional access (Admin & Doctor)
             Route::middleware('role:admin,doctor')->group(function () {

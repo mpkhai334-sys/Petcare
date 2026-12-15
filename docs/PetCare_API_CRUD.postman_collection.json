@@ -139,6 +139,22 @@
           }
         },
         {
+          "name": "Change Password (PUT)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"current_password\": \"password\",\n  \"password\": \"passwordBaru123\",\n  \"password_confirmation\": \"passwordBaru123\"\n}"
+            },
+            "url": "{{base_url}}/auth/password",
+            "description": "Ganti kata sandi mandiri untuk akun login aktif (otomatis mencabut token sesi di perangkat lain)."
+          }
+        },
+        {
           "name": "Logout",
           "request": {
             "method": "POST",

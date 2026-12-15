@@ -8,12 +8,12 @@ Dokumen ini merangkum hasil verifikasi teknis dan pengujian otomatis (**Backend 
 
 | Lapisan | Alat Uji / Verifikasi | Hasil Aktual | Status |
 |---|---|---|---|
-| **Frontend Automated Test** | `Vitest v5.1.2` + `React Testing Library` + `jsdom` | **13 file test, 41 test passed (0 failed)** (`31.99s`) | **Lulus (Live Run)** |
-| **Frontend Static Linter** | `oxlint v1.90.0` (`npm run lint`) | **0 warnings, 0 errors** (`83` file, `212ms`) | **Lulus (Live Run)** |
-| **Frontend Production Build** | `Vite v8.3.8` (`npm run build`) | **3.087 modul**, build **`3.02s`**, `0 chunk warning` | **Lulus (Live Run)** |
-| **Backend PHP Syntax Lint** | `php -l` (XAMPP PHP 8.2.12) | **154 file PHP backend**, `FAILED=0` | **Lulus (Live Run)** |
-| **Backend PHPUnit Suite** | `PHPUnit 12` (`docker compose exec app php artisan test`) | **16 Feature suites (155 test methods)** + 1 Unit (`ExampleTest`), **18 migrasi** | **Siap Uji di Docker** *(tidak dieksekusi di host Windows karena `vendor/` & Docker tidak terpasang)* |
-| **Postman Collection JSON** | `docs/PetCare_API_CRUD.postman_collection.json` (`JSON.parse`) | **13 folder, 95 request** valid JSON | **Terverifikasi (Live Run)** |
+| **Frontend Automated Test** | `Vitest v5.1.2` + `React Testing Library` + `jsdom` | **14 file test, 44 test passed (0 failed)** (`27.59s`) | **Lulus (Live Run)** |
+| **Frontend Static Linter** | `oxlint v1.90.0` (`npm run lint`) | **0 warnings, 0 errors** (`86` file, `178ms`) | **Lulus (Live Run)** |
+| **Frontend Production Build** | `Vite v8.3.8` (`npm run build`) | **3.089 modul**, build **`2.51s`**, `0 chunk warning` | **Lulus (Live Run)** |
+| **Backend PHP Syntax Lint** | `php -l` (XAMPP PHP 8.2.12) | **155 file PHP backend**, `FAILED=0` | **Lulus (Live Run)** |
+| **Backend PHPUnit Suite** | `PHPUnit 12` (`docker compose exec app php artisan test`) | **16 Feature suites (158 test methods)** + 1 Unit (`ExampleTest`), **18 migrasi** | **Siap Uji di Docker** *(tidak dieksekusi di host Windows karena `vendor/` & Docker tidak terpasang)* |
+| **Postman Collection JSON** | `docs/PetCare_API_CRUD.postman_collection.json` (`JSON.parse`) | **13 folder, 96 request** valid JSON | **Terverifikasi (Live Run)** |
 | **Diagram SRS & SDD SVG** | XML Parser (`docs/diagrams/*.svg`) | **9 file SVG** valid well-formed XML | **Terverifikasi (Live Run)** |
 
 ---
@@ -37,13 +37,14 @@ Konfigurasi pengujian tersedia di [`frontend/vite.config.js`](../frontend/vite.c
 | 11 | `src/pages/VaccinationsPage.test.jsx` | 2 | Mode read+delete untuk `admin` (ConfirmDialog hapus Buku Vaksin) & pencatatan entri vaksinasi baru oleh `doctor` |
 | 12 | `src/pages/ChatPage.test.jsx` | 1 | Memilih percakapan dari inbox, mengirim balasan pesan, dropdown `assign` dokter khusus `admin`, dan blokir composer saat status `closed` |
 | 13 | `src/pages/portal/CustomerPortalPages.test.jsx` | 4 | `PortalPetsPage` (daftar & tambah hewan), `PortalBookingsPage` (daftar & pembatalan booking), `PortalChatPage` (thread, kirim pesan, & guard `closed`), dan `PortalVaccinationsPage` (Buku Vaksin Customer + detail) |
-| **Total** | **13 Test Suites** | **41 Tests** | **41 passed, 0 failed (`npm test`)** |
+| 14 | `src/components/auth/ChangePasswordModal.test.jsx` | 3 | Validasi konfirmasi & kata sandi sama dengan Zod, submit sukses `PUT /auth/password`, serta tampilkan error server `422` pada `current_password` |
+| **Total** | **14 Test Suites** | **44 Tests** | **44 passed, 0 failed (`npm test`)** |
 
 ---
 
 ## 3. Pengujian Backend Integrasi E2E, Regresi, Buku Vaksin, & Customer Portal (Laravel PHPUnit)
 
-Kode test backend berada di [`backend/tests/Feature/`](../backend/tests/Feature/) dengan total **16 Feature suites (155 metode pengujian)** + 1 Unit test (`ExampleTest.php`), mencakup seluruh modul inti serta suite tambahan:
+Kode test backend berada di [`backend/tests/Feature/`](../backend/tests/Feature/) dengan total **16 Feature suites (158 metode pengujian)** + 1 Unit test (`ExampleTest.php`), mencakup seluruh modul inti serta suite tambahan:
 - [`Integration/ClinicWorkflowTest.php`](../backend/tests/Feature/Integration/ClinicWorkflowTest.php) — Alur klinis E2E penuh lintas modul (Healthcheck → Login → Master Data → Booking & Anti-Bentrok → Reservasi Ruangan → EMR + Upload Private → Sinkronisasi Pet/Booking/Room → Dashboard → Chat & Close → Guard `409` → Logout), isolasi RBAC lintas dokter, dan pencabutan token otomatis saat staf dinonaktifkan.
 - [`AuditRegressionTest.php`](../backend/tests/Feature/AuditRegressionTest.php) — Pengujian regresi keamanan & hardening audit (proteksi timing login, `ACCOUNT_DEACTIVATED`, normalisasi tanggal/timezone reservasi, lampiran private storage disk, anti `sender_type` spoofing, snapshot harga booking, `SecurityHeadersMiddleware`, dan broadcasting channel auth).
 - [`Portal/CustomerPortalTest.php`](../backend/tests/Feature/Portal/CustomerPortalTest.php) — Pengujian isolasi penuh Customer Portal (`POST /auth/register`, profil, hewan, booking mandiri, EMR read-only + lampiran private, chat 2 arah, dan penolakan akses lintas `owner_id` maupun akses endpoint staf).
@@ -56,7 +57,7 @@ Kode test backend berada di [`backend/tests/Feature/`](../backend/tests/Feature/
 
 | Modul / Fitur | Admin | Dokter Hewan | Customer (`owner`) | Verifikasi |
 |---|---|---|---|---|
-| **Auth (`/auth/login`, `/auth/register`, `/auth/me`, `/auth/logout`)** | ✅ Login/Me/Logout | ✅ Login/Me/Logout | ✅ Register & Login | Rate limit `throttle:login`/`register`, blokir akun nonaktif (`403`), token expired (`401`) |
+| **Auth (`/auth/login`, `/auth/register`, `/auth/me`, `/auth/password`, `/auth/logout`)** | ✅ Login/Me/Pass/Logout | ✅ Login/Me/Pass/Logout | ✅ Register/Login/Pass | Rate limit `throttle:login`/`register`/`password-change`, blokir akun nonaktif (`403`), token expired (`401`) |
 | **Master Data (`owners`, `pets`)** | ✅ CRUD Penuh | ✅ CRU (`DELETE` → `403`) | 🚫 Endpoint staf (`403`) | Guard `409 Conflict` + UI sembunyikan hapus untuk Dokter |
 | **Katalog (`services`, `rooms`) & Staf (`/users`)** | ✅ CRUD Penuh | 👁️ Read katalog; `/users` → `403` | ✅ Katalog publik portal | `RoleRoute` + sidebar hide `/staff` + backend `role:admin` |
 | **Booking & Reservasi** | ✅ Semua jadwal (`done` → `403`) | ✅ Jadwal sendiri & `done` | ✅ Booking milik sendiri | Lock baris `lockForUpdate()`, anti-bentrok, tombol `Selesai` khusus Dokter |

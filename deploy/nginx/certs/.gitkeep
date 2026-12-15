@@ -1,0 +1,3 @@
+# Taruh Cloudflare Origin Certificate di VPS pada folder ini (JANGAN di-commit ke Git):
+# - origin.pem (Origin Certificate)
+# - origin.key (Private Key)

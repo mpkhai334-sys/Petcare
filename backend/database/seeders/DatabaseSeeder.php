@@ -15,17 +15,26 @@ use App\Models\VaccinationRecord;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use RuntimeException;
 
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        $defaultPassword = trim((string) config('app.seed_default_password', 'password'));
+
+        if (app()->isProduction() && ($defaultPassword === '' || $defaultPassword === 'password' || strlen($defaultPassword) < 10)) {
+            throw new RuntimeException(
+                'SEED_DEFAULT_PASSWORD wajib diset minimal 10 karakter (bukan "password") saat seeding di environment production.'
+            );
+        }
+
         // ── 1. Users ─────────────────────────────────────────────
         $admin = User::firstOrCreate(
             ['email' => 'admin@petcare.id'],
             [
                 'name' => 'Admin PetCare',
-                'password' => Hash::make('password'),
+                'password' => Hash::make($defaultPassword),
                 'role' => 'admin',
                 'specialization' => null,
                 'is_active' => true,
@@ -40,7 +49,7 @@ class DatabaseSeeder extends Seeder
             ['email' => $d['email']],
             [
                 'name' => $d['name'],
-                'password' => Hash::make('password'),
+                'password' => Hash::make($defaultPassword),
                 'role' => 'doctor',
                 'specialization' => $d['specialization'],
                 'is_active' => true,
@@ -87,17 +96,26 @@ class DatabaseSeeder extends Seeder
             ['Tono Basuki',  '081011121314'], ['Umi Kalsum',    '082122232425'],
         ];
 
+        $petNames = [
+            'Mochi', 'Milo', 'Luna', 'Bruno', 'Oreo', 'Ciko', 'Kiki', 'Neko',
+            'Boby', 'Puffy', 'Cinnamon', 'Choco', 'Bella', 'Max', 'Simba', 'Toby',
+            'Kuro', 'Sora', 'Bubu', 'Lulu', 'Zorro', 'Koko', 'Mimi', 'Leo',
+            'Nala', 'Moka', 'Biscuit', 'Snowy', 'Rico', 'Peanut', 'Kira', 'Miko',
+            'Boba', 'Yuki', 'Piko', 'Taro', 'Poppy', 'Loki', 'Ruby', 'Mambo',
+        ];
+
         $speciesList = ['dog', 'cat', 'other'];
         $genderList = ['male', 'female'];
         $breedDog = ['Labrador', 'Poodle', 'Shih Tzu', 'Beagle', 'Golden Retriever'];
         $breedCat = ['Persian', 'Maine Coon', 'Domestic', 'Siamese', 'Angora'];
 
         $pets = collect();
+        $petNameIndex = 0;
 
         foreach ($ownerData as [$ownerName, $phone]) {
             $owner = Owner::create(['name' => $ownerName, 'phone' => $phone]);
 
-            $count = rand(1, 2);
+            $count = random_int(1, 2);
             for ($i = 0; $i < $count; $i++) {
                 $species = $speciesList[array_rand($speciesList)];
                 $breed = match ($species) {
@@ -105,15 +123,17 @@ class DatabaseSeeder extends Seeder
                     'cat' => $breedCat[array_rand($breedCat)],
                     default => null,
                 };
+                $birthDate = Carbon::now()->subDays(random_int(45, 2900))->format('Y-m-d');
                 $pets->push(Pet::create([
                     'owner_id' => $owner->id,
-                    'name' => fake()->firstName(),
+                    'name' => $petNames[$petNameIndex % count($petNames)],
                     'species' => $species,
                     'breed' => $breed,
                     'gender' => $genderList[array_rand($genderList)],
-                    'birth_date' => fake()->dateTimeBetween('-8 years', '-1 month')->format('Y-m-d'),
-                    'weight' => round(rand(10, 350) / 10, 1),
+                    'birth_date' => $birthDate,
+                    'weight' => round(random_int(10, 350) / 10, 1),
                 ]));
+                $petNameIndex++;
             }
         }
 
@@ -122,14 +142,50 @@ class DatabaseSeeder extends Seeder
         $allDoctors = $doctors->values();
         $allPets = $pets->values();
 
+        $complaints = [
+            'Nafsu makan menurun sejak 2 hari terakhir dan terlihat lesu.',
+            'Jadwal vaksinasi tahunan rutin dan pemeriksaan kondisi umum.',
+            'Sering menggaruk area telinga dan muncul kemerahan pada kulit.',
+            'Bau mulut menyengat dan terdapat karang gigi yang menebal.',
+            'Konsultasi persiapan prosedur sterilisasi dan pemeriksaan pra-bedah.',
+            'Muntah ringan setelah makan dan feses agak lembek sejak kemarin.',
+            'Pemeriksaan rutin pasca pemulihan serta cek berat badan berkala.',
+            'Bulu rontok cukup banyak di bagian punggung dan sekitar leher.',
+        ];
+
+        $diagnoses = [
+            'Kondisi umum stabil, layak diberikan vaksinasi booster tahunan.',
+            'Dermatitis alergi ringan disertai iritasi lokal pada permukaan kulit.',
+            'Kalkulus dental derajat sedang dengan gingivitis ringan.',
+            'Gastritis ringan kemungkinan akibat perubahan pola makan mendadak.',
+            'Otitis eksterna ringan akibat penumpukan serumen di liang telinga.',
+            'Hasil pemeriksaan fisik dan parameter vital dalam batas normal.',
+        ];
+
+        $treatments = [
+            'Pemberian vaksin sesuai jadwal dan observasi reaksi pasca suntik 15 menit.',
+            'Pembersihan area kulit terdampak serta aplikasi salep antiinflamasi topikal.',
+            'Tindakan scaling ultrasonik, pemolesan gigi, dan pembilasan antiseptik oral.',
+            'Pemberian terapi suportif saluran cerna dan edukasi diet lunak 3 hari.',
+            'Pembersihan liang telinga dengan cairan pembersih khusus dan tetes telinga.',
+            'Pemeriksaan fisik menyeluruh, pengecekan suhu tubuh, dan suplementasi vitamin.',
+        ];
+
+        $prescriptions = [
+            'Vitamin nafsu makan 1x sehari selama 7 hari setelah makan.',
+            'Salep topikal dioles tipis 2x sehari pada area kemerahan selama 5 hari.',
+            'Obat tetes telinga 2 tetes tiap pagi dan malam selama 7 hari.',
+            'Probiotik hewan 1 sachet dicampur pakan basah 1x sehari selama 5 hari.',
+        ];
+
         $bookingCounter = [];
 
         for ($i = 0; $i < 50; $i++) {
             $pet = $allPets->random();
             $service = $services->random();
             $doctor = $allDoctors->random();
-            $date = Carbon::now()->subDays(rand(0, 90))->format('Y-m-d');
-            $startHour = rand(8, 16);
+            $date = Carbon::now()->subDays(random_int(0, 90))->format('Y-m-d');
+            $startHour = random_int(8, 16);
             $startTime = sprintf('%02d:00:00', $startHour);
             $endTime = Carbon::createFromFormat('H:i:s', $startTime)
                 ->addMinutes($service->duration_minutes)
@@ -140,7 +196,7 @@ class DatabaseSeeder extends Seeder
             // Generate unique code: BK-YYYYMMDD-NNN
             $dateKey = str_replace('-', '', $date);
             $bookingCounter[$dateKey] = ($bookingCounter[$dateKey] ?? 0) + 1;
-            $code = 'BK-'.$dateKey.'-'.str_pad($bookingCounter[$dateKey], 3, '0', STR_PAD_LEFT);
+            $code = 'BK-'.$dateKey.'-'.str_pad((string) $bookingCounter[$dateKey], 3, '0', STR_PAD_LEFT);
 
             $booking = Booking::create([
                 'code' => $code,
@@ -153,7 +209,7 @@ class DatabaseSeeder extends Seeder
                 'end_time' => $endTime,
                 'price' => $service->price,
                 'status' => $status,
-                'complaint' => fake()->sentence(6),
+                'complaint' => $complaints[array_rand($complaints)],
                 'created_by' => $admin->id,
             ]);
 
@@ -163,12 +219,12 @@ class DatabaseSeeder extends Seeder
                     'booking_id' => $booking->id,
                     'pet_id' => $pet->id,
                     'doctor_id' => $doctor->id,
-                    'diagnosis' => fake()->sentence(8),
-                    'treatment' => fake()->sentence(10),
-                    'prescription' => fake()->boolean(60) ? fake()->sentence(6) : null,
+                    'diagnosis' => $diagnoses[array_rand($diagnoses)],
+                    'treatment' => $treatments[array_rand($treatments)],
+                    'prescription' => random_int(1, 100) <= 60 ? $prescriptions[array_rand($prescriptions)] : null,
                     'weight_at_visit' => $pet->weight,
-                    'follow_up_date' => fake()->boolean(40)
-                        ? Carbon::parse($date)->addDays(rand(7, 30))->format('Y-m-d')
+                    'follow_up_date' => random_int(1, 100) <= 40
+                        ? Carbon::parse($date)->addDays(random_int(7, 30))->format('Y-m-d')
                         : null,
                 ]);
             }
@@ -214,27 +270,55 @@ class DatabaseSeeder extends Seeder
         }
 
         // ── 6. Conversations (5 sample) ───────────────────────────
+        $conversationSamples = [
+            [
+                'subject' => 'Konsultasi pasca vaksinasi',
+                'owner_body' => 'Halo dok, setelah vaksin kemarin hewan saya agak mengantuk, apakah masih wajar?',
+                'staff_body' => 'Halo! Mengantuk ringan 24 jam pertama pasca vaksin masih wajar. Pastikan tetap mau minum dan pantau jika muncul demam tinggi atau muntah.',
+            ],
+            [
+                'subject' => 'Jadwal perawatan gigi',
+                'owner_body' => 'Selamat siang dok, apakah perlu puasa sebelum tindakan scaling gigi besok pagi?',
+                'staff_body' => 'Selamat siang! Betul, mohon dipuasakan makan 8 jam sebelum jadwal tindakan, air minum tetap boleh diberikan sampai 2 jam sebelumnya.',
+            ],
+            [
+                'subject' => 'Keluhan kulit gatal',
+                'owner_body' => 'Dok, salep kulitnya sudah dioles 3 hari dan kemerahannya mulai berkurang. Apa tetap dilanjut sampai hari ke-5?',
+                'staff_body' => 'Bagus sekali perkembangannya. Tetap lanjutkan sampai 5 hari penuh ya supaya iritasinya benar-benar tuntas.',
+            ],
+            [
+                'subject' => 'Persiapan sterilisasi',
+                'owner_body' => 'Halo dok, saya ingin menanyakan estimasi pemulihan pasca operasi steril untuk kucing betina.',
+                'staff_body' => 'Halo! Umumnya pemulihan luka luar membutuhkan 7 sampai 10 hari dengan pemakaian collar pelindung agar jahitan tidak dijilat.',
+            ],
+            [
+                'subject' => 'Kontrol nafsu makan',
+                'owner_body' => 'Dok, hari ini nafsu makannya sudah mulai membaik setelah diberi pakan basah hangat.',
+                'staff_body' => 'Syukurlah! Lanjutkan pakan lunak dalam porsi kecil tapi sering selama 2 hari ke depan, lalu transisikan kembali ke pakan biasa secara bertahap.',
+            ],
+        ];
+
         $owners = Owner::all();
-        for ($i = 0; $i < 5; $i++) {
-            $assignedDoctor = $allDoctors->random();
+        foreach ($conversationSamples as $idx => $sample) {
+            $assignedDoctor = $allDoctors[$idx % $allDoctors->count()];
             $conv = Conversation::create([
-                'owner_id' => $owners->random()->id,
+                'owner_id' => $owners[$idx % $owners->count()]->id,
                 'doctor_id' => $assignedDoctor->id,
-                'subject' => fake()->sentence(4),
+                'subject' => $sample['subject'],
                 'status' => 'open',
-                'last_message_at' => now(),
+                'last_message_at' => now()->subMinutes(15 * ($idx + 1)),
             ]);
 
             $conv->messages()->create([
                 'sender_type' => 'owner',
                 'sender_id' => null,
-                'body' => fake()->paragraph(),
+                'body' => $sample['owner_body'],
             ]);
             $conv->messages()->create([
                 'sender_type' => 'staff',
                 'sender_id' => $assignedDoctor->id,
-                'body' => fake()->paragraph(),
-                'read_at' => now(),
+                'body' => $sample['staff_body'],
+                'read_at' => now()->subMinutes(10 * ($idx + 1)),
             ]);
         }
     }
