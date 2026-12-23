@@ -36,3 +36,6 @@ Thumbs.db
 # AI agent files
 backend/AGENTS.md
 backend/CLAUDE.md
+
+# Office lock files
+~$*
