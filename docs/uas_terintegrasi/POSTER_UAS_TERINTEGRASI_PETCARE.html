@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Poster Project UAS Terintegrasi — PetCare (Kelompok Ambalogi)</title>
+  <style>
+    @page {
+      size: 1080px 1580px;
+      margin: 0;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      width: 1080px;
+      height: 1580px;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(180deg, #f4f8ff 0%, #eef5ff 100%);
+      color: #0f172a;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    /* HEADER */
+    .header {
+      position: relative;
+      background: linear-gradient(135deg, #03153a 0%, #0a368a 60%, #1155cc 100%);
+      color: #ffffff;
+      padding: 28px 42px 34px;
+      border-bottom: 5px solid #facc15;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+    .header-kicker {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 2.2px;
+      color: #2dd4bf;
+      text-transform: uppercase;
+    }
+    .header-title {
+      font-size: 56px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      line-height: 1.05;
+      margin-top: 4px;
+    }
+    .header-sub {
+      margin-top: 8px;
+      font-size: 17px;
+      font-weight: 600;
+      color: #e2e8f0;
+    }
+    .header-sub span {
+      color: #fde047;
+      font-weight: 800;
+    }
+    .logo-box {
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 6px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+      flex-shrink: 0;
+    }
+    .logo-box img {
+      display: block;
+      width: 96px;
+      height: auto;
+      border-radius: 6px;
+    }
+
+    /* MAIN CONTENT */
+    .content {
+      padding: 18px 34px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      flex: 1;
+    }
+
+    /* ROW 1: 4 METADATA COLUMNS */
+    .meta-strip {
+      background: linear-gradient(180deg, #ffffff 0%, #eff6ff 100%);
+      border: 1.5px solid #bfdbfe;
+      border-radius: 18px;
+      padding: 14px 18px;
+      display: grid;
+      grid-template-columns: 1.15fr 1.15fr 1.05fr 0.95fr;
+      gap: 14px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+    }
+    .meta-col {
+      padding-right: 12px;
+      border-right: 1.5px solid #dbeafe;
+    }
+    .meta-col:last-child {
+      padding-right: 0;
+      border-right: none;
+    }
+    .meta-title {
+      font-size: 13.5px;
+      font-weight: 900;
+      text-transform: uppercase;
+      margin-bottom: 5px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .meta-title.navy { color: #0f295c; }
+    .meta-title.gold { color: #b45309; }
+    .meta-text {
+      font-size: 11.4px;
+      line-height: 1.38;
+      color: #1e293b;
+    }
+    .meta-text ul {
+      padding-left: 14px;
+      margin-top: 2px;
+    }
+
+    /* TWO-COLUMN CARDS */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .card {
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 18px;
+      padding: 15px 18px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+      display: flex;
+      gap: 13px;
+      align-items: flex-start;
+    }
+    .icon-pill {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #0d5bd9 0%, #1d4ed8 100%);
+      color: #ffffff;
+      font-size: 20px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 3px 8px rgba(29, 78, 216, 0.25);
+    }
+    .card-title {
+      font-size: 16.5px;
+      font-weight: 900;
+      color: #0b1d3a;
+      margin-bottom: 5px;
+    }
+    .card-body {
+      font-size: 11.8px;
+      line-height: 1.42;
+      color: #334155;
+    }
+    .card-body p + p {
+      margin-top: 4px;
+    }
+    .card-body strong {
+      color: #0f172a;
+    }
+
+    /* CENTER SHOWCASE: LAPTOP MOCKUP + FITUR UTAMA */
+    .showcase {
+      display: grid;
+      grid-template-columns: 1.42fr 1fr;
+      gap: 18px;
+      align-items: center;
+    }
+    .laptop-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .laptop-screen {
+      width: 100%;
+      background: #0f172a;
+      border: 8px solid #1e293b;
+      border-bottom-width: 10px;
+      border-radius: 18px 18px 4px 4px;
+      overflow: hidden;
+      box-shadow: 0 12px 26px rgba(15, 23, 42, 0.22);
+      position: relative;
+    }
+    .laptop-screen img.main-shot {
+      display: block;
+      width: 100%;
+      height: 318px;
+      object-fit: cover;
+      object-position: top left;
+    }
+    .ai-inset {
+      position: absolute;
+      right: 10px;
+      bottom: 10px;
+      width: 54%;
+      border: 2.5px solid #14b8a6;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+      background: #ffffff;
+    }
+    .ai-inset img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    .ai-inset-cap {
+      background: #091a34;
+      color: #5eead4;
+      font-size: 9.5px;
+      font-weight: 800;
+      text-align: center;
+      padding: 3px 6px;
+    }
+    .laptop-base {
+      width: 106%;
+      height: 13px;
+      background: linear-gradient(90deg, #94a3b8 0%, #e2e8f0 50%, #64748b 100%);
+      border-radius: 0 0 14px 14px;
+      box-shadow: 0 4px 8px rgba(15, 23, 42, 0.18);
+    }
+    .shot-caption {
+      margin-top: 5px;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #0f3d7a;
+    }
+
+    .features-card {
+      background: #ffffff;
+      border: 1.5px solid #bfdbfe;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+    }
+    .features-head {
+      background: linear-gradient(135deg, #0a368a 0%, #1d4ed8 100%);
+      color: #ffffff;
+      padding: 11px 18px;
+      font-size: 18px;
+      font-weight: 900;
+      border-bottom: 3px solid #facc15;
+    }
+    .features-list {
+      padding: 14px 18px 16px;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .features-list li {
+      font-size: 12.2px;
+      line-height: 1.38;
+      color: #1e293b;
+      padding-left: 16px;
+      position: relative;
+    }
+    .features-list li::before {
+      content: "•";
+      position: absolute;
+      left: 0;
+      top: -1px;
+      color: #1d4ed8;
+      font-weight: 900;
+      font-size: 16px;
+    }
+    .live-badge {
+      margin: 0 18px 14px;
+      background: #ecfdf5;
+      border: 1px solid #6ee7b7;
+      color: #065f46;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 6px 10px;
+      border-radius: 10px;
+      text-align: center;
+    }
+
+    /* QA STRIP */
+    .qa-card {
+      background: linear-gradient(90deg, #e0f7f2 0%, #e6f4ff 100%);
+      border: 1.5px solid #5eead4;
+      border-radius: 18px;
+      padding: 14px 18px;
+      display: flex;
+      gap: 14px;
+      align-items: center;
+    }
+    .qa-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 4px;
+      font-size: 12.4px;
+      color: #0f172a;
+    }
+
+    /* FOOTER */
+    .footer {
+      background: linear-gradient(135deg, #03153a 0%, #092c74 65%, #0e44a8 100%);
+      color: #ffffff;
+      padding: 20px 38px;
+      border-top: 4px solid #facc15;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .footer-title {
+      font-size: 20px;
+      font-weight: 900;
+      color: #2dd4bf;
+      border-left: 4px solid #facc15;
+      padding-left: 10px;
+      margin-bottom: 10px;
+      letter-spacing: 1px;
+    }
+    .footer-links {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12.5px;
+      color: #e2e8f0;
+    }
+    .footer-links strong {
+      color: #ffffff;
+    }
+    .qr-group {
+      display: flex;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+    .qr-box {
+      background: #ffffff;
+      color: #091a34;
+      border-radius: 14px;
+      padding: 8px 10px;
+      width: 128px;
+      text-align: center;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+    }
+    .qr-box img {
+      width: 98px;
+      height: 98px;
+      display: block;
+      margin: 0 auto 4px;
+    }
+    .qr-label {
+      font-size: 10.5px;
+      font-weight: 900;
+      line-height: 1.2;
+    }
+  </style>
+</head>
+<body>
+  <!-- HEADER -->
+  <header class="header">
+    <div>
+      <div class="header-kicker">PROJECT UAS TERINTEGRASI</div>
+      <div class="header-title">PETCARE</div>
+      <div class="header-sub">
+        Manajemen Klinik Hewan, Buku Vaksin Digital &amp; Triase Gejala Cerdas &nbsp;/&nbsp; <span>AI-Powered Digital Product</span>
+      </div>
+    </div>
+    <div class="logo-box">
+      <img src="palcomtech_logo.png" alt="ITB PalComTech" />
+    </div>
+  </header>
+
+  <!-- BODY -->
+  <main class="content">
+    <!-- ROW 1: 4 METADATA COLUMNS -->
+    <section class="meta-strip">
+      <div class="meta-col">
+        <div class="meta-title navy">🎯 1. CPMK</div>
+        <div class="meta-text">
+          Mampu merancang aplikasi web full-stack terintegrasi basis data, menerapkan fitur AI secara etis &amp; aman, menganalisis insight bisnis digital, serta menguji kualitas sistem (Alpha &amp; Beta).
+        </div>
+      </div>
+      <div class="meta-col">
+        <div class="meta-title gold">👥 2. NAMA TIM (AMBALOGI • R.2.5)</div>
+        <div class="meta-text">
+          <strong>Ketua:</strong> M. Pandu Khairullah (011250002)<br />
+          • Reza Daffa Prananda (011250043)<br />
+          • Muhammad Aslam Faizin (011250009)<br />
+          • Muhammad Akbar Bahama (011250019)<br />
+          <em>(Informatika, Sistem Informasi, Bisnis Digital)</em>
+        </div>
+      </div>
+      <div class="meta-col">
+        <div class="meta-title navy">📖 3. NAMA MK</div>
+        <div class="meta-text">
+          Project gabungan mata kuliah:
+          <ul>
+            <li>Metode Pengujian (QA)</li>
+            <li>Pemrograman Web Lanjutan &amp; RPL</li>
+            <li>Analisis &amp; Perancangan Sistem</li>
+            <li>Implementasi &amp; Etika AI</li>
+            <li>Bisnis Digital &amp; Technopreneurship</li>
+          </ul>
+        </div>
+      </div>
+      <div class="meta-col">
+        <div class="meta-title gold">👤 4. DOSEN PENGAMPU</div>
+        <div class="meta-text">
+          • <strong>Atin Triwahyuni, S.T., M.Eng.</strong><br />
+          &nbsp;&nbsp;<em>(Metode Pengujian)</em><br />
+          • <strong>Intra Swadaya Hidayat</strong><br />
+          &nbsp;&nbsp;<em>(Pemrograman Web Lanjutan)</em><br />
+          • <em>[+ Dosen MK Terintegrasi]</em>
+        </div>
+      </div>
+    </section>
+
+    <!-- ROW 2: MASALAH & SOLUSI -->
+    <section class="grid-2">
+      <div class="card">
+        <div class="icon-pill">👥</div>
+        <div>
+          <div class="card-title">Masalah &amp; target pengguna</div>
+          <div class="card-body">
+            <p><strong>Masalah:</strong> Pemilik hewan bingung menilai urgensi gejala awal di rumah, antre lama tanpa kepastian jadwal, &amp; buku vaksin kertas mudah hilang; klinik rawan bentrok jadwal dokter/ruangan.</p>
+            <p><strong>Target:</strong> Pemilik hewan (<em>customer</em>) serta Admin &amp; Dokter Hewan klinik.</p>
+            <p><strong>Mini Research:</strong> Survei pemilik kucing/anjing (instrumen siap di folder dokumentasi; <em>[isi N responden &amp; temuan % pasca-survei]</em>).</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="icon-pill">💡</div>
+        <div>
+          <div class="card-title">Solusi &amp; value proposition</div>
+          <div class="card-body">
+            <p><strong>Solusi:</strong> Platform web <strong>petcareku.web.id</strong> yang menyatukan Asisten AI triase gejala, booking anti-bentrok, EMR, Buku Vaksin Digital, &amp; Chat Realtime.</p>
+            <p><strong>Pembeda:</strong> <em>Hybrid AI</em> (Gemini + Local Rule Engine) anti-down yang langsung mengisi awal (<em>pre-fill</em>) booking dengan kontrol penuh manusia.</p>
+            <p><strong>Model Bisnis:</strong> B2B SaaS langganan bulanan klinik; gratis untuk pemilik hewan.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ROW 3: LAPTOP SCREENSHOT AKTUAL + FITUR UTAMA -->
+    <section class="showcase">
+      <div class="laptop-wrap">
+        <div class="laptop-screen">
+          <img class="main-shot" src="evidence/02_admin_dashboard_ai_insight.png" alt="Screenshot Aktual PetCare Dashboard & AI Clinic Insight" />
+          <div class="ai-inset">
+            <img src="evidence/04_portal_ai_triage_result.png" alt="Screenshot Aktual Portal AI Assistant" />
+            <div class="ai-inset-cap">Portal Pelanggan: PetCare AI Assistant &amp; Human Oversight</div>
+          </div>
+        </div>
+        <div class="laptop-base"></div>
+        <div class="shot-caption">Tangkapan Layar Aktual Produk Live: Dashboard Staf + AI Clinic Insight &amp; Customer Portal AI Assistant</div>
+      </div>
+
+      <div class="features-card">
+        <div class="features-head">⚙️ Fitur utama</div>
+        <ul class="features-list">
+          <li><strong>Login &amp; RBAC 3 Peran:</strong> Sanctum token (<em>Admin</em>, <em>Doctor</em>, <em>Customer</em>) + rate limiter &amp; ganti sandi.</li>
+          <li><strong>CRUD &amp; 14 Tabel Relasional:</strong> Pasien, katalog, booking anti-bentrok, reservasi ruangan, EMR private, &amp; <strong>Buku Vaksin Digital</strong>.</li>
+          <li><strong>Dashboard Analitik:</strong> KPI pendapatan/kunjungan, grafik Recharts tren &amp; spesies, jadwal harian.</li>
+          <li><strong>2 Fitur Hybrid AI:</strong> <em>PetCare AI Assistant</em> (triase gejala &amp; rekomendasi layanan/dokter) + <em>AI Clinic Insight</em>.</li>
+          <li><strong>Chat Konsultasi Realtime:</strong> WebSocket Laravel Reverb 2 arah dengan lampiran terproteksi.</li>
+        </ul>
+        <div class="live-badge">✓ Live Production Aktif di https://petcareku.web.id</div>
+      </div>
+    </section>
+
+    <!-- ROW 4: ARSITEKTUR & ETIKA AI -->
+    <section class="grid-2">
+      <div class="card">
+        <div class="icon-pill">🗄️</div>
+        <div>
+          <div class="card-title">Arsitektur &amp; teknologi</div>
+          <div class="card-body">
+            <p><strong>Stack:</strong> React 19 + Vite 8 + Tailwind v4 • Laravel 13 REST API + Sanctum + Reverb • MySQL 8.0 • Google Gemini 2.5 Flash + Local Rule Engine.</p>
+            <p><strong>Metode &amp; Deploy:</strong> Iterative Incremental + TDD; Docker Compose 5 Container di Cloud VPS Ubuntu 24.04 + Cloudflare Full (Strict) SSL.</p>
+            <p><strong>ERD Inti:</strong> <code>users</code>, <code>owners</code>, <code>pets</code>, <code>services</code>, <code>rooms</code>, <code>bookings</code>, <code>reservations</code>, <code>medical_records</code>, <code>vaccination_records</code>, <code>conversations</code>, <code>ai_triage_logs</code>.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="icon-pill">🤖</div>
+        <div>
+          <div class="card-title">Data, AI &amp; etika</div>
+          <div class="card-body">
+            <p><strong>Alur AI:</strong> Keluhan anonim + konteks DB → Gemini JSON / Local Fallback → Urgensi, tips aman &amp; layanan/dokter aktif → Verifikasi pengguna.</p>
+            <p><strong>Insight Bisnis:</strong> Analisis tren kunjungan &amp; deteksi booster vaksin terlambat/7 hari ke depan untuk retensi pasien.</p>
+            <p><strong>Etika AI:</strong> Zero-PII keluar, wajib consent &amp; fitur <em>Hapus Riwayat</em>, badge mesin transparan, filter anti-dosis obat, &amp; <em>Human Oversight</em>.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ROW 5: HASIL PENGUJIAN -->
+    <section class="qa-card">
+      <div class="icon-pill" style="background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);">✓</div>
+      <div>
+        <div class="card-title" style="margin-bottom: 3px;">Hasil pengujian (Quality Assurance)</div>
+        <div class="qa-metrics">
+          <span><strong>Alpha:</strong> 10/10 skenario sistem LULUS (100% pasca-retest) • <strong>182 PHPUnit + 48 Vitest PASS</strong></span>
+          <span><strong>Beta:</strong> 5 pengguna × 5 tugas nyata <em>[__/25 berhasil — isi setelah uji Beta]</em></span>
+        </div>
+        <div class="card-body">
+          <strong>Temuan &amp; perbaikan utama:</strong> Sinkronisasi async pre-fill dropdown booking dari Asisten AI, proteksi cache refresh sekali-pakai pada AI Clinic Insight, deduplikasi booster vaksin lintas dokter, serta guardrail server anti-dosis obat &amp; <em>emergency safety floor</em> (<code>BUG-01</code> s.d. <code>BUG-06</code> tuntas).
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div>
+      <div class="footer-title">DEMO PRODUK &amp; REPOSITORI</div>
+      <div class="footer-links">
+        <div>▶ <strong>Demo Live:</strong> https://petcareku.web.id</div>
+        <div>🐙 <strong>GitHub:</strong> https://github.com/mpkhai334-sys/Petcare</div>
+        <div>📄 <strong>Dokumentasi QA &amp; Etika AI:</strong> github.com/mpkhai334-sys/Petcare/tree/feat/petcare-hybrid-ai/docs/uas_terintegrasi</div>
+      </div>
+    </div>
+
+    <div class="qr-group">
+      <div class="qr-box">
+        <img src="qr_demo_petcare.png" alt="QR Link Demo" />
+        <div class="qr-label">QR Link<br />Demo Live</div>
+      </div>
+      <div class="qr-box">
+        <img src="qr_dokumentasi_petcare.png" alt="QR Link Dokumentasi" />
+        <div class="qr-label">QR Link<br />Dokumentasi</div>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
