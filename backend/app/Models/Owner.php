@@ -39,4 +39,9 @@ class Owner extends Model
     {
         return $this->hasMany(Conversation::class);
     }
+
+    public function aiTriageLogs(): HasMany
+    {
+        return $this->hasMany(AiTriageLog::class);
+    }
 }

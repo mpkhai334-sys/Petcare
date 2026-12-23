@@ -74,5 +74,17 @@ class AppServiceProvider extends ServiceProvider
 
             return Limit::perMinute(5)->by($key);
         });
+
+        RateLimiter::for('ai-assistant', function (Request $request) {
+            $key = $request->user()?->id ? 'ai-assistant:'.$request->user()->id : 'ai-assistant:ip:'.$request->ip();
+
+            return Limit::perMinute(10)->by($key);
+        });
+
+        RateLimiter::for('ai-insight', function (Request $request) {
+            $key = $request->user()?->id ? 'ai-insight:'.$request->user()->id : 'ai-insight:ip:'.$request->ip();
+
+            return Limit::perMinute(15)->by($key);
+        });
     }
 }
