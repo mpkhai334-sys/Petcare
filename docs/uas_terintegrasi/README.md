@@ -5,6 +5,7 @@
 **Kelompok:** Ambalogi — Kelas `R.2.5` (Lintas Prodi: Informatika, Sistem Informasi, Bisnis Digital)  
 **Dosen Pengampu Metode Pengujian (QA):** Atin Triwahyuni, S.T., M.Eng.  
 **Live Demo:** [https://petcareku.web.id](https://petcareku.web.id)  
+**Folder Google Drive Publik (QR Dokumentasi):** [https://drive.google.com/drive/folders/1BXjWJMBdNk-6g0HO4k6WnFgjdGmmWG0_](https://drive.google.com/drive/folders/1BXjWJMBdNk-6g0HO4k6WnFgjdGmmWG0_)  
 **Repository Utama:** [https://github.com/mpkhai334-sys/Petcare](https://github.com/mpkhai334-sys/Petcare)  
 
 ---
