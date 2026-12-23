@@ -7,6 +7,7 @@ import {
   LogOut,
   MessageSquareText,
   PawPrint,
+  Sparkles,
   Syringe,
 } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router-dom'
@@ -25,6 +26,7 @@ const PORTAL_NAV = [
   { to: '/portal/bookings', label: 'Booking', icon: CalendarClock },
   { to: '/portal/medical-records', label: 'Rekam Medis', icon: ClipboardPlus },
   { to: '/portal/vaccinations', label: 'Buku Vaksin', icon: Syringe },
+  { to: '/portal/ai-assistant', label: 'Asisten AI', icon: Sparkles },
   { to: '/portal/chat', label: 'Chat Klinik', icon: MessageSquareText },
 ]
 

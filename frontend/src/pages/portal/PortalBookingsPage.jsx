@@ -3,7 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CalendarClock, Plus, XCircle } from 'lucide-react'
 import { useForm } from 'react-hook-form'
-import { Link } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { z } from 'zod'
 import { extractApiError } from '@/api/client'
 import { portalApi } from '@/api/portal'
@@ -56,7 +56,7 @@ const bookingSchema = z
     }
   })
 
-function PortalBookingModal({ isOpen, onClose, pets, services, doctors }) {
+function PortalBookingModal({ isOpen, onClose, pets, services, doctors, initialPrefill }) {
   const queryClient = useQueryClient()
   const toast = useToast()
 
@@ -84,16 +84,16 @@ function PortalBookingModal({ isOpen, onClose, pets, services, doctors }) {
   useEffect(() => {
     if (isOpen && !wasOpenRef.current) {
       reset({
-        pet_id: pets[0]?.id ? String(pets[0].id) : '',
-        service_id: '',
-        doctor_id: '',
+        pet_id: initialPrefill?.pet_id || (pets[0]?.id ? String(pets[0].id) : ''),
+        service_id: initialPrefill?.service_id || '',
+        doctor_id: initialPrefill?.doctor_id || '',
         booking_date: getTodayDateInput(),
         start_time: '09:00',
-        complaint: '',
+        complaint: initialPrefill?.complaint || '',
       })
     }
     wasOpenRef.current = isOpen
-  }, [isOpen, pets, reset])
+  }, [isOpen, pets, reset, initialPrefill])
 
   useEffect(() => {
     if (isOpen && !getValues('pet_id') && pets[0]?.id) {
@@ -191,11 +191,20 @@ function PortalBookingModal({ isOpen, onClose, pets, services, doctors }) {
 
 export function PortalBookingsPage() {
   const toast = useToast()
+  const location = useLocation()
+  const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [statusFilter, setStatusFilter] = useState('')
   const [page, setPage] = useState(1)
-  const [createOpen, setCreateOpen] = useState(false)
+  const [aiPrefill, setAiPrefill] = useState(() => location.state?.aiPrefill ?? null)
+  const [createOpen, setCreateOpen] = useState(() => Boolean(location.state?.aiPrefill))
   const [cancelConfirm, setCancelConfirm] = useState({ open: false, item: null })
+
+  useEffect(() => {
+    if (location.state?.aiPrefill) {
+      navigate(location.pathname, { replace: true, state: null })
+    }
+  }, [location.pathname, location.state, navigate])
 
   const bookingsQuery = useQuery({
     queryKey: ['portal-bookings', { status: statusFilter, page }],
@@ -338,10 +347,14 @@ export function PortalBookingsPage() {
 
       <PortalBookingModal
         isOpen={createOpen}
-        onClose={() => setCreateOpen(false)}
+        onClose={() => {
+          setCreateOpen(false)
+          setAiPrefill(null)
+        }}
         pets={petsQuery.data?.data ?? EMPTY_ARRAY}
         services={servicesQuery.data?.data ?? EMPTY_ARRAY}
         doctors={doctorsQuery.data?.data ?? EMPTY_ARRAY}
+        initialPrefill={aiPrefill}
       />
 
       <ConfirmDialog

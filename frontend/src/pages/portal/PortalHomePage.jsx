@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { CalendarClock, ClipboardPlus, MessageSquareText, PawPrint, Syringe } from 'lucide-react'
+import { CalendarClock, ClipboardPlus, MessageSquareText, PawPrint, Sparkles, Syringe } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { portalApi } from '@/api/portal'
 import { Button } from '@/components/ui/Button'
@@ -171,6 +171,10 @@ export function PortalHomePage() {
             <Link to="/portal/vaccinations" className={buttonClassName({ variant: 'outline', size: 'sm' })}>
               <Syringe className="h-4 w-4" />
               Buku Vaksin
+            </Link>
+            <Link to="/portal/ai-assistant" className={buttonClassName({ variant: 'secondary', size: 'sm' })}>
+              <Sparkles className="h-4 w-4" />
+              Tanya Asisten AI
             </Link>
             <Link to="/portal/chat" className={buttonClassName({ variant: 'outline', size: 'sm' })}>
               <MessageSquareText className="h-4 w-4" />

@@ -40,6 +40,9 @@ const PortalMedicalRecordsPage = lazy(() =>
 const PortalVaccinationsPage = lazy(() =>
   import('@/pages/portal/PortalVaccinationsPage').then((m) => ({ default: m.PortalVaccinationsPage })),
 )
+const PortalAiAssistantPage = lazy(() =>
+  import('@/pages/portal/PortalAiAssistantPage').then((m) => ({ default: m.PortalAiAssistantPage })),
+)
 const PortalChatPage = lazy(() =>
   import('@/pages/portal/PortalChatPage').then((m) => ({ default: m.PortalChatPage })),
 )
@@ -82,6 +85,7 @@ export function AppRoutes() {
                 <Route path="bookings" element={<PortalBookingsPage />} />
                 <Route path="medical-records" element={<PortalMedicalRecordsPage />} />
                 <Route path="vaccinations" element={<PortalVaccinationsPage />} />
+                <Route path="ai-assistant" element={<PortalAiAssistantPage />} />
                 <Route path="chat" element={<PortalChatPage />} />
               </Route>
             </Route>

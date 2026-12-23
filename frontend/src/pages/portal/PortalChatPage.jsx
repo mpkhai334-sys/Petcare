@@ -3,6 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { MessageSquareText, Paperclip, Plus, Send, X } from 'lucide-react'
 import { useForm } from 'react-hook-form'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { z } from 'zod'
 import { extractApiError, openProtectedFile } from '@/api/client'
 import { portalApi } from '@/api/portal'
@@ -33,6 +34,8 @@ const createConversationSchema = z.object({
 
 export function PortalChatPage() {
   const { user, token } = useAuth()
+  const location = useLocation()
+  const navigate = useNavigate()
   const toast = useToast()
   const queryClient = useQueryClient()
 
@@ -43,7 +46,8 @@ export function PortalChatPage() {
   const fileInputRef = useRef(null)
   const messagesEndRef = useRef(null)
 
-  const [createOpen, setCreateOpen] = useState(false)
+  const initialAiPrefill = location.state?.aiPrefill ?? null
+  const [createOpen, setCreateOpen] = useState(() => Boolean(initialAiPrefill))
 
   const {
     register: registerConv,
@@ -53,8 +57,17 @@ export function PortalChatPage() {
     formState: { errors: createErrors },
   } = useForm({
     resolver: zodResolver(createConversationSchema),
-    defaultValues: { subject: '', initial_message: '' },
+    defaultValues: {
+      subject: initialAiPrefill?.subject || '',
+      initial_message: initialAiPrefill?.initial_message || '',
+    },
   })
+
+  useEffect(() => {
+    if (location.state?.aiPrefill) {
+      navigate(location.pathname, { replace: true, state: null })
+    }
+  }, [location.pathname, location.state, navigate])
 
   const conversationsQuery = useQuery({
     queryKey: ['portal-conversations', { page }],
