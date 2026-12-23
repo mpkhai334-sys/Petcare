@@ -3,10 +3,12 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BookingController;
 use App\Http\Controllers\Api\ConversationController;
+use App\Http\Controllers\Api\DashboardAiController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\MedicalRecordController;
 use App\Http\Controllers\Api\OwnerController;
 use App\Http\Controllers\Api\PetController;
+use App\Http\Controllers\Api\PortalAiController;
 use App\Http\Controllers\Api\PortalController;
 use App\Http\Controllers\Api\ReservationController;
 use App\Http\Controllers\Api\RoomController;
@@ -70,6 +72,8 @@ Route::prefix('v1')->group(function () {
                 Route::get('dashboard/schedule', [DashboardController::class, 'schedule']);
                 Route::get('dashboard/visits-trend', [DashboardController::class, 'visitsTrend']);
                 Route::get('dashboard/species-distribution', [DashboardController::class, 'speciesDistribution']);
+                Route::get('dashboard/ai-insight', [DashboardAiController::class, 'insight'])
+                    ->middleware('throttle:ai-insight');
 
                 // Fase 8: Chat Konsultasi Realtime (Admin & Doctor)
                 Route::get('conversations', [ConversationController::class, 'index']);
@@ -142,6 +146,12 @@ Route::prefix('v1')->group(function () {
                 Route::post('conversations/{conversation}/messages', [PortalController::class, 'sendMessage'])->middleware('throttle:portal-chat');
                 Route::get('conversations/{conversation}/messages/{message}/attachment', [PortalController::class, 'downloadChatAttachment'])
                     ->name('portal.conversations.messages.attachment');
+
+                // PetCare Hybrid AI Assistant (Customer Portal, terisolasi per owner_id)
+                Route::get('ai/triage', [PortalAiController::class, 'index']);
+                Route::post('ai/triage', [PortalAiController::class, 'store'])->middleware('throttle:ai-assistant');
+                Route::patch('ai/triage/{aiTriageLog}/decision', [PortalAiController::class, 'updateDecision']);
+                Route::delete('ai/triage/{aiTriageLog}', [PortalAiController::class, 'destroy']);
             });
         });
     });
