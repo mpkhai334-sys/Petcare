@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { dashboardAiApi } from '@/api/ai'
 import { dashboardApi } from '@/api/dashboard'
 import { doctorsApi } from '@/api/masterData'
 import { DashboardPage } from '@/pages/DashboardPage'
@@ -13,6 +14,12 @@ vi.mock('recharts', async () => {
     ResponsiveContainer: ({ children }) => <div style={{ width: 600, height: 300 }}>{children}</div>,
   }
 })
+
+vi.mock('@/api/ai', () => ({
+  dashboardAiApi: {
+    getClinicInsight: vi.fn(),
+  },
+}))
 
 vi.mock('@/api/dashboard', () => ({
   dashboardApi: {
@@ -85,6 +92,40 @@ const sampleSchedule = {
   ],
 }
 
+const sampleInsight = {
+  scope: 'clinic',
+  period: { date: '2026-12-23', date_from: '2026-12-01', date_to: '2026-12-31' },
+  engine: 'local_fallback',
+  model_name: 'petcare-rule-v1',
+  fallback_reason: 'api_key_not_configured',
+  generated_at: '2026-12-23T08:00:00Z',
+  executive_summary: 'Pada klinik secara keseluruhan, tercatat 42 booking dengan pertumbuhan +12%.',
+  key_findings: [
+    'Layanan paling diminati adalah Vaksinasi Rabies (14 booking).',
+    'Pasien didominasi spesies Kucing (66.7%).',
+    'Terdapat 2 booster vaksin lewat jatuh tempo.',
+  ],
+  recommended_actions: [
+    {
+      priority: 'high',
+      title: 'Tindak lanjuti pengingat booster vaksin pasien',
+      rationale: 'Hubungi pemilik hewan lewat Chat Klinik untuk 2 booster terlambat.',
+    },
+  ],
+  metrics_snapshot: {
+    bookings_in_period: 42,
+    completed_in_period: 36,
+    pending_in_period: 3,
+    cancelled_in_period: 3,
+    revenue_in_period: 2500000,
+    growth_percent: 12,
+    overdue_vaccines: 2,
+    upcoming_vaccines_7d: 1,
+  },
+  sources_used: ['dashboard_summary', 'top_treatments', 'species_distribution', 'vaccination_records'],
+  disclaimer: 'Insight ini dihasilkan secara otomatis sebagai pendukung keputusan operasional berbasis data klinik.',
+}
+
 describe('DashboardPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -99,6 +140,7 @@ describe('DashboardPage', () => {
     dashboardApi.getSpeciesDistribution.mockResolvedValue(sampleSpecies)
     dashboardApi.getTopTreatments.mockResolvedValue(sampleTopTreatments)
     dashboardApi.getSchedule.mockResolvedValue(sampleSchedule)
+    dashboardAiApi.getClinicInsight.mockResolvedValue(sampleInsight)
   })
 
   it('renders admin KPIs, treatments, schedule, switches trend period, and filters by doctor', async () => {
@@ -146,5 +188,28 @@ describe('DashboardPage', () => {
     expect(screen.getByText('Jadwal Pribadi')).toBeInTheDocument()
     expect(screen.queryByLabelText('Filter dokter dashboard')).not.toBeInTheDocument()
     expect(doctorsApi.list).not.toHaveBeenCalled()
+  })
+
+  it('renders AI Clinic Insight card with findings, actions, disclaimer, and supports manual refresh', async () => {
+    const user = userEvent.setup()
+
+    render(
+      <TestProviders authOverrides={{ user: { id: 1, name: 'Admin PetCare', role: 'admin' } }}>
+        <DashboardPage />
+      </TestProviders>,
+    )
+
+    expect(await screen.findByText('AI Clinic Insight')).toBeInTheDocument()
+    expect(await screen.findByText('Local Rule Engine')).toBeInTheDocument()
+    expect(screen.getByText(/tercatat 42 booking dengan pertumbuhan \+12%/i)).toBeInTheDocument()
+    expect(screen.getByText(/Tindak lanjuti pengingat booster vaksin pasien/i)).toBeInTheDocument()
+    expect(screen.getByText(/pendukung keputusan operasional berbasis data klinik/i)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /Perbarui Insight/i }))
+    await waitFor(() => {
+      expect(dashboardAiApi.getClinicInsight).toHaveBeenCalledWith(
+        expect.objectContaining({ refresh: 1 }),
+      )
+    })
   })
 })

@@ -26,6 +26,7 @@ import {
 import { extractApiError } from '@/api/client'
 import { dashboardApi } from '@/api/dashboard'
 import { doctorsApi } from '@/api/masterData'
+import { AiClinicInsightCard } from '@/components/dashboard/AiClinicInsightCard'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card, CardContent, CardHeader } from '@/components/ui/Card'
@@ -41,6 +42,7 @@ export function DashboardPage() {
   const [selectedDate, setSelectedDate] = useState(() => getTodayDateInput())
   const [selectedDoctorId, setSelectedDoctorId] = useState('')
   const [trendPeriod, setTrendPeriod] = useState('monthly')
+  const [insightRefreshNonce, setInsightRefreshNonce] = useState(0)
 
   const filterParams = {
     date: selectedDate || undefined,
@@ -109,6 +111,7 @@ export function DashboardPage() {
     speciesQuery.refetch()
     topTreatmentsQuery.refetch()
     scheduleQuery.refetch()
+    setInsightRefreshNonce((n) => n + 1)
   }
 
   return (
@@ -256,6 +259,9 @@ export function DashboardPage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* AI Clinic Insight */}
+      <AiClinicInsightCard filterParams={filterParams} refreshNonce={insightRefreshNonce} />
 
       {/* Charts Row */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
