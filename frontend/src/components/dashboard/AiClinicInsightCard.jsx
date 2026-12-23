@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Cpu, Lightbulb, RefreshCw, Sparkles, Syringe, TrendingUp } from 'lucide-react'
 import { dashboardAiApi } from '@/api/ai'
@@ -15,17 +15,35 @@ const PRIORITY_META = {
 }
 
 export function AiClinicInsightCard({ filterParams, refreshNonce = 0 }) {
-  const [manualRefreshCount, setManualRefreshCount] = useState(0)
-  const shouldRefresh = manualRefreshCount > 0 || refreshNonce > 0
+  const pendingRefreshRef = useRef(false)
+  const lastRefreshNonceRef = useRef(refreshNonce)
 
   const insightQuery = useQuery({
-    queryKey: ['dashboard', 'ai-insight', filterParams, manualRefreshCount, refreshNonce],
-    queryFn: () =>
-      dashboardAiApi.getClinicInsight({
+    queryKey: ['dashboard', 'ai-insight', filterParams],
+    queryFn: () => {
+      const shouldForceRefresh = pendingRefreshRef.current
+      pendingRefreshRef.current = false
+      return dashboardAiApi.getClinicInsight({
         ...filterParams,
-        ...(shouldRefresh ? { refresh: 1 } : {}),
-      }),
+        ...(shouldForceRefresh ? { refresh: 1 } : {}),
+      })
+    },
   })
+
+  const { refetch } = insightQuery
+
+  useEffect(() => {
+    if (refreshNonce !== lastRefreshNonceRef.current) {
+      lastRefreshNonceRef.current = refreshNonce
+      pendingRefreshRef.current = true
+      refetch()
+    }
+  }, [refreshNonce, refetch])
+
+  function handleManualRefresh() {
+    pendingRefreshRef.current = true
+    refetch()
+  }
 
   const insight = insightQuery.data
   const isGemini = insight?.engine === 'gemini'
@@ -47,7 +65,7 @@ export function AiClinicInsightCard({ filterParams, refreshNonce = 0 }) {
               variant="outline"
               size="sm"
               loading={insightQuery.isFetching}
-              onClick={() => setManualRefreshCount((n) => n + 1)}
+              onClick={handleManualRefresh}
             >
               <RefreshCw className="h-3.5 w-3.5" />
               Perbarui Insight

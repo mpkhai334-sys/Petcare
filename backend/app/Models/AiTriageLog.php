@@ -50,7 +50,11 @@ class AiTriageLog extends Model
     protected function casts(): array
     {
         return [
+            'owner_id' => 'integer',
+            'pet_id' => 'integer',
             'duration_days' => 'integer',
+            'recommended_service_id' => 'integer',
+            'recommended_doctor_id' => 'integer',
             'care_tips' => 'array',
             'sources_used' => 'array',
             'decided_at' => 'datetime',

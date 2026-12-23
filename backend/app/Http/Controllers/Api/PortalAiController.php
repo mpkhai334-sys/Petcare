@@ -83,7 +83,7 @@ class PortalAiController extends Controller
     public function updateDecision(UpdateAiTriageDecisionRequest $request, AiTriageLog $aiTriageLog): JsonResponse
     {
         $owner = $this->resolveOwner($request);
-        abort_if($aiTriageLog->owner_id !== $owner->id, 403, 'Anda tidak berhak mengubah riwayat triase ini.');
+        abort_if((int) $aiTriageLog->owner_id !== (int) $owner->id, 403, 'Anda tidak berhak mengubah riwayat triase ini.');
 
         $validated = $request->validated();
         $updated = $this->aiService->recordDecision(
@@ -101,7 +101,7 @@ class PortalAiController extends Controller
     public function destroy(Request $request, AiTriageLog $aiTriageLog): JsonResponse
     {
         $owner = $this->resolveOwner($request);
-        abort_if($aiTriageLog->owner_id !== $owner->id, 403, 'Anda tidak berhak menghapus riwayat triase ini.');
+        abort_if((int) $aiTriageLog->owner_id !== (int) $owner->id, 403, 'Anda tidak berhak menghapus riwayat triase ini.');
 
         $aiTriageLog->delete();
 

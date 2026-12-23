@@ -223,4 +223,56 @@ describe('Customer Portal Pages', () => {
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByText('Kondisi sehat saat vaksin.')).toBeInTheDocument()
   })
+
+  it('PortalBookingsPage pre-fills service and doctor dropdowns even when options resolve asynchronously after mount', async () => {
+    portalApi.listBookings.mockResolvedValue({
+      data: [],
+      meta: { current_page: 1, last_page: 1, total: 0, from: 0, to: 0 },
+    })
+
+    let resolveServices
+    let resolveDoctors
+    portalApi.listPets.mockResolvedValue({ data: [{ id: 1, name: 'Ciko' }] })
+    portalApi.listServices.mockImplementation(
+      () => new Promise((resolve) => { resolveServices = resolve }),
+    )
+    portalApi.listDoctors.mockImplementation(
+      () => new Promise((resolve) => { resolveDoctors = resolve }),
+    )
+
+    render(
+      <TestProviders
+        authOverrides={{ user: customerUser }}
+        initialEntries={[
+          {
+            pathname: '/portal/bookings',
+            state: {
+              aiPrefill: {
+                pet_id: '1',
+                service_id: '4',
+                doctor_id: '2',
+                complaint: 'Keluhan dari Asisten AI',
+              },
+            },
+          },
+        ]}
+      >
+        <PortalBookingsPage />
+      </TestProviders>,
+    )
+
+    const dialog = await screen.findByRole('dialog')
+    resolveServices({
+      data: [{ id: 4, name: 'Dental Treatment', duration_minutes: 90, price: 500000 }],
+    })
+    resolveDoctors({
+      data: [{ id: 2, name: 'Dr. Budi', specialization: 'Gigi & Mulut Hewan' }],
+    })
+
+    await waitFor(() => {
+      expect(within(dialog).getByLabelText('Layanan Klinik').value).toBe('4')
+      expect(within(dialog).getByLabelText('Dokter Hewan').value).toBe('2')
+    })
+    expect(within(dialog).getByLabelText('Keluhan (Opsional)').value).toBe('Keluhan dari Asisten AI')
+  })
 })

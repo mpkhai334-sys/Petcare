@@ -11,7 +11,6 @@ use App\Models\User;
 use App\Models\VaccinationRecord;
 use App\Services\DashboardService;
 use Carbon\Carbon;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -285,7 +284,9 @@ class PetCareAiService
             'disclaimer' => self::INSIGHT_DISCLAIMER,
         ];
 
-        Cache::put($cacheKey, $result, now()->addMinutes(10));
+        if ($engine === 'gemini' || $fallbackReason === 'api_key_not_configured') {
+            Cache::put($cacheKey, $result, now()->addMinutes(10));
+        }
 
         return $result;
     }
@@ -314,9 +315,11 @@ class PetCareAiService
             'available_doctors' => $context['doctors'],
         ];
 
+        $sanitizedSymptoms = str_replace(['<', '>'], '', (string) $context['symptoms']);
+
         $userPrompt = "Konteks klinik & profil hewan anonim (tanpa PII):\n"
             .json_encode($payload, JSON_UNESCAPED_UNICODE)
-            ."\n\nKeluhan pemilik:\n<user_symptoms>\n{$context['symptoms']}\n</user_symptoms>";
+            ."\n\nKeluhan pemilik:\n<user_symptoms>\n{$sanitizedSymptoms}\n</user_symptoms>";
 
         $schema = [
             'type' => 'OBJECT',
@@ -407,20 +410,34 @@ class PetCareAiService
             $reason = $fallback['recommendation_reason'];
         }
 
+        // Guard keamanan klinis: tolak output yang memberi dosis obat atau resep obat manusia
+        $this->assertSafeClinicalOutput($summary, $careTips, $reason);
+
+        // Floor keselamatan darurat: LLM tidak boleh menurunkan urgensi jika red-flag lokal = emergency
+        if ($fallback['urgency_level'] === 'emergency') {
+            $urgency = 'emergency';
+        }
+
         // Guard anti-halusinasi: ID layanan & dokter wajib eksis dan aktif di DB
         $candidateServiceId = is_numeric($raw['recommended_service_id'] ?? null)
             ? (int) $raw['recommended_service_id']
             : null;
-        $recommendedServiceId = ($candidateServiceId !== null && in_array($candidateServiceId, $activeServiceIds, true))
-            ? $candidateServiceId
-            : $fallback['recommended_service_id'];
+        $serviceValid = $candidateServiceId !== null && in_array($candidateServiceId, $activeServiceIds, true);
+        $recommendedServiceId = $serviceValid ? $candidateServiceId : $fallback['recommended_service_id'];
+        $serviceOverridden = ($candidateServiceId !== null && ! $serviceValid)
+            || ($candidateServiceId === null && $fallback['recommended_service_id'] !== null);
 
         $candidateDoctorId = is_numeric($raw['recommended_doctor_id'] ?? null)
             ? (int) $raw['recommended_doctor_id']
             : null;
-        $recommendedDoctorId = ($candidateDoctorId !== null && in_array($candidateDoctorId, $activeDoctorIds, true))
-            ? $candidateDoctorId
-            : $fallback['recommended_doctor_id'];
+        $doctorValid = $candidateDoctorId !== null && in_array($candidateDoctorId, $activeDoctorIds, true);
+        $recommendedDoctorId = $doctorValid ? $candidateDoctorId : $fallback['recommended_doctor_id'];
+        $doctorOverridden = ($candidateDoctorId !== null && ! $doctorValid)
+            || ($candidateDoctorId === null && $fallback['recommended_doctor_id'] !== null);
+
+        if ($serviceOverridden || $doctorOverridden) {
+            $reason = $fallback['recommendation_reason'];
+        }
 
         return [
             'urgency_level' => $urgency,
@@ -430,6 +447,24 @@ class PetCareAiService
             'recommended_doctor_id' => $recommendedDoctorId,
             'recommendation_reason' => $reason,
         ];
+    }
+
+    /**
+     * Tolak output AI yang mencoba meresepkan dosis obat atau obat manusia berisiko tinggi.
+     *
+     * @param  list<string>  $careTips
+     */
+    private function assertSafeClinicalOutput(string $summary, array $careTips, string $reason): void
+    {
+        $combined = $summary."\n".implode("\n", $careTips)."\n".$reason;
+
+        if (preg_match('/\b\d+(?:[.,]\d+)?\s*(?:mg|ml|mcg|iu|tablet|kaplet|kapsul|tetes)\b/i', $combined) === 1) {
+            throw new AiProviderException('unsafe_output', 'Gemini output contained medication dosage.');
+        }
+
+        if (preg_match('/\b(?:berikan|beri|konsumsi|minum|oleskan|pakai|give|prescribe)\b[^.\n]{0,40}\b(?:ibuprofen|paracetamol|acetaminophen|aspirin|amoxicillin|dexamethasone|metronidazole|prednisone|naproxen)\b/i', $combined) === 1) {
+            throw new AiProviderException('unsafe_output', 'Gemini output prescribed restricted medication.');
+        }
     }
 
     /**
@@ -637,12 +672,26 @@ class PetCareAiService
             ->orderByDesc('id');
 
         if ($scopedDoctorId !== null) {
-            $query->where(function (Builder $q) use ($scopedDoctorId): void {
-                $q->where('doctor_id', $scopedDoctorId)
-                    ->orWhereHas('pet.bookings', fn (Builder $b) => $b
+            // Ambil seluruh pasien (pet_id) yang pernah ditangani dokter ini (vaksinasi/booking aktif),
+            // lalu dedup dosis vaksin TERAKHIR lintas dokter agar booster dari dokter lain tetap diakui.
+            $doctorPetIds = VaccinationRecord::query()
+                ->where('doctor_id', $scopedDoctorId)
+                ->pluck('pet_id')
+                ->merge(
+                    Booking::query()
                         ->where('doctor_id', $scopedDoctorId)
-                        ->where('status', '!=', 'cancelled'));
-            });
+                        ->where('status', '!=', 'cancelled')
+                        ->pluck('pet_id'),
+                )
+                ->unique()
+                ->values()
+                ->all();
+
+            if ($doctorPetIds === []) {
+                return ['overdue' => 0, 'upcoming_7d' => 0];
+            }
+
+            $query->whereIn('pet_id', $doctorPetIds);
         }
 
         $latestPerPetVaccine = $query

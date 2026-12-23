@@ -211,5 +211,17 @@ describe('DashboardPage', () => {
         expect.objectContaining({ refresh: 1 }),
       )
     })
+
+    // Setelah manual refresh, perubahan filter berikutnya TIDAK boleh terus mengirim refresh: 1
+    dashboardAiApi.getClinicInsight.mockClear()
+    const doctorFilter = await screen.findByLabelText('Filter dokter dashboard')
+    await user.selectOptions(doctorFilter, '2')
+
+    await waitFor(() => {
+      expect(dashboardAiApi.getClinicInsight).toHaveBeenCalled()
+    })
+    const lastInsightArg = dashboardAiApi.getClinicInsight.mock.calls.at(-1)?.[0]
+    expect(lastInsightArg).toMatchObject({ doctor_id: 2 })
+    expect(lastInsightArg?.refresh).toBeUndefined()
   })
 })

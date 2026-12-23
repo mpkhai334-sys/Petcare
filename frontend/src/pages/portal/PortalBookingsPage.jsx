@@ -61,6 +61,7 @@ function PortalBookingModal({ isOpen, onClose, pets, services, doctors, initialP
   const toast = useToast()
 
   const wasOpenRef = useRef(false)
+  const appliedPrefillRef = useRef({ pet: false, service: false, doctor: false })
   const {
     register,
     handleSubmit,
@@ -83,6 +84,7 @@ function PortalBookingModal({ isOpen, onClose, pets, services, doctors, initialP
 
   useEffect(() => {
     if (isOpen && !wasOpenRef.current) {
+      appliedPrefillRef.current = { pet: false, service: false, doctor: false }
       reset({
         pet_id: initialPrefill?.pet_id || (pets[0]?.id ? String(pets[0].id) : ''),
         service_id: initialPrefill?.service_id || '',
@@ -96,10 +98,33 @@ function PortalBookingModal({ isOpen, onClose, pets, services, doctors, initialP
   }, [isOpen, pets, reset, initialPrefill])
 
   useEffect(() => {
-    if (isOpen && !getValues('pet_id') && pets[0]?.id) {
+    if (!isOpen) return
+
+    if (initialPrefill?.pet_id && !appliedPrefillRef.current.pet && pets.some((p) => String(p.id) === String(initialPrefill.pet_id))) {
+      setValue('pet_id', String(initialPrefill.pet_id))
+      appliedPrefillRef.current.pet = true
+    } else if (!getValues('pet_id') && pets[0]?.id) {
       setValue('pet_id', String(pets[0].id))
     }
-  }, [isOpen, pets, getValues, setValue])
+
+    if (
+      initialPrefill?.service_id &&
+      !appliedPrefillRef.current.service &&
+      services.some((s) => String(s.id) === String(initialPrefill.service_id))
+    ) {
+      setValue('service_id', String(initialPrefill.service_id))
+      appliedPrefillRef.current.service = true
+    }
+
+    if (
+      initialPrefill?.doctor_id &&
+      !appliedPrefillRef.current.doctor &&
+      doctors.some((d) => String(d.id) === String(initialPrefill.doctor_id))
+    ) {
+      setValue('doctor_id', String(initialPrefill.doctor_id))
+      appliedPrefillRef.current.doctor = true
+    }
+  }, [isOpen, pets, services, doctors, initialPrefill, getValues, setValue])
 
   const mutation = useMutation({
     mutationFn: (payload) => portalApi.createBooking(payload),
