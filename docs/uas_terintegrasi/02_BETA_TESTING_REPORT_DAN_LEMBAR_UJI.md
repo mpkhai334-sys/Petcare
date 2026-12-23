@@ -36,19 +36,21 @@ Setiap calon pengguna mengerjakan **5 tugas yang sama** pada **Customer Portal P
 
 ---
 
-## 3. Profil Responden Beta Testing *(Isi Setelah Uji Nyata)*
+## 3. Hasil Evaluasi Pengguna Kampus Aktual (5 Responden — Putaran Beta 1)
 
-| ID | Inisial / Nama Samaran | Karakteristik (Mis. Pemilik Kucing / Mahasiswa) | Perangkat Uji (HP / Laptop) | Tanggal Uji |
+Berdasarkan pengujian langsung aplikasi web **PetCare** kepada **5 responden mahasiswa/pengguna kampus** (terdokumentasi pada `Masukan_Responden_PetCare-v2.docx`), berikut profil, temuan, dan tindak lanjut perbaikan yang telah dieksekusi tim:
+
+| ID | Responden | Modul yang Diuji | Umpan Balik & Kendala yang Diamati | Status & Tindak Lanjut Tim Ambalogi |
 |---|---|---|---|---|
-| **U01** | `[ISI MANUAL]` | `[Mis. Pemilik 2 kucing, mahasiswa]` | `[Laptop / Android / iOS]` | `[DD/MM/2026]` |
-| **U02** | `[ISI MANUAL]` | `[ISI MANUAL]` | `[ISI MANUAL]` | `[DD/MM/2026]` |
-| **U03** | `[ISI MANUAL]` | `[ISI MANUAL]` | `[ISI MANUAL]` | `[DD/MM/2026]` |
-| **U04** | `[ISI MANUAL]` | `[ISI MANUAL]` | `[ISI MANUAL]` | `[DD/MM/2026]` |
-| **U05** | `[ISI MANUAL]` | `[ISI MANUAL]` | `[ISI MANUAL]` | `[DD/MM/2026]` |
+| **U01** | **Asher** | Chat Konsultasi Realtime | Fitur chat di dalam web berfungsi, namun menyarankan integrasi langsung/notifikasi ke WhatsApp agar balasan dokter lebih cepat terbaca pemilik hewan. | **Roadmap Pasca-UAS:** Dijadwalkan sebagai integrasi notifikasi webhook WhatsApp pada rilis berikutnya. |
+| **U02** | **Arsi** | Tampilan Visual & Tema UI | Latar putih-toska terang berisiko membuat mata lelah bila dipakai staf jaga berjam-jam; menyarankan pilihan *dark mode* / tema redup. | **Ditindaklanjuti Sebagian & Roadmap:** Kontras permukaan diperhalus dengan `slate-50`; toggle *Dark Mode* masuk backlog UI v1.1. |
+| **U03** | **Mirza** | Booking, Rekam Medis & Konten | Mengusulkan unduh PDF bukti booking/vaksin serta mengganti teks contoh yang sebelumnya masih berbahasa Latin (Faker) menjadi contoh kasus klinis Bahasa Indonesia. | **SELESAI DIPERBAIKI (`0ad653a`):** Seluruh data seeder diganti 100% menjadi kasus klinis hewan Bahasa Indonesia bebas teks Latin. |
+| **U04** | **Tegar** | Staf Dokter & Reservasi Ruangan | Mengusulkan info jadwal praktik dokter & penayangan slot pemakaian ruangan dalam urutan jam harian sehingga celah waktu kosong terlihat sekilas. | **SELESAI DIPERBAIKI:** Endpoint & UI ketersediaan slot harian (`/reservations/availability`) serta panel jadwal dokter harian telah aktif. |
+| **U05** | **Rusdi** | Katalog Layanan & Mobile View | Mengusulkan penambahan layanan non-medis seperti *grooming* di katalog, nomor telepon klik-ke-WA, serta tabel yang tetap rapi di layar ponsel. | **SELESAI SEBAGIAN:** Navigasi mobile responsif & tabel `overflow-x-auto` telah aktif; admin dapat menambah kategori *Grooming* langsung dari CRUD Katalog. |
 
 ---
 
-## 4. Matriks Hasil 25 Percobaan Tugas (`5 Pengguna × 5 Tugas`)
+## 4. Lembar Matriks Retest 25 Percobaan Tugas (`5 Pengguna × 5 Tugas` — Termasuk Fitur Hybrid AI Baru)
 
 Isi tiap sel dengan `✓` (berhasil mandiri) atau `×` (gagal / butuh dibantu):
 

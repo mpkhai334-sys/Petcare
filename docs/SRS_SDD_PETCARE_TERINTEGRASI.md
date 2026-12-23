@@ -1,18 +1,18 @@
 # DOKUMEN SPESIFIKASI KEBUTUHAN DAN DESAIN PERANGKAT LUNAK (SRS & SDD)
 
-**Versi:** `v2.0` *(Disinkronkan 100% dengan Implementasi Aktual PetCare Dashboard & Customer Portal)*  
-**Mata Kuliah Terintegrasi:** IF301 — Analisis dan Perancangan Sistem (4 SKS)  
-**Terintegrasi dengan:** Technopreneurship, Pemrograman Web Lanjutan, Metode Pengujian, & Rekayasa Perangkat Lunak  
-**Institusi:** Institut Teknologi dan Bisnis PalComTech  
+**Versi:** `v3.0 Final UAS` *(Disinkronkan 100% dengan Implementasi Produksi PetCare Dashboard, Customer Portal, Buku Vaksin Digital, & Hybrid AI)*  
+**Mata Kuliah Terintegrasi:** IF301 — Analisis dan Perancangan Sistem, Metode Pengujian, & Rekayasa Perangkat Lunak (**Atin Triwahyuni, S.T., M.Eng.**)  
+**Terintegrasi dengan:** Pemrograman Web Lanjutan (**Intra Swadaya Hidayat**), Proyek Kecerdasan Artifisial / Machine Learning, Etika Profesi, & Technopreneurship  
+**Institusi:** Institut Teknologi dan Bisnis PalComTech (Kelas `R.2.5`)  
 
 ## Informasi Proyek & Kelompok Ambalogi
 
 | Informasi | Keterangan |
 |---|---|
-| **Nama Judul Proyek** | **PetCare Connect / PetCare Dashboard** — Manajemen Klinik Hewan, Booking Anti-Bentrok, Reservasi Ruangan, Rekam Medis, Buku Vaksin Digital, & Chat Realtime |
-| **Kode / Mata Kuliah** | IF301 — Analisis dan Perancangan Sistem (4 SKS) |
-| **Tim Penyusun** | 1. **M. Pandu Khairullah** (`011250002`) — Lead Backend & Database Architect<br>2. **Muhammad Aslam Faizin** (`011250009`) — QA & Clinical Modules (EMR / Vaksinasi)<br>3. **Reza Daffa Prananda** (`011250043`) — Frontend Engineering (React + UI)<br>4. **Muhammad Akbar Bahama** (`011250019`) — UI/UX Design & SRS/SDD Documentation |
-| **Versi Dokumen** | `v2.0` (15 Desember 2026) — Menggantikan rancangan awal `v1.0` PHP Native agar selaras penuh dengan kode aktual **Laravel 13 + React 19 + Docker + Laravel Reverb** |
+| **Nama Judul Proyek** | **PetCare** — Sistem Manajemen Klinik Hewan, Booking Anti-Bentrok, Reservasi Ruangan, Rekam Medis, Buku Vaksin Digital, Chat Realtime, & Hybrid AI Assistant |
+| **Kode / Mata Kuliah** | Project UAS Terintegrasi — Metode Pengujian, RPL, APS (IF301), PWL, Proyek AI, Etika Profesi, & Technopreneurship |
+| **Tim Penyusun (Kelompok Ambalogi)** | 1. **M. Pandu Khairullah** (`011250002`) — Ketua Tim / Lead Backend, DB, Hybrid AI & Docker Architect<br>2. **Reza Daffa Prananda** (`011250043`) — Frontend Engineering (React 19, Dashboard Recharts & Portal UI)<br>3. **Muhammad Aslam Faizin** (`011250009`) — Quality Assurance (Alpha/Beta Testing), Clinical Modules & AI Ethics<br>4. **Muhammad Akbar Bahama** (`011250019`) — Product, Business, UI/UX Design & SRS/SDD Documentation |
+| **Versi Dokumen** | `v3.0 Final UAS` (23 Desember 2026) — Selaras penuh dengan kode produksi **https://petcareku.web.id** (**Laravel 13 + React 19 + Docker + Laravel Reverb + Hybrid Gemini/Local AI**) |
 
 ---
 
@@ -46,9 +46,22 @@
   5. **Rekam Medis Digital (EMR)** khusus Dokter pencatat dengan unggah lampiran terproteksi di disk `local` (*private storage*), sinkronisasi berat badan hewan otomatis, dan penyelesaian booking otomatis.
   6. **Buku Vaksin Digital (`vaccination_records`)** khusus Dokter pencatat (nama vaksin, tanggal pemberian, jadwal booster berikutnya, nomor batch resmi, catatan klinis) yang dapat dipantau Admin & Pemilik Hewan di Portal.
   7. **Dashboard Analitik Klinik & Jadwal Harian** berbasis peran (`admin` seluruh klinik/per dokter, `doctor` khusus jadwal sendiri) menggunakan grafik Recharts.
-  8. **Chat Konsultasi Realtime 2-Arah** berbasis **Laravel Reverb WebSocket** (`ws://localhost:8080`) dengan otorisasi *private channel*, *read receipt*, lampiran private, & blokir balasan saat percakapan ditutup (`closed`).
+  8. **Chat Konsultasi Realtime 2-Arah** berbasis **Laravel Reverb WebSocket** (`wss://`) dengan otorisasi *private channel*, *read receipt*, lampiran private, & blokir balasan saat percakapan ditutup (`closed`).
+  9. **Hybrid AI (PetCare AI Assistant & AI Clinic Insight)** berbasis **Google Gemini 2.5 Flash REST API** dengan fallback deterministik **`LocalPetCareAiEngine`** berbasis database, lengkap dengan prinsip *Zero-PII*, filter keamanan klinis anti-dosis obat, *Human Oversight* (pre-fill booking/chat), serta hak penghapusan riwayat (`DELETE`).
 - **Di Luar Ruang Lingkup Versi Ini (Out-of-Scope):** Integrasi *payment gateway* otomatis, notifikasi SMS/WhatsApp eksternal, koneksi langsung perangkat lab IoT, dan aplikasi mobile native (Android/iOS).
-- **Stack Teknologi Aktual:** PHP 8.4 (Docker) + Laravel 13, MySQL 8.0 InnoDB, Laravel Sanctum + Reverb, React 19 + Vite 8 + Tailwind CSS v4 + TanStack Query + React Hook Form + Zod + Recharts + Laravel Echo.
+- **Stack Teknologi Aktual:** PHP 8.4 (Docker) + Laravel 13, MySQL 8.0 InnoDB, Laravel Sanctum + Reverb, Google Gemini API + Local Rule Engine, React 19 + Vite 8 + Tailwind CSS v4 + TanStack Query + React Hook Form + Zod + Recharts + Laravel Echo.
+
+### 1.4 Hasil Elisitasi Kebutuhan & Evaluasi Responden Kampus
+
+Elisitasi dan uji pengalaman pengguna dilakukan terhadap **5 responden kampus** (`Asher`, `Arsi`, `Mirza`, `Tegar`, dan `Rusdi`) yang menguji langsung aplikasi web PetCare:
+
+| Responden | Area yang Diuji | Temuan & Masukan Utama | Tindak Lanjut pada Sistem / Roadmap |
+|---|---|---|---|
+| **1. Asher** | Chat Konsultasi Realtime | Mengusulkan integrasi notifikasi/jalur cepat ke WhatsApp agar balasan dokter/admin lebih cepat terbaca pemilik hewan. | Dicatat pada *Roadmap Pasca-UAS* (integrasi webhook pengingat WhatsApp). |
+| **2. Arsi** | Kenyamanan Visual UI | Menilai tema putih-toska terang berisiko melelahkan mata staf jaga jangka panjang; menyarankan opsi *dark mode* / kontras lembut. | Kontras kartu diperlembut (`slate-50`) & *dark mode toggle* dijadwalkan di iterasi UI berikutnya. |
+| **3. Mirza** | Booking, EMR & Konten Seeder | Mengusulkan cetak PDF bukti booking/vaksin serta mengganti teks contoh berbahasa Latin menjadi contoh kasus klinis Bahasa Indonesia. | **Telah Diimplementasikan:** Seeder klinik Indonesia bebas Faker (`0ad653a`) menggantikan seluruh teks Latin dengan kasus klinis nyata berbahasa Indonesia. |
+| **4. Tegar** | Jadwal Dokter & Reservasi Ruangan | Mengusulkan informasi jam praktik dokter & tampilan slot pemakaian ruangan dalam urutan jam harian agar celah kosong terlihat sekilas. | **Telah Diimplementasikan:** Endpoint & tampilan timeline ketersediaan harian ruangan (`/reservations/availability?date=`) serta panel jadwal dokter harian di Dashboard. |
+| **5. Rusdi** | Katalog Layanan & Responsivitas Mobile | Mengusulkan perluasan katalog non-medis (seperti *grooming*), klik nomor telepon langsung, serta kerapian tabel di layar ponsel. | **Telah Diimplementasikan sebagian:** Navigasi mobile responsif & tabel `overflow-x-auto` telah diterapkan; perluasan layanan *grooming* didukung penuh lewat CRUD Katalog Admin. |
 
 ---
 
@@ -84,6 +97,10 @@
 | **FR-024** | Sistem memblokir pengiriman pesan baru (`422`) dan menonaktifkan kolom chat UI apabila percakapan telah berstatus `closed`. | High | UC-11 |
 | **FR-025** | Sistem menyediakan pencarian, paginasi (`per_page` 1–100), dan filter relevan pada seluruh daftar master data, booking, reservasi, EMR, buku vaksin, dan chat. | Med | UC-02..UC-11 |
 | **FR-026** | Seluruh lampiran EMR & chat disimpan pada disk `local` non-publik dan hanya dapat diakses melalui endpoint download terautentikasi dengan header `nosniff` & `CSP sandbox`. | High | UC-07, UC-11 |
+| **FR-027** | Sistem menyediakan **PetCare AI Assistant** (`POST /api/v1/portal/ai/triage`) bagi Customer untuk menganalisis keluhan gejala awal hewan dengan output urgensi (`low`–`emergency`), ringkasan non-diagnostik, tips perawatan aman, pengingat booster vaksin, serta rekomendasi layanan & dokter aktif DB. | High | UC-12 |
+| **FR-028** | Sistem menerapkan arsitektur **Hybrid AI** (primary Google Gemini REST `v1beta` + automatic fallback `LocalPetCareAiEngine`) dengan penyaringan **Zero-PII**, wajib persetujuan (`consent_accepted`), sanitasi prompt injection, filter anti-dosis obat (`unsafe_output`), & *emergency safety floor*. | High | UC-12 |
+| **FR-029** | Sistem mencatat keputusan verifikasi **Human Oversight** pelanggan (`PATCH /api/v1/portal/ai/triage/{id}/decision`: `accepted_booking`, `consulted_chat`, `dismissed`) dengan fitur *pre-fill* formulir booking/chat serta hak hapus permanen riwayat (`DELETE`). | High | UC-12 |
+| **FR-030** | Sistem menyediakan **AI Clinic Insight** (`GET /api/v1/dashboard/ai-insight`) bagi Admin dan Dokter (terisolasi scope) yang merangkum tren kunjungan, pendapatan, dan status booster vaksin menjadi 3 temuan pola data & 3 rekomendasi aksi operasional. | Med | UC-12 |
 
 ### 2.2 Kebutuhan Non-Fungsional (`NFR-001` s.d. `NFR-012`)
 
@@ -125,6 +142,7 @@
 | **UC-09** | Lihat Dashboard Analitik & Jadwal Peran | Admin Klinik, Dokter Hewan, Customer (Portal Home) | FR-021 |
 | **UC-10** | Kelola Reservasi & Ketersediaan Ruangan | Admin Klinik, Dokter Hewan | FR-014, FR-025 |
 | **UC-11** | Chat Konsultasi Realtime (Laravel Reverb) | Customer, Admin Klinik, Dokter Hewan | FR-022, FR-023, FR-024, FR-026 |
+| **UC-12** | **Triase Gejala Hybrid AI, Human Oversight, & AI Clinic Insight** | Customer (`/portal/ai-assistant`), Admin & Dokter (`Dashboard`) | FR-027, FR-028, FR-029, FR-030 |
 
 ![Gambar 3.2 Use Case Diagram UML PetCare Connect](diagrams/02_use_case_diagram.svg)
 
@@ -147,6 +165,7 @@
 | **Buku Vaksin Digital & jadwal booster** | **FR-018 s.d. FR-020** | **UC-08** | **`VaccinationRecordController`, `PortalController`, `VaccinationsPage`, `PortalVaccinationsPage`** |
 | Statistik operasional & grafik kunjungan | FR-021 | UC-09 | `DashboardService`, `DashboardController`, `DashboardPage`, `PortalHomePage` |
 | Konsultasi realtime 2 arah & lampiran | FR-022 s.d. FR-024, FR-026 | UC-11 | `ChatService`, `ConversationController`, `routes/channels.php`, `ChatPage`, `PortalChatPage` |
+| **Triase Gejala Hybrid AI & Clinic Insight** | **FR-027 s.d. FR-030** | **UC-12** | **`PetCareAiService`, `GeminiAiClient`, `LocalPetCareAiEngine`, `PortalAiController`, `DashboardAiController`, `PortalAiAssistantPage`, `AiClinicInsightCard`** |
 
 ---
 
@@ -176,9 +195,15 @@ Sistem backend menggunakan 11 model Eloquent di `backend/app/Models/`: `User`, `
 
 ![Gambar 6.1 Arsitektur Aplikasi dan Deployment Docker](diagrams/07_architecture_deployment.svg)
 
-### 6.2 Peta Navigasi & UI Wireframe
+### 6.2 Peta Navigasi, UI Wireframe, & Tangkapan Layar Implementasi Aktual
 
 ![Gambar 6.2 Arsitektur Navigasi dan Wireframe UI](diagrams/08_ui_wireframe_navigation.svg)
+
+#### Tangkapan Layar Aplikasi Produksi Aktual (React 19 + Tailwind CSS v4)
+
+![Gambar 6.3 Dashboard Operasional Staf & Panel AI Clinic Insight](uas_terintegrasi/evidence/02_admin_dashboard_ai_insight.png)
+
+![Gambar 6.4 Customer Portal — PetCare AI Assistant, Pengingat Vaksin, & Kontrol Human Oversight](uas_terintegrasi/evidence/04_portal_ai_triage_result.png)
 
 ---
 
@@ -188,7 +213,7 @@ Sistem backend menggunakan 11 model Eloquent di `backend/app/Models/`: `User`, `
 
 ![Gambar 7.1 Entity Relationship Diagram PetCare Connect](diagrams/09_erd_database_schema.svg)
 
-#### Ringkasan Skema Tabel Aktual (`18` File Migrasi Laravel)
+#### Ringkasan Skema Tabel Aktual (`19` File Migrasi Laravel — 14 Tabel Aplikasi & Sistem)
 1. `users`: `id`, `name`, `email` (UQ), `password`, `role` (`admin|doctor|customer`), `specialization`, `avatar`, `is_active`, timestamps.
 2. `personal_access_tokens`: Token autentikasi Laravel Sanctum dengan `expires_at` (24 jam).
 3. `owners`: `id`, `user_id` (nullable UQ FK → `users.id`), `name`, `phone`, `email`, `address`, timestamps.
@@ -200,6 +225,7 @@ Sistem backend menggunakan 11 model Eloquent di `backend/app/Models/`: `User`, `
 9. `medical_records`: `id`, `booking_id` (UQ FK), `pet_id`, `doctor_id`, `diagnosis`, `treatment`, `prescription`, `weight_at_visit`, `follow_up_date`, `attachments` (JSON private path).
 10. **`vaccination_records`**: `id`, `pet_id` (FK `RESTRICT`), `doctor_id` (FK `RESTRICT`), `medical_record_id` (nullable FK `NULL ON DELETE`), `vaccine_name`, `administered_at`, `next_due_date`, `batch_number`, `notes`, index `(pet_id, administered_at)`, `(doctor_id, administered_at)`, `(next_due_date)`.
 11. `conversations` & `messages`: Inbox konsultasi (`owner_id`, `doctor_id`, `subject`, `status`, `last_message_at`) dan pesan (`conversation_id`, `sender_type`, `sender_id`, `body`, `attachment_path`, `read_at`).
+12. **`ai_triage_logs`**: `id`, `owner_id` (FK `CASCADE`), `pet_id` (nullable FK `NULL ON DELETE`), `symptoms`, `duration_days`, `engine` (`gemini|local_fallback`), `model_name`, `fallback_reason`, `urgency_level`, `summary`, `care_tips` (JSON), `recommended_service_id`, `recommended_doctor_id`, `recommendation_reason`, `sources_used` (JSON), `vaccine_alert`, `user_decision` (`pending|accepted_booking|consulted_chat|dismissed`), `decision_note`, `decided_at`, timestamps.
 
 ### 7.2 Kontrak Endpoint REST API Utama (`/api/v1/*`)
 Lihat spesifikasi lengkap seluruh endpoint di [Laporan Dokumentasi CRUD API](LAPORAN_DOKUMENTASI_CRUD_API.md) dan koleksi siap uji di [PetCare_API_CRUD.postman_collection.json](PetCare_API_CRUD.postman_collection.json) (`13` folder).
@@ -221,12 +247,14 @@ Lihat spesifikasi lengkap seluruh endpoint di [Laporan Dokumentasi CRUD API](LAP
 | **FR-018 s.d. FR-020** | **`VaccinationRecordController`, `PortalController`** | **SQ-03** | **`vaccination_records`, `pets`, `users`** | **`/vaccinations`, `/portal/vaccinations`** |
 | FR-021 | `DashboardController`, `DashboardService` | — | `bookings`, `reservations`, `pets`, `services` | `/`, `/portal` |
 | FR-022 s.d. FR-026 | `ConversationController`, `ChatService`, `PortalController` | SQ-04 | `conversations`, `messages` | `/chat`, `/portal/chat` |
+| **FR-027 s.d. FR-030** | **`PortalAiController`, `DashboardAiController`, `PetCareAiService`** | **UC-12** | **`ai_triage_logs`, `services`, `users`, `vaccination_records`** | **`/portal/ai-assistant`, `/` (Dashboard)** |
 
 ### 8.2 Pemetaan Eksekusi ke Mata Kuliah Terintegrasi
 
 | Mata Kuliah Terintegrasi | Artefak Acuan dari SRS/SDD | Hasil Implementasi Terverifikasi |
 |---|---|---|
-| **Technopreneurship** | Bab 1 (Problem Statement, Stakeholder, Scope) | Validasi model bisnis digitalisasi klinik hewan & layanan mandiri Customer Portal |
-| **Pemrograman Web Lanjutan** | Bab 5, 6, & 7 (Class, Sequence, Arsitektur, DB, API) | Backend **Laravel 13 + Sanctum + Reverb** & Frontend **React 19 + Tailwind CSS v4** lengkap CRUD + Buku Vaksin Digital |
-| **Metode Pengujian** | Bab 2, 4, & 8 (FR, NFR, Traceability) | **155 Backend Feature tests** (16 suite) + **13 Frontend Vitest suites (41 tests)** + `oxlint` 0 error + Postman `13` folder |
-| **Rekayasa Perangkat Lunak** | Seluruh Bab 1–8 + 9 Diagram SVG | Dokumen terintegrasi `SRS_SDD_PETCARE_TERINTEGRASI.md` v2.0 & 9 diagram SVG (`docs/diagrams/`) |
+| **Technopreneurship & Bisnis Digital** | Bab 1 (Problem Statement, Stakeholder, Scope) & Bab 6 | Model bisnis B2B SaaS klinik + Customer Portal gratis & analitik pendapatan/retensi pasien |
+| **Pemrograman Web Lanjutan** | Bab 5, 6, & 7 (Class, Sequence, Arsitektur, DB, API) | Backend **Laravel 13 + Sanctum + Reverb** & Frontend **React 19 + Tailwind CSS v4** live di `https://petcareku.web.id` |
+| **Proyek Kecerdasan Artifisial & Etika Profesi** | Bab 2 (`FR-027..030`) & Dokumen `05_AI_ETHICS_STATEMENT` | **Hybrid AI** (Gemini 2.5 Flash + Local Rule Engine), *Zero-PII*, filter keamanan klinis, *Human Oversight*, & hak hapus data |
+| **Metode Pengujian** | Bab 1.4, Bab 2, 4, & 8 + 4 Dokumen Bukti QA | **Alpha 100% (10/10 skenario + 182 PHPUnit + 48 Vitest PASS)**, evaluasi **5 responden kampus**, & Bug Log `BUG-01..06` |
+| **Analisis & Perancangan Sistem / RPL** | Seluruh Bab 1–8 + 9 Diagram SVG | Dokumen terintegrasi `SRS_SDD_PETCARE_TERINTEGRASI` `v3.0 Final UAS` siap Flipping Book |
