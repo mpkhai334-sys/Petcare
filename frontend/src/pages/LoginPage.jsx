@@ -7,7 +7,6 @@ import {
   Lock,
   Mail,
   ShieldCheck,
-  Sparkles,
   Stethoscope,
 } from 'lucide-react'
 import { useForm } from 'react-hook-form'
@@ -109,11 +108,6 @@ export function LoginPage() {
         </div>
 
         <div className="relative z-10 max-w-lg space-y-6">
-          <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3.5 py-1.5 text-xs font-semibold text-teal-50 ring-1 ring-white/20">
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>Laravel 13 API + React 19 Client</span>
-          </div>
-
           <h1 className="text-4xl font-extrabold leading-tight tracking-tight">
             Operasional Klinik Hewan Lebih Cepat, Aman, dan Terstruktur.
           </h1>
