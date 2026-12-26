@@ -68,6 +68,11 @@ class UserController extends Controller
 
     public function store(StoreUserRequest $request): JsonResponse
     {
+        $this->ensureNotDemoAccount(
+            $request,
+            'Akun demo tidak diizinkan menambahkan akun admin atau staf baru.'
+        );
+
         try {
             $user = User::create($request->validated())->refresh();
         } catch (UniqueConstraintViolationException) {
@@ -93,6 +98,10 @@ class UserController extends Controller
 
     public function update(UpdateUserRequest $request, User $user): JsonResponse
     {
+        $this->ensureNotDemoAccount(
+            $request,
+            'Akun demo tidak diizinkan mengubah atau menonaktifkan akun admin atau staf.'
+        );
         $this->ensureStaffUser($user);
 
         $data = $request->validated();
@@ -175,6 +184,10 @@ class UserController extends Controller
 
     public function destroy(Request $request, User $user): JsonResponse
     {
+        $this->ensureNotDemoAccount(
+            $request,
+            'Akun demo tidak diizinkan menghapus akun admin atau staf lain.'
+        );
         $this->ensureStaffUser($user);
 
         if ($user->id === $request->user()->id) {
@@ -217,5 +230,12 @@ class UserController extends Controller
     private function ensureStaffUser(User $user): void
     {
         abort_unless(in_array($user->role, ['admin', 'doctor'], true), 404, 'Data staf tidak ditemukan.');
+    }
+
+    private function ensureNotDemoAccount(Request $request, string $message): void
+    {
+        if ($request->user()?->isDemoAccount()) {
+            abort(403, $message);
+        }
     }
 }

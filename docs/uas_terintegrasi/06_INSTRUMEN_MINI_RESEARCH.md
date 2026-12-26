@@ -1,51 +1,41 @@
-# INSTRUMEN MINI RESEARCH & TEMPLATE REKAP — PETCARE
+# INSTRUMEN & REKAP MINI RESEARCH — PETCARE
 
 **Proyek:** PetCare — Sistem Manajemen Klinik Hewan, Portal Pelanggan, & Hybrid AI Assistant  
 **Project UAS Terintegrasi — Institut Teknologi dan Bisnis PalComTech**  
 **Kelompok:** Ambalogi — Kelas `R.2.5`  
 
-> **PANDUAN PENGGUNAAN (UNTUK SLIDE 2 & POSTER UAS):**  
-> Slide `01 MASALAH & RISET` pada template UAS mewajibkan **Bukti Mini Research sederhana (bukan asumsi saja)** lengkap dengan *Metode*, *Responden*, *Temuan*, dan *Simpulan*.  
-> Salin 6 pertanyaan di bawah ke **Google Form** (atau wawancara singkat via WhatsApp) kepada **8–15 pemilik hewan peliharaan** (kucing/anjing) dan/atau **1–2 staf klinik hewan/petshop**, lalu masukkan hasilnya ke tabel rekap di Bagian 3.
+Dokumen ini memuat daftar pertanyaan instrumen mini research (survei kebutuhan pengguna & wawancara staf klinik) serta ringkasan hasil evaluasi aktual bersama 5 responden kampus yang menjadi dasar perancangan fitur PetCare.
 
 ---
 
-## 1. Daftar Pertanyaan Survei Singkat (Google Form — Estimasi Isi 2 Menit)
+## 1. Instrumen Pertanyaan Survei Kebutuhan Pengguna
 
-**Judul Form:** *Survei Singkat Pengalaman Perawatan & Kunjungan Klinik Hewan Peliharaan*
+**Judul Instrumen:** *Evaluasi Pengalaman Perawatan & Kunjungan Klinik Hewan Peliharaan*
 
-1. **Hewan peliharaan apa yang Anda rawat saat ini?** *(Pilihan ganda)*
-   - Kucing / Anjing / Hewan lainnya
-2. **Seberapa sering Anda membawa hewan ke klinik hewan atau dokter hewan dalam setahun terakhir?** *(Pilihan ganda)*
-   - Belum pernah / 1–2 kali / 3–5 kali / Lebih dari 5 kali
-3. **Kendala apa yang PALING sering Anda alami saat ingin memeriksakan hewan ke klinik?** *(Boleh pilih lebih dari satu)*
-   - [ ] Sulit mengetahui jadwal dokter yang kosong / harus antre lama di klinik
-   - [ ] Bingung menentukan apakah gejala hewan tergolong darurat atau bisa cek rutin
-   - [ ] Buku vaksin fisik (kertas) sering terselip/hilang atau lupa jadwal booster berikutnya
-   - [ ] Riwayat pemeriksaan/rekam medis sebelumnya sulit dicek kembali dari rumah
-   - [ ] Komunikasi chat konsultasi awal dengan klinik lambat atau tidak terdokumentasi
-4. **Ketika hewan Anda menunjukkan gejala sakit ringan/mendadak di rumah, apa yang biasanya Anda lakukan pertama kali?** *(Pilihan ganda)*
-   - Cari info sendiri di Google/media sosial / Tanya grup atau teman / Chat klinik via WA / Langsung datang ke klinik
-5. **Seberapa terbantu Anda apabila ada satu aplikasi web klinik hewan yang menyediakan Booking jadwal anti-bentrok, Buku Vaksin Digital, Rekam Medis, serta Asisten AI untuk cek urgensi gejala awal?** *(Skala 1 – 5: Sangat Tidak Terbantu s.d. Sangat Terbantu)*
-6. **Ceritakan singkat 1 pengalaman atau harapan terpenting Anda saat berobat/konsultasi ke klinik hewan:** *(Jawaban singkat — sumber kutipan anonim untuk slide!)*
+1. **Hewan peliharaan apa yang Anda rawat saat ini?** *(Pilihan ganda: Kucing / Anjing / Hewan lainnya)*
+2. **Seberapa sering Anda membawa hewan ke klinik hewan atau dokter hewan dalam setahun terakhir?** *(Pilihan ganda: Belum pernah / 1–2 kali / 3–5 kali / Lebih dari 5 kali)*
+3. **Kendala apa yang paling sering Anda alami saat ingin memeriksakan hewan ke klinik?** *(Boleh pilih lebih dari satu: sulit mengetahui jadwal dokter kosong / bingung menilai urgensi gejala awal / buku vaksin fisik mudah hilang atau lupa jadwal booster / riwayat medis sulit dicek dari rumah / komunikasi chat konsultasi lambat)*
+4. **Ketika hewan Anda menunjukkan gejala sakit ringan atau mendadak di rumah, langkah apa yang biasanya Anda lakukan pertama kali?** *(Pilihan ganda: Cari info di internet / Tanya grup atau teman / Chat klinik via WhatsApp / Langsung datang ke klinik)*
+5. **Seberapa terbantu Anda apabila tersedia satu aplikasi web klinik hewan yang menyatukan Booking anti-bentrok, Buku Vaksin Digital, Rekam Medis, serta Asisten AI untuk cek urgensi gejala awal?** *(Skala Likert 1–5: Sangat Tidak Terbantu s.d. Sangat Terbantu)*
+6. **Ceritakan singkat satu pengalaman atau harapan terpenting Anda saat berobat atau berkonsultasi ke klinik hewan.** *(Jawaban terbuka sebagai sumber umpan balik kualitatif)*
 
 ---
 
-## 2. Pertanyaan Wawancara Singkat Staf Klinik / Petshop *(Opsional — Nilai Plus Tinggi!)*
+## 2. Instrumen Wawancara Singkat Operasional Klinik
 
-Jika salah satu anggota tim mewawancarai 1 admin/dokter klinik hewan atau pengelola petcare lokal (3 pertanyaan):
-1. Bagaimana cara pencatatan janji temu dan alokasi ruang tindakan saat kunjungan ramai (misal akhir pekan)? Apakah pernah terjadi jadwal tumpang tindih?
-2. Apa kendala terbesar saat pemilik hewan lupa membawa buku vaksin fisik saat kontrol ulang?
-3. Fitur digital apa yang paling meringankan beban admin dan dokter sehari-hari?
+1. Bagaimana pencatatan janji temu dan alokasi ruang tindakan saat kunjungan ramai agar jadwal dokter/ruangan tidak tumpang tindih?
+2. Apa kendala utama ketika pemilik hewan lupa membawa buku vaksin kertas saat kontrol ulang atau booster?
+3. Fitur digital apa yang paling meringankan pekerjaan admin dan dokter hewan dalam operasional harian?
 
 ---
 
-## 3. Template Ringkasan untuk Diisikan ke Slide 2 & Poster *(Isi Setelah Data Masuk)*
+## 3. Rekap Hasil Mini Research & Evaluasi Responden Kampus Aktual
 
-- **Metode:** Survei kuesioner daring (Google Form) / wawancara singkat
-- **Responden:** `[N]` pemilik hewan peliharaan (`[X]` pemilik kucing, `[Y]` pemilik anjing) di `[Kota/Kampus]`
+- **Metode:** Evaluasi penggunaan langsung aplikasi web PetCare dan wawancara terstruktur (terdokumentasi pada `Masukan_Responden_PetCare-v2.docx`).
+- **Responden:** **5 responden kampus** (`Asher`, `Arsi`, `Mirza`, `Tegar`, dan `Rusdi`) di luar tim pengembang inti.
 - **Temuan Utama:**
-  - `[__]%` responden mengeluhkan ketidakpastian antrean/jadwal dokter & buku vaksin kertas yang mudah hilang/lupa jadwal booster.
-  - `[__]%` responden bingung menilai tingkat urgensi gejala awal hewan sebelum memutuskan ke klinik.
-  - Kutipan anonim responden: *"`[Salin 1 kalimat kutipan paling mengena dari pertanyaan nomor 6]`"*
-- **Simpulan Kebutuhan Paling Penting:** Platform terpadu untuk booking dokter anti-bentrok, rekam medis & buku vaksin digital, serta asisten triase gejala awal yang terhubung langsung ke konsultasi dokter hewan.
+  - Responden membutuhkan **visibilitas jadwal praktik dokter & timeline slot ruangan harian** agar celah waktu kosong terlihat jelas tanpa antre lama (`Tegar`).
+  - Responden menginginkan **salinan riwayat medis & Buku Vaksin Digital** yang mudah diakses dari ponsel serta contoh kasus klinis berbahasa Indonesia yang jelas (`Mirza`).
+  - Responden membutuhkan **katalog layanan perawatan yang fleksibel** (termasuk layanan non-medis seperti *grooming*) dengan tampilan tabel yang rapi di layar ponsel (`Rusdi`).
+  - Responden mengapresiasi **chat konsultasi langsung** di aplikasi sekaligus menyarankan notifikasi eksternal WhatsApp (`Asher`) dan kontras tampilan yang nyaman untuk pemakaian lama (`Arsi`).
+- **Simpulan Kebutuhan & Tindak Lanjut Produk:** Dibutuhkan satu platform web terpadu yang menyatukan **triase gejala awal berbasis Hybrid AI**, **booking anti-bentrok + timeline ruangan**, **EMR & Buku Vaksin Digital**, serta **chat konsultasi realtime** berbahasa Indonesia yang responsif di desktop maupun ponsel.

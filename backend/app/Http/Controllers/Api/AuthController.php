@@ -120,8 +120,15 @@ class AuthController extends Controller
      */
     public function changePassword(ChangePasswordRequest $request): JsonResponse
     {
-        $validated = $request->validated();
         $user = $request->user();
+
+        if ($user->isDemoAccount()) {
+            return response()->json([
+                'message' => 'Kata sandi akun demo tidak dapat diubah agar akun tetap dapat digunakan untuk pengujian.',
+            ], 403);
+        }
+
+        $validated = $request->validated();
 
         if (! Hash::check($validated['current_password'], $user->password)) {
             throw ValidationException::withMessages([

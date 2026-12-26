@@ -166,6 +166,7 @@ function StaffFormModal({ isOpen, onClose, initialData }) {
 
 export function StaffPage() {
   const { user: currentUser } = useAuth()
+  const isDemoUser = Boolean(currentUser?.is_demo)
   const toast = useToast()
   const queryClient = useQueryClient()
 
@@ -212,12 +213,24 @@ export function StaffPage() {
         title="Manajemen Staf & Dokter"
         subtitle="Kelola akun administrator klinik, dokter hewan aktif, dan spesialisasi (khusus Admin)."
         actions={
-          <Button size="sm" onClick={() => setStaffModal({ open: true, data: null })}>
-            <Plus className="h-4 w-4" />
-            Tambah Staf
-          </Button>
+          !isDemoUser ? (
+            <Button size="sm" onClick={() => setStaffModal({ open: true, data: null })}>
+              <Plus className="h-4 w-4" />
+              Tambah Staf
+            </Button>
+          ) : null
         }
       />
+
+      {isDemoUser ? (
+        <div
+          role="status"
+          className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+        >
+          <strong>Mode Akun Demo:</strong> Anda dapat melihat daftar admin dan dokter, namun penambahan,
+          perubahan, dan penghapusan akun staf dinonaktifkan untuk menjaga keamanan akun klinik.
+        </div>
+      ) : null}
 
       <Card>
         <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 p-4">
@@ -309,27 +322,31 @@ export function StaffPage() {
                       </Badge>
                     </td>
                     <td className="px-5 py-3.5 text-right">
-                      <div className="inline-flex items-center gap-1.5">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          aria-label={`Ubah ${staff.name}`}
-                          onClick={() => setStaffModal({ open: true, data: staff })}
-                        >
-                          <Edit2 className="h-3.5 w-3.5" />
-                        </Button>
-                        {staff.id !== currentUser?.id ? (
+                      {isDemoUser ? (
+                        <span className="text-xs font-medium text-slate-400">Hanya baca (Demo)</span>
+                      ) : (
+                        <div className="inline-flex items-center gap-1.5">
                           <Button
                             variant="ghost"
                             size="sm"
-                            aria-label={`Hapus staf ${staff.name}`}
-                            className="text-rose-600 hover:bg-rose-50"
-                            onClick={() => setDeleteConfirm({ open: true, item: staff })}
+                            aria-label={`Ubah ${staff.name}`}
+                            onClick={() => setStaffModal({ open: true, data: staff })}
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            <Edit2 className="h-3.5 w-3.5" />
                           </Button>
-                        ) : null}
-                      </div>
+                          {staff.id !== currentUser?.id ? (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              aria-label={`Hapus staf ${staff.name}`}
+                              className="text-rose-600 hover:bg-rose-50"
+                              onClick={() => setDeleteConfirm({ open: true, item: staff })}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          ) : null}
+                        </div>
+                      )}
                     </td>
                   </tr>
                 ))}

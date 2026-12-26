@@ -29,11 +29,16 @@ Sebagai bagian dari pengujian berkelanjutan di repositori PetCare, tim juga tela
 - **Anti-Eavesdropping Chat Realtime (`a265a0b`):** Isolasi 5 private broadcast channel di `routes/channels.php` sehingga dokter lama tidak lagi menerima event chat setelah percakapan dipindahkan oleh Admin.
 - **Aksesibilitas & Focus Trap Modal (`2505abd` / `3d8f0e1`):** Perbaikan *z-index* notifikasi toast, *focus trap* keyboard pada dialog modal, serta pembungkusan pesan galat panjang pada halaman autentikasi.
 
+- **Proteksi Akun Demo Staf & Kata Sandi (Hardening Pra-Rilis UAS):** Akun demo publik (`demo_admin@demo.id`, `demo_dokter@demo.id`, `demo_customer@demo.id`) dikunci di level server (`403 Forbidden`) dan UI (`StaffPage` mode baca) sehingga tidak dapat menambah, mengubah, menonaktifkan, atau menghapus akun admin/staf lain maupun mengubah kata sandi demo bersama.
+
 ---
 
-## 3. Log Temuan & Perbaikan Beta Testing *(Diisi Setelah Uji 5 Calon Pengguna)*
+## 3. Log Temuan & Perbaikan Evaluasi Beta Testing (5 Responden Kampus)
 
-| ID | Sumber Responden | Kendala Usability / Bug yang Ditemukan | Perbaikan yang Dilakukan | Status Retest |
+| ID | Sumber Responden | Kendala Usability / Masukan yang Ditemukan | Perbaikan yang Dilakukan | Status |
 |---|---|---|---|---|
-| **BETA-01** | `[U01..U05]` | `[ISI MANUAL SETELAH BETA TESTING]` | `[ISI MANUAL]` | `[PASS / PENDING]` |
-| **BETA-02** | `[U01..U05]` | `[ISI MANUAL SETELAH BETA TESTING]` | `[ISI MANUAL]` | `[PASS / PENDING]` |
+| **BETA-01** | `U03` (Mirza) | Data contoh seeder masih menggunakan teks berbahasa Latin (*Faker*) sehingga kurang realistis saat uji alur booking & rekam medis. | Mengganti seluruh seeder menjadi kasus klinis hewan berbahasa Indonesia nyata (`0ad653a`). | **SELESAI (PASS)** |
+| **BETA-02** | `U04` (Tegar) | Jadwal pemakaian ruang tindakan & jam praktik dokter sulit dilihat celah kosongnya secara sekilas. | Menambahkan endpoint & tampilan timeline ketersediaan harian ruangan (`/reservations/availability`) serta panel jadwal dokter harian di Dashboard. | **SELESAI (PASS)** |
+| **BETA-03** | `U05` (Rusdi) | Kerapian tabel di layar ponsel dan kebutuhan layanan non-medis seperti *grooming* di katalog klinik. | Menerapkan navigasi mobile responsif + wrapper `overflow-x-auto` pada tabel serta dukungan CRUD kategori *Grooming* oleh Admin. | **SELESAI SEBAGIAN** |
+| **BETA-04** | `U02` (Arsi) | Tema putih-toska terang berisiko melelahkan mata bila dipakai staf jaga berjam-jam. | Menghaluskan kontras permukaan (`slate-50`); toggle *Dark Mode* penuh dicatat pada backlog rilis v1.1. | **SELESAI SEBAGIAN / ROADMAP** |
+| **BETA-05** | `U01` (Asher) | Mengusulkan notifikasi cepat ke WhatsApp saat dokter/admin membalas chat konsultasi. | Dicatat sebagai integrasi webhook WhatsApp pada Roadmap Pasca-UAS (di luar scope arsitektur UAS saat ini). | **ROADMAP** |

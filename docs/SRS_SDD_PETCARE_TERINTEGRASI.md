@@ -67,7 +67,7 @@ Elisitasi dan uji pengalaman pengguna dilakukan terhadap **5 responden kampus** 
 
 ## 2. Spesifikasi Kebutuhan Sistem
 
-### 2.1 Kebutuhan Fungsional (`FR-001` s.d. `FR-026`)
+### 2.1 Kebutuhan Fungsional (`FR-001` s.d. `FR-030`)
 
 | ID | Deskripsi Kebutuhan Fungsional | Prioritas | Referensi UC |
 |---|---|---|---|
@@ -127,7 +127,7 @@ Elisitasi dan uji pengalaman pengguna dilakukan terhadap **5 responden kampus** 
 
 ![Gambar 3.1 Proses Bisnis BPMN PetCare Connect](diagrams/01_bpmn_proses_bisnis.svg)
 
-### 3.2 Diagram Use Case & Daftar Aktor (`UC-01` s.d. `UC-11`)
+### 3.2 Diagram Use Case & Daftar Aktor (`UC-01` s.d. `UC-12`)
 
 | ID Use Case | Nama Use Case | Aktor Terlibat | Referensi FR |
 |---|---|---|---|
@@ -173,9 +173,9 @@ Elisitasi dan uji pengalaman pengguna dilakukan terhadap **5 responden kampus** 
 
 ## 5. Perancangan Struktur Objek, Interaksi, & Perilaku
 
-### 5.1 Class Diagram Domain Model Aktual (11 Model Eloquent)
+### 5.1 Class Diagram Domain Model Aktual (12 Model Eloquent)
 
-Sistem backend menggunakan 11 model Eloquent di `backend/app/Models/`: `User`, `Owner`, `Pet`, `Service`, `Room`, `Booking`, `Reservation`, `MedicalRecord`, **`VaccinationRecord`**, `Conversation`, dan `Message`, yang dilayani oleh 13 API Controller & 5 Domain Service.
+Sistem backend menggunakan 12 model Eloquent di `backend/app/Models/`: `User`, `Owner`, `Pet`, `Service`, `Room`, `Booking`, `Reservation`, `MedicalRecord`, **`VaccinationRecord`**, `Conversation`, `Message`, dan **`AiTriageLog`**, yang dilayani oleh 15 API Controller (`+PortalAiController`, `+DashboardAiController`) & 8 Domain/AI Service (`BookingService`, `ReservationService`, `MedicalRecordService`, `DashboardService`, `ChatService`, `PetCareAiService`, `LocalPetCareAiEngine`, `GeminiAiClient`). Diagram 5.1 di bawah memetakan 11 model inti operasional klinik, sedangkan entitas `AiTriageLog` beserta atribut lengkapnya dirinci pada Bagian 7.1.
 
 ![Gambar 5.1 Class Diagram Model PetCare Connect](diagrams/04_class_diagram.svg)
 
@@ -199,7 +199,7 @@ Sistem backend menggunakan 11 model Eloquent di `backend/app/Models/`: `User`, `
 
 ![Gambar 6.2 Arsitektur Navigasi dan Wireframe UI](diagrams/08_ui_wireframe_navigation.svg)
 
-#### Tangkapan Layar Aplikasi Produksi Aktual (React 19 + Tailwind CSS v4)
+### 6.3 Tangkapan Layar Aplikasi Produksi Aktual (React 19 + Tailwind CSS v4)
 
 ![Gambar 6.3 Dashboard Operasional Staf & Panel AI Clinic Insight](uas_terintegrasi/evidence/02_admin_dashboard_ai_insight.png)
 
@@ -209,11 +209,11 @@ Sistem backend menggunakan 11 model Eloquent di `backend/app/Models/`: `User`, `
 
 ## 7. Perancangan Basis Data (ERD), API, & Keamanan
 
-### 7.1 Entity Relationship Diagram (ERD) — 12 Tabel Inti MySQL 8 InnoDB
+### 7.1 Entity Relationship Diagram (ERD) — Skema Basis Data MySQL 8 InnoDB
 
 ![Gambar 7.1 Entity Relationship Diagram PetCare Connect](diagrams/09_erd_database_schema.svg)
 
-#### Ringkasan Skema Tabel Aktual (`19` File Migrasi Laravel — 14 Tabel Aplikasi & Sistem)
+### 7.1.1 Ringkasan Skema Tabel Aktual (`19` File Migrasi Laravel — 13 Tabel Domain & Autentikasi + 7 Tabel Sistem)
 1. `users`: `id`, `name`, `email` (UQ), `password`, `role` (`admin|doctor|customer`), `specialization`, `avatar`, `is_active`, timestamps.
 2. `personal_access_tokens`: Token autentikasi Laravel Sanctum dengan `expires_at` (24 jam).
 3. `owners`: `id`, `user_id` (nullable UQ FK → `users.id`), `name`, `phone`, `email`, `address`, timestamps.
@@ -224,8 +224,10 @@ Sistem backend menggunakan 11 model Eloquent di `backend/app/Models/`: `User`, `
 8. `reservations`: `id`, `room_id` (FK `RESTRICT`), `booking_id` (nullable FK), `start_at`, `end_at`, `status` (`reserved|in_use|finished|cancelled`), `notes`.
 9. `medical_records`: `id`, `booking_id` (UQ FK), `pet_id`, `doctor_id`, `diagnosis`, `treatment`, `prescription`, `weight_at_visit`, `follow_up_date`, `attachments` (JSON private path).
 10. **`vaccination_records`**: `id`, `pet_id` (FK `RESTRICT`), `doctor_id` (FK `RESTRICT`), `medical_record_id` (nullable FK `NULL ON DELETE`), `vaccine_name`, `administered_at`, `next_due_date`, `batch_number`, `notes`, index `(pet_id, administered_at)`, `(doctor_id, administered_at)`, `(next_due_date)`.
-11. `conversations` & `messages`: Inbox konsultasi (`owner_id`, `doctor_id`, `subject`, `status`, `last_message_at`) dan pesan (`conversation_id`, `sender_type`, `sender_id`, `body`, `attachment_path`, `read_at`).
-12. **`ai_triage_logs`**: `id`, `owner_id` (FK `CASCADE`), `pet_id` (nullable FK `NULL ON DELETE`), `symptoms`, `duration_days`, `engine` (`gemini|local_fallback`), `model_name`, `fallback_reason`, `urgency_level`, `summary`, `care_tips` (JSON), `recommended_service_id`, `recommended_doctor_id`, `recommendation_reason`, `sources_used` (JSON), `vaccine_alert`, `user_decision` (`pending|accepted_booking|consulted_chat|dismissed`), `decision_note`, `decided_at`, timestamps.
+11. `conversations`: Inbox konsultasi (`owner_id`, `doctor_id`, `subject`, `status`, `last_message_at`).
+12. `messages`: Pesan konsultasi (`conversation_id`, `sender_type`, `sender_id`, `body`, `attachment_path`, `read_at`).
+13. **`ai_triage_logs`**: `id`, `owner_id` (FK `CASCADE`), `pet_id` (nullable FK `NULL ON DELETE`), `symptoms`, `duration_days`, `engine` (`gemini|local_fallback`), `model_name`, `fallback_reason`, `urgency_level`, `summary`, `care_tips` (JSON), `recommended_service_id`, `recommended_doctor_id`, `recommendation_reason`, `sources_used` (JSON), `vaccine_alert`, `user_decision` (`pending|accepted_booking|consulted_chat|dismissed`), `decision_note`, `decided_at`, timestamps.
+14. **Tabel Infrastruktur Laravel (`7` tabel sistem):** `sessions`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs`, dan `password_reset_tokens` (total `20` tabel MySQL 8 InnoDB dari `19` file migrasi).
 
 ### 7.2 Kontrak Endpoint REST API Utama (`/api/v1/*`)
 Lihat spesifikasi lengkap seluruh endpoint di [Laporan Dokumentasi CRUD API](LAPORAN_DOKUMENTASI_CRUD_API.md) dan koleksi siap uji di [PetCare_API_CRUD.postman_collection.json](PetCare_API_CRUD.postman_collection.json) (`13` folder).
@@ -256,5 +258,5 @@ Lihat spesifikasi lengkap seluruh endpoint di [Laporan Dokumentasi CRUD API](LAP
 | **Technopreneurship & Bisnis Digital** | Bab 1 (Problem Statement, Stakeholder, Scope) & Bab 6 | Model bisnis B2B SaaS klinik + Customer Portal gratis & analitik pendapatan/retensi pasien |
 | **Pemrograman Web Lanjutan** | Bab 5, 6, & 7 (Class, Sequence, Arsitektur, DB, API) | Backend **Laravel 13 + Sanctum + Reverb** & Frontend **React 19 + Tailwind CSS v4** live di `https://petcareku.web.id` |
 | **Proyek Kecerdasan Artifisial & Etika Profesi** | Bab 2 (`FR-027..030`) & Dokumen `05_AI_ETHICS_STATEMENT` | **Hybrid AI** (Gemini 2.5 Flash + Local Rule Engine), *Zero-PII*, filter keamanan klinis, *Human Oversight*, & hak hapus data |
-| **Metode Pengujian** | Bab 1.4, Bab 2, 4, & 8 + 4 Dokumen Bukti QA | **Alpha 100% (10/10 skenario + 182 PHPUnit + 48 Vitest PASS)**, evaluasi **5 responden kampus**, & Bug Log `BUG-01..06` |
+| **Metode Pengujian** | Bab 1.4, Bab 2, 4, & 8 + 4 Dokumen Bukti QA | **Alpha 100% (10/10 skenario + 184 PHPUnit + 50 Vitest PASS)**, evaluasi **5 responden kampus**, & Bug Log `BUG-01..06` |
 | **Analisis & Perancangan Sistem / RPL** | Seluruh Bab 1–8 + 9 Diagram SVG | Dokumen terintegrasi `SRS_SDD_PETCARE_TERINTEGRASI` `v3.0 Final UAS` siap Flipping Book |

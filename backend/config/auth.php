@@ -114,4 +114,22 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Protected Demo Accounts
+    |--------------------------------------------------------------------------
+    |
+    | Shared demonstration accounts that are restricted from modifying or
+    | deleting staff/admin accounts or changing their own shared password.
+    |
+    */
+
+    'demo_restricted_emails' => array_values(array_filter(array_map(
+        static fn (string $email): string => strtolower(trim($email)),
+        explode(',', (string) env(
+            'DEMO_RESTRICTED_EMAILS',
+            'demo_admin@demo.id,demo_dokter@demo.id,demo_customer@demo.id'
+        ))
+    ))),
+
 ];

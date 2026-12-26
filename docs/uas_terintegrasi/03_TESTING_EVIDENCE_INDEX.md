@@ -61,24 +61,20 @@ Seluruh tangkapan layar di bawah diambil langsung dari aplikasi web **PetCare** 
 
 ---
 
-## 2. Bukti Eksekusi Automated Testing & Code Quality (23 Des 2026)
+## 2. Bukti Eksekusi Automated Testing & Code Quality (24 Des 2026)
 
 | Suite / Alat Verifikasi | Perintah Eksekusi | Hasil Aktual | Status |
 |---|---|---|---|
-| **Backend Feature & Unit Tests** | `php artisan test --compact` | **`182` passed (`1,143` assertions), `0` failed** (`8.83s`) | **PASS** |
+| **Backend Feature & Unit Tests** | `php artisan test --compact` | **`184` passed (`1,167` assertions), `0` failed** | **PASS** |
 | **Backend Code Style** | `vendor/bin/pint --test` | **`passed`** (`0` style violations) | **PASS** |
-| **Frontend Static Linter** | `npm run lint` (`oxlint`) | **`0` warnings, `0` errors** (`93` files, `97ms`) | **PASS** |
-| **Frontend Component & Unit Tests** | `npm test` (`vitest run`) | **`15` suites passed, `48` tests passed, `0` failed** | **PASS** |
-| **Frontend Production Build** | `npm run build` (`vite build`) | **`3,095` modules built cleanly** (`1.08s`, `0` warnings) | **PASS** |
+| **Frontend Static Linter** | `npm run lint` (`oxlint`) | **`0` warnings, `0` errors** (`94` files) | **PASS** |
+| **Frontend Component & Unit Tests** | `npm test` (`vitest run`) | **`16` suites passed, `50` tests passed, `0` failed** | **PASS** |
+| **Frontend Production Build** | `npm run build` (`vite build`) | **`3,095` modules built cleanly** (`0` errors) | **PASS** |
 
 ---
 
-## 3. Bukti Dokumentasi Beta Testing *(Tambahkan Setelah Uji 5 Pengguna)*
+## 3. Referensi Bukti Evaluasi Pengguna (Beta Testing & Mini Research)
 
-Simpan foto/screenshot/video sesi pengujian 5 calon pengguna di folder `evidence/` dengan penamaan berikut:
-- `evidence/beta_u01.jpg` — Dokumentasi uji tugas pengguna 1
-- `evidence/beta_u02.jpg` — Dokumentasi uji tugas pengguna 2
-- `evidence/beta_u03.jpg` — Dokumentasi uji tugas pengguna 3
-- `evidence/beta_u04.jpg` — Dokumentasi uji tugas pengguna 4
-- `evidence/beta_u05.jpg` — Dokumentasi uji tugas pengguna 5
-- `evidence/mini_research_summary.png` — Tangkapan layar rekap Google Form / wawancara mini research
+- **Rekap Evaluasi 5 Responden Kampus (`Asher`, `Arsi`, `Mirza`, `Tegar`, `Rusdi`):** Terdokumentasi pada [`02_BETA_TESTING_REPORT_DAN_LEMBAR_UJI.md`](02_BETA_TESTING_REPORT_DAN_LEMBAR_UJI.md), [`04_BUG_AND_IMPROVEMENT_LOG.md`](04_BUG_AND_IMPROVEMENT_LOG.md), dan dokumen sumber `Masukan_Responden_PetCare-v2.docx`.
+- **Instrumen Mini Research & Tindak Lanjut:** Terdokumentasi pada [`06_INSTRUMEN_MINI_RESEARCH.md`](06_INSTRUMEN_MINI_RESEARCH.md) dan SRS/SDD Bab 1.4.
+- **Tautan Demo Produksi & Akun Uji:** `https://petcareku.web.id` (akun demo Admin, Dokter, dan Customer tercantum pada Pitch Deck Slide 11 dengan pembatasan keamanan ubah/hapus staf).

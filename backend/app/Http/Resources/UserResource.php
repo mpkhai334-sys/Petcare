@@ -27,6 +27,7 @@ class UserResource extends JsonResource
                     : asset('storage/'.ltrim($this->avatar, '/')))
                 : null,
             'is_active' => (bool) $this->is_active,
+            'is_demo' => $this->isDemoAccount(),
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),
         ];

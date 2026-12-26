@@ -459,4 +459,33 @@ class AuthTest extends TestCase
             ->assertStatus(403)
             ->assertJson(['code' => 'ACCOUNT_DEACTIVATED']);
     }
+
+    public function test_demo_accounts_cannot_change_password(): void
+    {
+        foreach ([
+            ['email' => 'demo_admin@demo.id', 'role' => 'admin'],
+            ['email' => 'demo_dokter@demo.id', 'role' => 'doctor'],
+            ['email' => 'demo_customer@demo.id', 'role' => 'customer'],
+        ] as $entry) {
+            $user = User::factory()->create([
+                'email' => $entry['email'],
+                'role' => $entry['role'],
+                'password' => Hash::make('Demopass123'),
+                'is_active' => true,
+            ]);
+
+            $this->app['auth']->forgetGuards();
+            $token = $user->createToken('web')->plainTextToken;
+
+            $this->withHeader('Authorization', 'Bearer '.$token)
+                ->putJson('/api/v1/auth/password', [
+                    'current_password' => 'Demopass123',
+                    'password' => 'HijackedPass999!',
+                    'password_confirmation' => 'HijackedPass999!',
+                ])
+                ->assertStatus(403);
+
+            $this->assertTrue(Hash::check('Demopass123', $user->fresh()->password));
+        }
+    }
 }

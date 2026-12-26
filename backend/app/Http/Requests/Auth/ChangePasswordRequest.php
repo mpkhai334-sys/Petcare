@@ -2,13 +2,21 @@
 
 namespace App\Http\Requests\Auth;
 
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ChangePasswordRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        return ! $this->user()?->isDemoAccount();
+    }
+
+    protected function failedAuthorization(): void
+    {
+        throw new AuthorizationException(
+            'Kata sandi akun demo tidak dapat diubah agar akun tetap dapat digunakan untuk pengujian.'
+        );
     }
 
     /**

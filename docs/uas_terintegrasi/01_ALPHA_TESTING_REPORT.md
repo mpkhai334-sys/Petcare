@@ -25,7 +25,7 @@ Alpha Testing dilakukan secara internal oleh **Tim Pengembang (Kelompok Ambalogi
 
 | ID | Fitur & Skenario Uji | Langkah Pengujian Ringkas | Expected Result | Actual Result (Awal) | Status Awal | Actual Result (Setelah Retest) | Status Akhir | Bukti |
 |---|---|---|---|---|---|---|---|---|
-| **A01** | **Login & RBAC Multi-Role** (Kredensial valid & password salah) | Login `admin@petcare.id`, `andi@petcare.id`, `customer@petcare.id`, serta uji password salah & akses lintas role (`/staff`, `/portal`). | Role masuk ke halaman sesuai hak akses; password salah ditolak `422`; akses lintas role diblokir `403`. | Sesuai ekspektasi (`200` / `422` / `403`). | **PASS** | Masuk sesuai role & blokir lintas role konsisten. | **PASS** | `evidence/01_login_page.png` + `AuthTest.php` (23 test) |
+| **A01** | **Login, RBAC Multi-Role, & Proteksi Akun Demo** (Kredensial valid, password salah, & akses staf demo) | Login `admin`, `doctor`, `customer`, uji password salah, akses lintas role (`/staff`, `/portal`), serta proteksi akun demo terhadap ubah/hapus staf & ubah sandi. | Role masuk sesuai hak akses; password salah ditolak `422`; akses lintas role & mutasi staf/sandi oleh akun demo diblokir `403`. | Sesuai ekspektasi (`200` / `422` / `403`). | **PASS** | Masuk sesuai role, blokir lintas role & proteksi akun demo konsisten (`403`). | **PASS** | `evidence/01_login_page.png` + `AuthTest.php` & `UserStaffTest.php` |
 | **A02** | **CRUD Master Data & Guard Relasional** (`owners`, `pets`, `services`, `rooms`) | Tambah, ubah, cari data hewan/layanan, lalu coba hapus pemilik/hewan yang sudah memiliki riwayat booking/EMR. | Simpan & update berhasil ke DB; penghapusan data berelasi ditolak `409 Conflict` agar histori medis aman. | Sesuai ekspektasi (`201`/`200` & guard `409`). | **PASS** | Data tersimpan & integritas FK `RESTRICT` terjaga. | **PASS** | `OwnerTest`, `PetTest`, `ServiceTest`, `RoomTest` |
 | **A03** | **Booking Anti-Bentrok Jadwal Dokter** | Buat booking dokter pada jam tersedia, lalu buat booking kedua di dokter & irisan jam yang sama. | Booking pertama berhasil (`BK-YYYYMMDD-NNN`); booking kedua yang bentrok ditolak `422`. | Test otomatis sempat gagal karena tanggal uji statis `2026-12-20` sudah terlewati (`BUG-01`). | **FAIL** | Tanggal uji diperbarui dinamis (`now()->addDays(5)`); deteksi bentrok lulus 17/17 test. | **PASS** | `BookingTest.php` (17 test) |
 | **A04** | **Reservasi Ruangan Tindakan & Timeline** | Cek `/reservations/availability`, buat reservasi ruang bedah/dental pada booking aktif, uji slot tumpang tindih. | Slot kosong berhasil dipesan (`reserved`); slot tumpang tindih ditolak `422`; sinkron saat booking selesai. | Sesuai ekspektasi. | **PASS** | Validasi overlap & transisi status berjalan akurat. | **PASS** | `ReservationTest.php` |
@@ -50,8 +50,8 @@ $$\text{Persentase Keberhasilan} = \frac{\text{Jumlah Skenario PASS}}{\text{Tota
 ## 4. Ringkasan Verifikasi Automated Test Suite (Pendukung Alpha QA)
 
 Selain 10 skenario uji sistem di atas, seluruh kode telah diverifikasi otomatis tanpa kegagalan:
-- **Backend PHPUnit 12 (SQLite `:memory:`):** **`182 / 182` tests passed (`1,143` assertions)**
+- **Backend PHPUnit 12 (SQLite `:memory:`):** **`184 / 184` tests passed (`1,167` assertions)**
 - **Backend Code Style (`Laravel Pint`):** **`passed`** (`0` style issues)
-- **Frontend Static Linter (`oxlint`):** **`0` warnings, `0` errors** (93 file)
-- **Frontend Unit & Component Tests (`Vitest` + Testing Library):** **`48 / 48` tests passed (`15` test suites)**
-- **Frontend Production Bundle (`Vite 8`):** **`3,095` modules built cleanly in `1.08s`**
+- **Frontend Static Linter (`oxlint`):** **`0` warnings, `0` errors** (`94` file)
+- **Frontend Unit & Component Tests (`Vitest` + Testing Library):** **`50 / 50` tests passed (`16` test suites)**
+- **Frontend Production Bundle (`Vite 8`):** **`3,095` modules built cleanly without errors**

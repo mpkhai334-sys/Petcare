@@ -222,4 +222,65 @@ class UserStaffTest extends TestCase
             ->assertStatus(422)
             ->assertJsonValidationErrors(['email']);
     }
+
+    public function test_demo_admin_and_demo_doctor_cannot_create_update_or_delete_admin_or_staff(): void
+    {
+        $realAdmin = User::factory()->admin()->create(['email' => 'admin@petcare.id']);
+        $realDoctor = User::factory()->doctor()->create(['email' => 'andi@petcare.id']);
+        $demoAdmin = User::factory()->admin()->create(['email' => 'demo_admin@demo.id']);
+        $demoDoctor = User::factory()->doctor()->create(['email' => 'demo_dokter@demo.id']);
+
+        // Demo admin CAN still read staff directory and details
+        $this->authAs($demoAdmin)->getJson('/api/v1/users')
+            ->assertStatus(200);
+        $this->authAs($demoAdmin)->getJson("/api/v1/users/{$realDoctor->id}")
+            ->assertStatus(200);
+        $this->authAs($demoAdmin)->getJson('/api/v1/auth/me')
+            ->assertStatus(200)
+            ->assertJsonPath('user.is_demo', true);
+
+        // Demo admin CANNOT delete, update, deactivate, or create any admin/staff account
+        $this->authAs($demoAdmin)->deleteJson("/api/v1/users/{$realAdmin->id}")
+            ->assertStatus(403);
+        $this->authAs($demoAdmin)->deleteJson("/api/v1/users/{$realDoctor->id}")
+            ->assertStatus(403);
+        $this->authAs($demoAdmin)->patchJson("/api/v1/users/{$realAdmin->id}", [
+            'is_active' => false,
+            'name' => 'Hacked Admin',
+        ])->assertStatus(403);
+        $this->authAs($demoAdmin)->patchJson("/api/v1/users/{$demoAdmin->id}", [
+            'name' => 'Ubah Demo Admin',
+        ])->assertStatus(403);
+        $this->authAs($demoAdmin)->postJson('/api/v1/users', [
+            'name' => 'Rogue Admin',
+            'email' => 'rogue@petcare.id',
+            'password' => 'secret1234',
+            'role' => 'admin',
+        ])->assertStatus(403);
+
+        // Demo doctor ALSO cannot delete, update, or create any admin/staff account
+        $this->authAs($demoDoctor)->deleteJson("/api/v1/users/{$realAdmin->id}")
+            ->assertStatus(403);
+        $this->authAs($demoDoctor)->deleteJson("/api/v1/users/{$realDoctor->id}")
+            ->assertStatus(403);
+        $this->authAs($demoDoctor)->patchJson("/api/v1/users/{$realDoctor->id}", [
+            'is_active' => false,
+        ])->assertStatus(403);
+        $this->authAs($demoDoctor)->postJson('/api/v1/users', [
+            'name' => 'Rogue Staff',
+            'email' => 'rogue2@petcare.id',
+            'password' => 'secret1234',
+            'role' => 'doctor',
+        ])->assertStatus(403);
+
+        // Real admin and real doctor remain intact and active
+        $this->assertDatabaseHas('users', ['id' => $realAdmin->id, 'is_active' => true]);
+        $this->assertDatabaseHas('users', ['id' => $realDoctor->id, 'is_active' => true]);
+        $this->assertDatabaseMissing('users', ['email' => 'rogue@petcare.id']);
+
+        // Regular non-demo admin retains full staff management authority
+        $this->authAs($realAdmin)->deleteJson("/api/v1/users/{$realDoctor->id}")
+            ->assertStatus(200);
+        $this->assertDatabaseMissing('users', ['id' => $realDoctor->id]);
+    }
 }

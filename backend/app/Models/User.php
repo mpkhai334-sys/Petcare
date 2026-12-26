@@ -43,6 +43,17 @@ class User extends Authenticatable
         return $this->role === 'customer';
     }
 
+    public function isDemoAccount(): bool
+    {
+        $restrictedEmails = config('auth.demo_restricted_emails', []);
+
+        if (! is_array($restrictedEmails) || $restrictedEmails === []) {
+            return false;
+        }
+
+        return in_array(strtolower(trim((string) $this->email)), $restrictedEmails, true);
+    }
+
     public function ownerProfile(): HasOne
     {
         return $this->hasOne(Owner::class, 'user_id');
