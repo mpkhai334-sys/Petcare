@@ -1,8 +1,8 @@
 # DOKUMEN SPESIFIKASI KEBUTUHAN DAN DESAIN PERANGKAT LUNAK (SRS & SDD)
 
 **Versi:** `v3.0 Final UAS` *(Disinkronkan 100% dengan Implementasi Produksi PetCare Dashboard, Customer Portal, Buku Vaksin Digital, & Hybrid AI)*  
-**Mata Kuliah Terintegrasi:** IF301 — Analisis dan Perancangan Sistem, Metode Pengujian, & Rekayasa Perangkat Lunak (**Atin Triwahyuni, S.T., M.Eng.**)  
-**Terintegrasi dengan:** Pemrograman Web Lanjutan (**Intra Swadaya Hidayat**), Proyek Kecerdasan Artifisial / Machine Learning, Etika Profesi, & Technopreneurship  
+**Mata Kuliah Terintegrasi:** Analisis dan Perancangan Sistem (`IF301`), Metode Pengujian, Rekayasa Perangkat Lunak, Technopreneurship, & Pemrograman Web Lanjutan  
+**Dosen Pengampu:** **Meidyan Permata Putri, S.Kom., M.Kom.** (Ansis) • **Atin Triwahyuni, S.T., M.Eng.** (Metode Pengujian & RPL) • **Muhammad Fajar Ariwibowo, S.E., M.M.** (Technopreneurship) • **Intra Swadaya Hidayat, S.Kom., M.Kom.** (PWL)  
 **Institusi:** Institut Teknologi dan Bisnis PalComTech (Kelas `R.2.5`)  
 
 ## Informasi Proyek & Kelompok Ambalogi
@@ -10,7 +10,8 @@
 | Informasi | Keterangan |
 |---|---|
 | **Nama Judul Proyek** | **PetCare** — Sistem Manajemen Klinik Hewan, Booking Anti-Bentrok, Reservasi Ruangan, Rekam Medis, Buku Vaksin Digital, Chat Realtime, & Hybrid AI Assistant |
-| **Kode / Mata Kuliah** | Project UAS Terintegrasi — Metode Pengujian, RPL, APS (IF301), PWL, Proyek AI, Etika Profesi, & Technopreneurship |
+| **Kode / Mata Kuliah** | Project UAS Terintegrasi — Analisis dan Perancangan Sistem (`IF301`), Metode Pengujian, Rekayasa Perangkat Lunak, Technopreneurship, & Pemrograman Web Lanjutan |
+| **Dosen Pengampu** | 1. **Meidyan Permata Putri, S.Kom., M.Kom.** — Analisis & Perancangan Sistem<br>2. **Atin Triwahyuni, S.T., M.Eng.** — Metode Pengujian & Rekayasa Perangkat Lunak<br>3. **Muhammad Fajar Ariwibowo, S.E., M.M.** — Technopreneurship<br>4. **Intra Swadaya Hidayat, S.Kom., M.Kom.** — Pemrograman Web Lanjutan |
 | **Tim Penyusun (Kelompok Ambalogi)** | 1. **M. Pandu Khairullah** (`011250002`) — Ketua Tim / Lead Backend, DB, Hybrid AI & Docker Architect<br>2. **Reza Daffa Prananda** (`011250043`) — Frontend Engineering (React 19, Dashboard Recharts & Portal UI)<br>3. **Muhammad Aslam Faizin** (`011250009`) — Quality Assurance (Alpha/Beta Testing), Clinical Modules & AI Ethics<br>4. **Muhammad Akbar Bahama** (`011250019`) — Product, Business, UI/UX Design & SRS/SDD Documentation |
 | **Versi Dokumen** | `v3.0 Final UAS` (23 Desember 2026) — Selaras penuh dengan kode produksi **https://petcareku.web.id** (**Laravel 13 + React 19 + Docker + Laravel Reverb + Hybrid Gemini/Local AI**) |
 
@@ -253,10 +254,10 @@ Lihat spesifikasi lengkap seluruh endpoint di [Laporan Dokumentasi CRUD API](LAP
 
 ### 8.2 Pemetaan Eksekusi ke Mata Kuliah Terintegrasi
 
-| Mata Kuliah Terintegrasi | Artefak Acuan dari SRS/SDD | Hasil Implementasi Terverifikasi |
-|---|---|---|
-| **Technopreneurship & Bisnis Digital** | Bab 1 (Problem Statement, Stakeholder, Scope) & Bab 6 | Model bisnis B2B SaaS klinik + Customer Portal gratis & analitik pendapatan/retensi pasien |
-| **Pemrograman Web Lanjutan** | Bab 5, 6, & 7 (Class, Sequence, Arsitektur, DB, API) | Backend **Laravel 13 + Sanctum + Reverb** & Frontend **React 19 + Tailwind CSS v4** live di `https://petcareku.web.id` |
-| **Proyek Kecerdasan Artifisial & Etika Profesi** | Bab 2 (`FR-027..030`) & Dokumen `05_AI_ETHICS_STATEMENT` | **Hybrid AI** (Gemini 2.5 Flash + Local Rule Engine), *Zero-PII*, filter keamanan klinis, *Human Oversight*, & hak hapus data |
-| **Metode Pengujian** | Bab 1.4, Bab 2, 4, & 8 + 4 Dokumen Bukti QA | **Alpha 100% (10/10 skenario + 184 PHPUnit + 50 Vitest PASS)**, evaluasi **5 responden kampus**, & Bug Log `BUG-01..06` |
-| **Analisis & Perancangan Sistem / RPL** | Seluruh Bab 1–8 + 9 Diagram SVG | Dokumen terintegrasi `SRS_SDD_PETCARE_TERINTEGRASI` `v3.0 Final UAS` siap Flipping Book |
+| Mata Kuliah Terintegrasi | Dosen Pengampu | Artefak Acuan dari SRS/SDD | Hasil Implementasi Terverifikasi |
+|---|---|---|---|
+| **Analisis & Perancangan Sistem (`IF301`)** | Meidyan Permata Putri, S.Kom., M.Kom. | Bab 1–4 & 7 (Elisitasi, FR/NFR, BPMN, Use Case, Activity, ERD) | Spesifikasi kebutuhan `FR-001..030`, `UC-01..12`, & 9 diagram SVG terintegrasi |
+| **Rekayasa Perangkat Lunak (RPL)** | Atin Triwahyuni, S.T., M.Eng. | Bab 5–8 (SDLC, Class, Sequence, State, Deployment, RTM) | Arsitektur Laravel 13 + React 19 modular, Docker Compose, & dokumen SRS/SDD v3.0 Final |
+| **Metode Pengujian** | Atin Triwahyuni, S.T., M.Eng. | Bab 1.4, Bab 4, & Bab 8 + 4 Dokumen Bukti QA | **Alpha 100% (10/10 skenario + 184 PHPUnit + 50 Vitest PASS)**, evaluasi **5 responden kampus**, & Bug Log `BUG-01..06` |
+| **Pemrograman Web Lanjutan (PWL)** | Intra Swadaya Hidayat, S.Kom., M.Kom. | Bab 5, 6, & 7 (REST API, Sanctum RBAC, Reverb, Hybrid AI, Deploy) | Aplikasi full-stack + Hybrid AI (Zero-PII & Human Oversight) live di `https://petcareku.web.id` |
+| **Technopreneurship** | Muhammad Fajar Ariwibowo, S.E., M.M. | Bab 1 (Problem Statement, Stakeholder, Scope) & Bab 6 | Model bisnis B2B SaaS klinik + Customer Portal gratis, analitik pendapatan/retensi, & Pitch Deck |
