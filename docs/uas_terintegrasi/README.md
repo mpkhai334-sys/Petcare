@@ -15,7 +15,7 @@
 ## Daftar Dokumen Bukti & Artefak UAS
 
 ### A. Empat Dokumen Bukti Pengujian (Quality Assurance)
-1. [**01 — Alpha Testing Report**](01_ALPHA_TESTING_REPORT.md) — 10 skenario uji internal (`A01`–`A10`), hasil awal vs retest (`100% PASS`), serta ringkasan `184` PHPUnit & `50` Vitest tests.
+1. [**01 — Alpha Testing Report**](01_ALPHA_TESTING_REPORT.md) — 10 skenario uji internal (`A01`–`A10`), hasil awal vs retest (`100% PASS`), serta ringkasan `192` PHPUnit & `54` Vitest tests.
 2. [**02 — Beta Testing Report & Lembar Uji 5 Tugas**](02_BETA_TESTING_REPORT_DAN_LEMBAR_UJI.md) — Panduan & matriks `5 calon pengguna × 5 tugas realistis (B01–B05)` beserta rekap umpan balik.
 3. [**03 — Testing Evidence (Katalog Bukti Visual & Automated Suite)**](03_TESTING_EVIDENCE_INDEX.md) — Tangkapan layar aplikasi aktual (`evidence/01..05`) dan rekap verifikasi kode.
 4. [**04 — Bug & Improvement Log**](04_BUG_AND_IMPROVEMENT_LOG.md) — Catatan temuan bug aktual (`BUG-01` s.d. `BUG-06`), akar masalah, commit perbaikan, dan status retest.

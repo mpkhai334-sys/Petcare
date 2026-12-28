@@ -40,7 +40,7 @@
 ### 1.3 Ruang Lingkup, Kendala Teknis, & Kelayakan
 
 - **Termasuk (In-Scope — Terimplementasi):**
-  1. Autentikasi token **Laravel Sanctum** (`login`, `register`, `logout`, `me`) dengan kedaluwarsa token 24 jam, `EnsureUserIsActive`, `SecurityHeadersMiddleware`, serta proteksi brute-force & spam (`throttle:login`, `register`, `portal-booking`, `portal-chat`, `staff-upload`).
+  1. Autentikasi token **Laravel Sanctum** (`login`, `register`, `logout`, `me`, `password`), **Verifikasi Email HMAC-SHA256** & **Lupa/Reset Kata Sandi khusus email terverifikasi** via **Resend HTTPS API**, dengan kedaluwarsa token 24 jam, `EnsureUserIsActive`, proteksi akun demo (`403`), `SecurityHeadersMiddleware`, serta rate-limiter berlapis (`throttle:login`, `register`, `email-verification`, `forgot-password`, `reset-password`, `portal-booking`, `portal-chat`, `staff-upload`).
   2. CRUD Master Data (`owners`, `pets`, `services`, `rooms`, `users`) lengkap dengan *relational delete guard* `409 Conflict` & *row locking*.
   3. Penjadwalan **Booking Janji Temu** (`BK-YYYYMMDD-NNN`) dengan validasi anti-bentrok dokter & hewan (`lockForUpdate`), snapshot harga layanan, dan mesin status terkontrol.
   4. **Reservasi Ruangan Tindakan** dengan pengecekan overlap waktu (*back-to-back slot*), timeline ketersediaan harian, dan sinkronisasi otomatis status saat booking selesai.
@@ -50,7 +50,7 @@
   8. **Chat Konsultasi Realtime 2-Arah** berbasis **Laravel Reverb WebSocket** (`wss://`) dengan otorisasi *private channel*, *read receipt*, lampiran private, & blokir balasan saat percakapan ditutup (`closed`).
   9. **Hybrid AI (PetCare AI Assistant & AI Clinic Insight)** berbasis **Google Gemini 2.5 Flash REST API** dengan fallback deterministik **`LocalPetCareAiEngine`** berbasis database, lengkap dengan prinsip *Zero-PII*, filter keamanan klinis anti-dosis obat, *Human Oversight* (pre-fill booking/chat), serta hak penghapusan riwayat (`DELETE`).
 - **Di Luar Ruang Lingkup Versi Ini (Out-of-Scope):** Integrasi *payment gateway* otomatis, notifikasi SMS/WhatsApp eksternal, koneksi langsung perangkat lab IoT, dan aplikasi mobile native (Android/iOS).
-- **Stack Teknologi Aktual:** PHP 8.4 (Docker) + Laravel 13, MySQL 8.0 InnoDB, Laravel Sanctum + Reverb, Google Gemini API + Local Rule Engine, React 19 + Vite 8 + Tailwind CSS v4 + TanStack Query + React Hook Form + Zod + Recharts + Laravel Echo.
+- **Stack Teknologi Aktual:** PHP 8.4 (Docker) + Laravel 13, MySQL 8.0 InnoDB, Laravel Sanctum + Reverb, Resend HTTPS Email API, Google Gemini API + Local Rule Engine, React 19 + Vite 8 + Tailwind CSS v4 + TanStack Query + React Hook Form + Zod + Recharts + Laravel Echo.
 
 ### 1.4 Hasil Elisitasi Kebutuhan & Evaluasi Responden Kampus
 
@@ -73,7 +73,7 @@ Elisitasi dan uji pengalaman pengguna dilakukan terhadap **5 responden kampus** 
 | ID | Deskripsi Kebutuhan Fungsional | Prioritas | Referensi UC |
 |---|---|---|---|
 | **FR-001** | Sistem menyediakan registrasi mandiri calon pemilik hewan (`POST /api/v1/auth/register`) yang otomatis membuat akun `customer` terhubung ke entri `owners`. | High | UC-01 |
-| **FR-002** | Sistem menyediakan login, logout (pencabutan token), dan pengambilan profil aktif (`auth/login`, `auth/logout`, `auth/me`) untuk seluruh role. | High | UC-01 |
+| **FR-002** | Sistem menyediakan login, logout (pencabutan token), profil aktif (`auth/me`), ganti sandi (`auth/password`), verifikasi email HMAC-SHA256 (`auth/email/verification-notification`, `auth/email/verify`), & reset sandi *verified-only* via Resend (`auth/forgot-password`, `auth/reset-password`). | High | UC-01 |
 | **FR-003** | Sistem membatasi rute API & tampilan UI secara ketat berdasarkan peran (`admin`, `doctor`, `customer`) di server (`RoleMiddleware`) dan SPA (`RoleRoute`). | High | UC-01 |
 | **FR-004** | Sistem memungkinkan pemilik hewan melihat & memperbarui profil pribadinya (`GET/PUT /api/v1/portal/profile`). | Med | UC-02 |
 | **FR-005** | Sistem memungkinkan pemilik hewan menambah, melihat, mengubah, dan menghapus data hewan miliknya sendiri (`/portal/pets`, ditolak `409` jika sudah berelasi). | High | UC-02 |
@@ -111,7 +111,7 @@ Elisitasi dan uji pengalaman pengguna dilakukan terhadap **5 responden kampus** 
 | **NFR-002** | Security (SQL Injection) | Seluruh query menggunakan Eloquent ORM / PDO parameter binding & escaping wildcard `LIKE` (`\`, `%`, `_`). |
 | **NFR-003** | Security (Headers & Origin) | API menerapkan `SecurityHeadersMiddleware`; frontend `openProtectedFile()` memvalidasi *same API origin* agar Bearer token tidak pernah bocor ke origin eksternal. |
 | **NFR-004** | Security (Privasi Data) | Customer Portal diisolasi ketat per `owner_id`; staf publik ke portal disaring lewat `PublicStaffResource` tanpa membocorkan email/internal metadata. |
-| **NFR-005** | Rate Limiting | Rate limiter khusus aktif pada `login`, `register`, `portal-booking`, `portal-chat`, dan `staff-upload` (`429 Too Many Requests`). |
+| **NFR-005** | Rate Limiting | Rate limiter khusus aktif pada `login`, `register`, `password-change`, `email-verification`, `email-verify-confirm`, `forgot-password`, `reset-password`, `portal-booking`, `portal-chat`, `staff-upload`, `ai-assistant`, dan `ai-insight` (`429 Too Many Requests`). |
 | **NFR-006** | Concurrency Integrity | Booking, reservasi ruangan, dan penghapusan relasional dilindungi `DB::transaction` + `lockForUpdate()` untuk mencegah *race condition*. |
 | **NFR-007** | Usability | Antarmuka SPA berbahasa Indonesia dengan feedback validasi Zod per field, toast notification, ConfirmDialog, & `QueryErrorState`. |
 | **NFR-008** | Compatibility & Build | Frontend responsif berbasis Tailwind CSS v4 (React 19 + Vite 8 code-splitting) tanpa peringatan chunk ukuran besar. |
@@ -176,7 +176,7 @@ Elisitasi dan uji pengalaman pengguna dilakukan terhadap **5 responden kampus** 
 
 ### 5.1 Class Diagram Domain Model Aktual (12 Model Eloquent)
 
-Sistem backend menggunakan 12 model Eloquent di `backend/app/Models/`: `User`, `Owner`, `Pet`, `Service`, `Room`, `Booking`, `Reservation`, `MedicalRecord`, **`VaccinationRecord`**, `Conversation`, `Message`, dan **`AiTriageLog`**, yang dilayani oleh 15 API Controller (`+PortalAiController`, `+DashboardAiController`) & 8 Domain/AI Service (`BookingService`, `ReservationService`, `MedicalRecordService`, `DashboardService`, `ChatService`, `PetCareAiService`, `LocalPetCareAiEngine`, `GeminiAiClient`). Diagram 5.1 di bawah memetakan 11 model inti operasional klinik, sedangkan entitas `AiTriageLog` beserta atribut lengkapnya dirinci pada Bagian 7.1.
+Sistem backend menggunakan 12 model Eloquent di `backend/app/Models/`: `User`, `Owner`, `Pet`, `Service`, `Room`, `Booking`, `Reservation`, `MedicalRecord`, **`VaccinationRecord`**, `Conversation`, `Message`, dan **`AiTriageLog`**, yang dilayani oleh 16 API Controller (`+PortalAiController`, `+DashboardAiController`, `+AccountRecoveryController`) & 9 Domain/AI Service (`BookingService`, `ReservationService`, `MedicalRecordService`, `DashboardService`, `ChatService`, `AccountSecurityService`, `PetCareAiService`, `LocalPetCareAiEngine`, `GeminiAiClient`). Diagram 5.1 di bawah memetakan 11 model inti operasional klinik, sedangkan entitas `AiTriageLog` beserta atribut lengkapnya dirinci pada Bagian 7.1.
 
 ![Gambar 5.1 Class Diagram Model PetCare Connect](diagrams/04_class_diagram.svg)
 
@@ -241,7 +241,7 @@ Lihat spesifikasi lengkap seluruh endpoint di [Laporan Dokumentasi CRUD API](LAP
 
 | ID FR (SRS) | Controller / Service (SDD) | Sequence | Tabel DB (SDD) | Layar UI (SPA) |
 |---|---|---|---|---|
-| FR-001 s.d. FR-003 | `AuthController`, `RoleMiddleware`, `EnsureUserIsActive` | SQ-01 | `users`, `owners`, `personal_access_tokens` | `/login`, `/register` |
+| FR-001 s.d. FR-003 | `AuthController`, `AccountRecoveryController`, `AccountSecurityService`, `RoleMiddleware`, `EnsureUserIsActive` | SQ-01 | `users`, `owners`, `personal_access_tokens`, `password_reset_tokens` | `/login`, `/register`, `/forgot-password`, `/reset-password`, `/verify-email` |
 | FR-004 s.d. FR-007 | `OwnerController`, `PetController`, `PortalController` | SQ-02 | `owners`, `pets` | `/patients`, `/portal/pets` |
 | FR-008 | `ServiceController`, `RoomController`, `UserController` | — | `services`, `rooms`, `users` | `/catalog`, `/staff` |
 | FR-009 s.d. FR-013 | `BookingController`, `BookingService`, `PortalController` | SQ-02 | `bookings`, `services`, `pets` | `/bookings`, `/portal/bookings` |
@@ -258,6 +258,6 @@ Lihat spesifikasi lengkap seluruh endpoint di [Laporan Dokumentasi CRUD API](LAP
 |---|---|---|---|
 | **Analisis & Perancangan Sistem (`IF301`)** | Meidyan Permata Putri, S.Kom., M.Kom. | Bab 1–4 & 7 (Elisitasi, FR/NFR, BPMN, Use Case, Activity, ERD) | Spesifikasi kebutuhan `FR-001..030`, `UC-01..12`, & 9 diagram SVG terintegrasi |
 | **Rekayasa Perangkat Lunak (RPL)** | Atin Triwahyuni, S.T., M.Eng. | Bab 5–8 (SDLC, Class, Sequence, State, Deployment, RTM) | Arsitektur Laravel 13 + React 19 modular, Docker Compose, & dokumen SRS/SDD v3.0 Final |
-| **Metode Pengujian** | Atin Triwahyuni, S.T., M.Eng. | Bab 1.4, Bab 4, & Bab 8 + 4 Dokumen Bukti QA | **Alpha 100% (10/10 skenario + 184 PHPUnit + 50 Vitest PASS)**, evaluasi **5 responden kampus**, & Bug Log `BUG-01..06` |
+| **Metode Pengujian** | Atin Triwahyuni, S.T., M.Eng. | Bab 1.4, Bab 4, & Bab 8 + 4 Dokumen Bukti QA | **Alpha 100% (10/10 skenario + 192 PHPUnit + 54 Vitest PASS)**, evaluasi **5 responden kampus**, & Bug Log `BUG-01..06` |
 | **Pemrograman Web Lanjutan (PWL)** | Intra Swadaya Hidayat, S.Kom., M.Kom. | Bab 5, 6, & 7 (REST API, Sanctum RBAC, Reverb, Hybrid AI, Deploy) | Aplikasi full-stack + Hybrid AI (Zero-PII & Human Oversight) live di `https://petcareku.web.id` |
 | **Technopreneurship** | Muhammad Fajar Ariwibowo, S.E., M.M. | Bab 1 (Problem Statement, Stakeholder, Scope) & Bab 6 | Model bisnis B2B SaaS klinik + Customer Portal gratis, analitik pendapatan/retensi, & Pitch Deck |

@@ -468,7 +468,7 @@
       <div class="features-card">
         <div class="features-head">⚙️ Fitur utama</div>
         <ul class="features-list">
-          <li><strong>Login &amp; RBAC 3 Peran:</strong> Sanctum token (<em>Admin</em>, <em>Doctor</em>, <em>Customer</em>) + rate limiter &amp; ganti sandi.</li>
+          <li><strong>Login &amp; RBAC 3 Peran:</strong> Sanctum token (<em>Admin</em>, <em>Doctor</em>, <em>Customer</em>), verifikasi email &amp; lupa sandi (Resend), rate limiter, &amp; proteksi demo.</li>
           <li><strong>CRUD &amp; 14 Tabel Relasional:</strong> Pasien, katalog, booking anti-bentrok, reservasi ruangan, EMR private, &amp; <strong>Buku Vaksin Digital</strong>.</li>
           <li><strong>Dashboard Analitik:</strong> KPI pendapatan/kunjungan, grafik Recharts tren &amp; spesies, jadwal harian.</li>
           <li><strong>2 Fitur Hybrid AI:</strong> <em>PetCare AI Assistant</em> (triase gejala &amp; rekomendasi layanan/dokter) + <em>AI Clinic Insight</em>.</li>
@@ -485,7 +485,7 @@
         <div>
           <div class="card-title">Arsitektur &amp; teknologi</div>
           <div class="card-body">
-            <p><strong>Stack:</strong> React 19 + Vite 8 + Tailwind v4 • Laravel 13 REST API + Sanctum + Reverb • MySQL 8.0 • Google Gemini 2.5 Flash + Local Rule Engine.</p>
+            <p><strong>Stack:</strong> React 19 + Vite 8 + Tailwind v4 • Laravel 13 REST API + Sanctum + Reverb + Resend • MySQL 8.0 • Gemini 2.5 Flash + Local Rule Engine.</p>
             <p><strong>Metode &amp; Deploy:</strong> Iterative Incremental + TDD; Docker Compose 5 Container di Cloud VPS Ubuntu 24.04 + Cloudflare Full (Strict) SSL.</p>
             <p><strong>ERD Inti:</strong> <code>users</code>, <code>owners</code>, <code>pets</code>, <code>services</code>, <code>rooms</code>, <code>bookings</code>, <code>reservations</code>, <code>medical_records</code>, <code>vaccination_records</code>, <code>conversations</code>, <code>ai_triage_logs</code>.</p>
           </div>
@@ -511,7 +511,7 @@
       <div>
         <div class="card-title" style="margin-bottom: 3px;">Hasil pengujian (Quality Assurance)</div>
         <div class="qa-metrics">
-          <span><strong>Alpha:</strong> 10/10 skenario sistem LULUS (100% pasca-retest) • <strong>184 PHPUnit + 50 Vitest PASS</strong></span>
+          <span><strong>Alpha:</strong> 10/10 skenario sistem LULUS (100% pasca-retest) • <strong>192 PHPUnit + 54 Vitest PASS</strong></span>
           <span><strong>Beta:</strong> Evaluasi <strong>5 responden kampus</strong> (umpan balik UX &amp; alur nyata terverifikasi)</span>
         </div>
         <div class="card-body">

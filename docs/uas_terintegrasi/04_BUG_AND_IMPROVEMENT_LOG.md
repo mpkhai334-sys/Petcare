@@ -29,7 +29,8 @@ Sebagai bagian dari pengujian berkelanjutan di repositori PetCare, tim juga tela
 - **Anti-Eavesdropping Chat Realtime (`a265a0b`):** Isolasi 5 private broadcast channel di `routes/channels.php` sehingga dokter lama tidak lagi menerima event chat setelah percakapan dipindahkan oleh Admin.
 - **Aksesibilitas & Focus Trap Modal (`2505abd` / `3d8f0e1`):** Perbaikan *z-index* notifikasi toast, *focus trap* keyboard pada dialog modal, serta pembungkusan pesan galat panjang pada halaman autentikasi.
 
-- **Proteksi Akun Demo Staf & Kata Sandi (Hardening Pra-Rilis UAS):** Akun demo publik (`demo_admin@demo.id`, `demo_dokter@demo.id`, `demo_customer@demo.id`) dikunci di level server (`403 Forbidden`) dan UI (`StaffPage` mode baca) sehingga tidak dapat menambah, mengubah, menonaktifkan, atau menghapus akun admin/staf lain maupun mengubah kata sandi demo bersama.
+- **Proteksi Akun Demo Staf & Kata Sandi (`038f608`):** Akun demo publik (`demo_admin@demo.id`, `demo_dokter@demo.id`, `demo_customer@demo.id`) dikunci di level server (`403 Forbidden`) dan UI (`StaffPage` mode baca) sehingga tidak dapat menambah, mengubah, menonaktifkan, atau menghapus akun admin/staf lain maupun mengubah kata sandi demo bersama.
+- **Verifikasi Email & Pemulihan Kata Sandi Verified-Only via Resend (`b790711`):** Implementasi tautan verifikasi email bertanda tangan HMAC-SHA256 (kedaluwarsa 60 menit) serta fitur *Lupa Kata Sandi* yang hanya mengirim tautan reset sekali-pakai ke alamat email terverifikasi dan non-demo melalui Resend HTTPS API (`noreply@petcareku.web.id`), lengkap dengan anti *email enumeration*, rate limiting, dan pencabutan seluruh token Sanctum lama setelah reset.
 
 ---
 
