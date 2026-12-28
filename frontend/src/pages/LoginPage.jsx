@@ -189,25 +189,32 @@ export function LoginPage() {
                 {...register('email')}
               />
 
-              <Input
-                label="Kata Sandi"
-                type={showPassword ? 'text' : 'password'}
-                autoComplete="current-password"
-                placeholder="Masukkan kata sandi"
-                leftIcon={<Lock className="h-4 w-4" />}
-                error={errors.password?.message}
-                rightElement={
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'}
-                    className="rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
-                  >
-                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                }
-                {...register('password')}
-              />
+              <div className="space-y-1.5">
+                <Input
+                  label="Kata Sandi"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  placeholder="Masukkan kata sandi"
+                  leftIcon={<Lock className="h-4 w-4" />}
+                  error={errors.password?.message}
+                  rightElement={
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'}
+                      className="rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  }
+                  {...register('password')}
+                />
+                <div className="flex justify-end">
+                  <Link to="/forgot-password" className="text-xs font-semibold text-teal-700 hover:underline">
+                    Lupa kata sandi?
+                  </Link>
+                </div>
+              </div>
 
               <Button
                 type="submit"

@@ -149,6 +149,10 @@ class UserController extends Controller
 
                 $lockedUser->update($data);
 
+                if ($emailChanged && $lockedUser->email_verified_at !== null) {
+                    $lockedUser->forceFill(['email_verified_at' => null])->save();
+                }
+
                 if (! $lockedUser->is_active || $roleChanged) {
                     $lockedUser->tokens()->delete();
                 } elseif ($passwordChanged || $emailChanged) {

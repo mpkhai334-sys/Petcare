@@ -28,6 +28,8 @@ class UserResource extends JsonResource
                 : null,
             'is_active' => (bool) $this->is_active,
             'is_demo' => $this->isDemoAccount(),
+            'is_email_verified' => $this->hasVerifiedEmail(),
+            'email_verified_at' => $this->email_verified_at?->toISOString(),
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),
         ];

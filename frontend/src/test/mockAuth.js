@@ -3,7 +3,14 @@ import { vi } from 'vitest'
 export function createMockAuthValue(overrides = {}) {
   const user =
     overrides.user === undefined
-      ? { id: 1, name: 'Admin Klinik', email: 'admin@petcare.id', role: 'admin', is_active: true }
+      ? {
+          id: 1,
+          name: 'Admin Klinik',
+          email: 'admin@petcare.id',
+          role: 'admin',
+          is_active: true,
+          is_email_verified: true,
+        }
       : overrides.user
 
   const role = user?.role

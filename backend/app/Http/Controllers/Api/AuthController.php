@@ -9,16 +9,23 @@ use App\Http\Requests\Auth\RegisterRequest;
 use App\Http\Resources\UserResource;
 use App\Models\Owner;
 use App\Models\User;
+use App\Services\AccountSecurityService;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\PersonalAccessToken;
+use Throwable;
 
 class AuthController extends Controller
 {
+    public function __construct(
+        private readonly AccountSecurityService $accountSecurityService,
+    ) {}
+
     /**
      * Register a new customer account and issue API token.
      */
@@ -54,6 +61,15 @@ class AuthController extends Controller
         }
 
         $token = $user->createToken('web')->plainTextToken;
+
+        try {
+            $this->accountSecurityService->sendVerificationEmail($user);
+        } catch (Throwable $e) {
+            Log::warning('Gagal mengirim email verifikasi saat registrasi.', [
+                'user_id' => $user->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
 
         return response()->json([
             'message' => 'Pendaftaran akun berhasil. Selamat datang di PetCare!',

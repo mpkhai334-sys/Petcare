@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Outlet } from 'react-router-dom'
+import { EmailVerificationBanner } from '@/components/auth/EmailVerificationBanner'
 import { Sidebar } from '@/components/layout/Sidebar'
 import { Topbar } from '@/components/layout/Topbar'
 
@@ -17,6 +18,7 @@ export function AppLayout() {
         <Topbar onOpenMenu={() => setIsMobileSidebarOpen(true)} />
 
         <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6">
+          <EmailVerificationBanner />
           <Outlet />
         </main>
       </div>

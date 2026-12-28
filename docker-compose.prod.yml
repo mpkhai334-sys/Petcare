@@ -47,6 +47,10 @@ x-backend-env: &backend-env
   GEMINI_API_KEY: ${GEMINI_API_KEY:-}
   GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
   GEMINI_TIMEOUT_SECONDS: ${GEMINI_TIMEOUT_SECONDS:-12}
+  MAIL_MAILER: ${MAIL_MAILER:-log}
+  MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-noreply@petcareku.web.id}
+  MAIL_FROM_NAME: ${MAIL_FROM_NAME:-PetCare}
+  RESEND_API_KEY: ${RESEND_API_KEY:-}
 
 services:
   db:

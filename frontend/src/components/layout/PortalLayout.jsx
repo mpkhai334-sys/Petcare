@@ -11,6 +11,7 @@ import {
   Syringe,
 } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router-dom'
+import { EmailVerificationBanner } from '@/components/auth/EmailVerificationBanner'
 import { Badge } from '@/components/ui/Badge'
 import { PetCareLogo } from '@/components/ui/PetCareLogo'
 import { useAuth } from '@/hooks/useAuth'
@@ -136,6 +137,7 @@ export function PortalLayout() {
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:py-8">
+        <EmailVerificationBanner />
         <Outlet />
       </main>
 

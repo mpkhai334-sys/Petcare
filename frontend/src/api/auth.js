@@ -26,6 +26,26 @@ export const authApi = {
     return data
   },
 
+  async resendVerificationEmail() {
+    const { data } = await apiClient.post('/auth/email/verification-notification')
+    return data
+  },
+
+  async verifyEmail(payload) {
+    const { data } = await apiClient.post('/auth/email/verify', payload)
+    return data
+  },
+
+  async forgotPassword(payload) {
+    const { data } = await apiClient.post('/auth/forgot-password', payload)
+    return data
+  },
+
+  async resetPassword(payload) {
+    const { data } = await apiClient.post('/auth/reset-password', payload)
+    return data
+  },
+
   async ping() {
     const rootBase = apiClient.defaults.baseURL.replace(/\/v1$/, '')
     const { data } = await apiClient.get('/ping', { baseURL: rootBase })
