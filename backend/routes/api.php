@@ -44,6 +44,7 @@ Route::prefix('v1')->group(function () {
                 Route::get('owners/{owner}/pets', [OwnerController::class, 'pets']);
 
                 Route::apiResource('pets', PetController::class)->except(['destroy']);
+                Route::get('pets/{pet}/photo', [PetController::class, 'photo'])->name('pets.photo');
 
                 Route::apiResource('services', ServiceController::class)->only(['index', 'show']);
                 Route::apiResource('rooms', RoomController::class)->only(['index', 'show']);
@@ -132,6 +133,7 @@ Route::prefix('v1')->group(function () {
                 Route::post('pets', [PortalController::class, 'storePet']);
                 Route::put('pets/{pet}', [PortalController::class, 'updatePet']);
                 Route::delete('pets/{pet}', [PortalController::class, 'destroyPet']);
+                Route::get('pets/{pet}/photo', [PortalController::class, 'showPetPhoto'])->name('portal.pets.photo');
 
                 Route::get('bookings', [PortalController::class, 'bookings']);
                 Route::post('bookings', [PortalController::class, 'storeBooking'])->middleware('throttle:portal-booking');

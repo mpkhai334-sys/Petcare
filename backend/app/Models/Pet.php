@@ -13,7 +13,7 @@ class Pet extends Model
 
     protected $fillable = [
         'owner_id', 'name', 'species', 'breed',
-        'gender', 'birth_date', 'weight', 'notes',
+        'gender', 'birth_date', 'weight', 'notes', 'photo_path',
     ];
 
     protected function casts(): array

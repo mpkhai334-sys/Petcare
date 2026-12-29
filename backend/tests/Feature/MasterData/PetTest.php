@@ -8,6 +8,8 @@ use App\Models\Owner;
 use App\Models\Pet;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class PetTest extends TestCase
@@ -175,5 +177,110 @@ class PetTest extends TestCase
         $this->authAs($admin)->deleteJson("/api/v1/pets/{$petWithRecord->id}")
             ->assertStatus(409);
         $this->assertDatabaseHas('pets', ['id' => $petWithRecord->id]);
+    }
+
+    public function test_staff_can_upload_view_replace_remove_and_cleanup_pet_photo(): void
+    {
+        Storage::fake('local');
+
+        $admin = User::factory()->admin()->create();
+        $doctor = User::factory()->doctor()->create();
+        $customer = User::factory()->customer()->create();
+        $owner = Owner::factory()->create();
+
+        // 1. Create pet with photo
+        $createRes = $this->authAs($doctor)->post('/api/v1/pets', [
+            'owner_id' => $owner->id,
+            'name' => 'Mochi Foto',
+            'species' => 'cat',
+            'gender' => 'female',
+            'photo' => UploadedFile::fake()->image('mochi.jpg', 300, 300),
+        ], ['Accept' => 'application/json']);
+
+        $createRes->assertStatus(201);
+        $petId = $createRes->json('data.id');
+        $pet = Pet::findOrFail($petId);
+
+        $this->assertNotNull($pet->photo_path);
+        Storage::disk('local')->assertExists($pet->photo_path);
+        $this->assertStringContainsString("/api/v1/pets/{$petId}/photo", (string) $createRes->json('data.photo_url'));
+
+        // 2. Staff can fetch protected photo; customer is blocked (403)
+        $this->authAs($doctor)->get("/api/v1/pets/{$petId}/photo")
+            ->assertStatus(200)
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+
+        $this->authAs($customer)->get("/api/v1/pets/{$petId}/photo")
+            ->assertStatus(403);
+
+        // 3. Replace photo via POST + _method=PUT -> old file removed
+        $firstPhotoPath = $pet->photo_path;
+        $replaceRes = $this->authAs($doctor)->post("/api/v1/pets/{$petId}", [
+            '_method' => 'PUT',
+            'photo' => UploadedFile::fake()->image('mochi-new.webp', 300, 300),
+        ], ['Accept' => 'application/json']);
+
+        $replaceRes->assertStatus(200);
+        $pet->refresh();
+        $this->assertNotNull($pet->photo_path);
+        $this->assertNotSame($firstPhotoPath, $pet->photo_path);
+        Storage::disk('local')->assertMissing($firstPhotoPath);
+        Storage::disk('local')->assertExists($pet->photo_path);
+
+        // 4. Remove photo via remove_photo=1 -> file deleted & photo_url null
+        $secondPhotoPath = $pet->photo_path;
+        $removeRes = $this->authAs($doctor)->putJson("/api/v1/pets/{$petId}", [
+            'remove_photo' => true,
+        ]);
+
+        $removeRes->assertStatus(200)
+            ->assertJsonPath('data.photo_url', null);
+        $pet->refresh();
+        $this->assertNull($pet->photo_path);
+        Storage::disk('local')->assertMissing($secondPhotoPath);
+
+        $this->authAs($doctor)->getJson("/api/v1/pets/{$petId}/photo")
+            ->assertStatus(404);
+
+        // 5. Re-upload then delete pet -> photo cleaned up
+        $this->authAs($doctor)->post("/api/v1/pets/{$petId}", [
+            '_method' => 'PUT',
+            'photo' => UploadedFile::fake()->image('mochi-final.png', 200, 200),
+        ], ['Accept' => 'application/json'])->assertStatus(200);
+
+        $pet->refresh();
+        $finalPhotoPath = $pet->photo_path;
+        Storage::disk('local')->assertExists($finalPhotoPath);
+
+        $this->authAs($admin)->deleteJson("/api/v1/pets/{$petId}")->assertStatus(200);
+        Storage::disk('local')->assertMissing($finalPhotoPath);
+    }
+
+    public function test_pet_photo_validation_rejects_non_image_and_oversized_file(): void
+    {
+        Storage::fake('local');
+
+        $doctor = User::factory()->doctor()->create();
+        $owner = Owner::factory()->create();
+
+        $this->authAs($doctor)->post('/api/v1/pets', [
+            'owner_id' => $owner->id,
+            'name' => 'Bad File',
+            'species' => 'dog',
+            'gender' => 'male',
+            'photo' => UploadedFile::fake()->create('malware.pdf', 100, 'application/pdf'),
+        ], ['Accept' => 'application/json'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['photo']);
+
+        $this->authAs($doctor)->post('/api/v1/pets', [
+            'owner_id' => $owner->id,
+            'name' => 'Huge Photo',
+            'species' => 'dog',
+            'gender' => 'male',
+            'photo' => UploadedFile::fake()->image('huge.jpg')->size(3000),
+        ], ['Accept' => 'application/json'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['photo']);
     }
 }

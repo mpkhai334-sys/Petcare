@@ -6,6 +6,8 @@ import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { extractApiError } from '@/api/client'
 import { portalApi } from '@/api/portal'
+import { PetAvatar } from '@/components/pets/PetAvatar'
+import { PetPhotoField } from '@/components/pets/PetPhotoField'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -55,6 +57,9 @@ function PortalPetModal({ isOpen, onClose, initialData }) {
   const queryClient = useQueryClient()
   const toast = useToast()
   const isEditing = Boolean(initialData?.id)
+  const [photoFile, setPhotoFile] = useState(null)
+  const [removePhoto, setRemovePhoto] = useState(false)
+  const [photoError, setPhotoError] = useState('')
 
   const {
     register,
@@ -100,14 +105,20 @@ function PortalPetModal({ isOpen, onClose, initialData }) {
       const parsed = extractApiError(err)
       toast.error('Gagal menyimpan hewan', parsed.message)
       for (const [field, msg] of Object.entries(parsed.fieldErrors)) {
-        setError(field, { type: 'server', message: msg })
+        if (field === 'photo') {
+          setPhotoError(msg)
+        } else {
+          setError(field, { type: 'server', message: msg })
+        }
       }
     },
   })
 
   function onSubmit(values) {
+    if (photoError) return
+
     const trimmedWeight = values.weight?.trim() ?? ''
-    mutation.mutate({
+    const payload = {
       name: values.name,
       species: values.species,
       breed: values.breed?.trim() ? values.breed.trim() : null,
@@ -115,7 +126,13 @@ function PortalPetModal({ isOpen, onClose, initialData }) {
       birth_date: values.birth_date?.trim() || null,
       weight: trimmedWeight !== '' ? Number(trimmedWeight) : null,
       notes: values.notes?.trim() ? values.notes.trim() : null,
-    })
+    }
+    if (photoFile) {
+      payload.photo = photoFile
+    } else if (isEditing && removePhoto) {
+      payload.remove_photo = true
+    }
+    mutation.mutate(payload)
   }
 
   return (
@@ -160,6 +177,18 @@ function PortalPetModal({ isOpen, onClose, initialData }) {
             {...register('weight')}
           />
         </div>
+        <PetPhotoField
+          selectedFile={photoFile}
+          onSelectFile={setPhotoFile}
+          existingPhotoUrl={initialData?.photo_url || null}
+          removePhoto={removePhoto}
+          onToggleRemove={isEditing ? setRemovePhoto : undefined}
+          petName={initialData?.name || ''}
+          species={initialData?.species || 'cat'}
+          disabled={mutation.isPending}
+          error={photoError}
+          onValidationError={setPhotoError}
+        />
         <Textarea label="Catatan / Alergi (Opsional)" error={errors.notes?.message} {...register('notes')} />
         <div className="flex justify-end gap-2 pt-2">
           <Button variant="outline" disabled={mutation.isPending} onClick={onClose}>
@@ -248,7 +277,12 @@ export function PortalPetsPage() {
                   const sp = SPECIES_META[pet.species] || { label: pet.species, variant: 'slate' }
                   return (
                     <tr key={pet.id} className="hover:bg-slate-50/70">
-                      <td className="px-5 py-3.5 font-bold text-slate-900">{pet.name}</td>
+                      <td className="px-5 py-3.5">
+                        <div className="flex items-center gap-3">
+                          <PetAvatar photoUrl={pet.photo_url} name={pet.name} species={pet.species} size="sm" />
+                          <span className="font-bold text-slate-900">{pet.name}</span>
+                        </div>
+                      </td>
                       <td className="px-5 py-3.5">
                         <Badge variant={sp.variant}>{sp.label}</Badge>
                         {pet.breed ? <span className="ml-2 text-xs text-slate-500">{pet.breed}</span> : null}
@@ -289,7 +323,12 @@ export function PortalPetsPage() {
         <Pagination meta={meta} onPageChange={setPage} />
       </Card>
 
-      <PortalPetModal isOpen={modal.open} onClose={() => setModal({ open: false, data: null })} initialData={modal.data} />
+      <PortalPetModal
+        key={`${modal.open ? 'open' : 'closed'}-${modal.data?.id ?? 'new'}`}
+        isOpen={modal.open}
+        onClose={() => setModal({ open: false, data: null })}
+        initialData={modal.data}
+      />
 
       <ConfirmDialog
         isOpen={deleteConfirm.open}

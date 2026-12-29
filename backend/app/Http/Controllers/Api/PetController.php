@@ -7,13 +7,18 @@ use App\Http\Requests\Pet\StorePetRequest;
 use App\Http\Requests\Pet\UpdatePetRequest;
 use App\Http\Resources\PetResource;
 use App\Models\Pet;
+use App\Services\PetService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
-use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PetController extends Controller
 {
+    public function __construct(
+        private readonly PetService $petService,
+    ) {}
+
     public function index(Request $request): AnonymousResourceCollection
     {
         $perPage = min(max((int) $request->integer('per_page', 15), 1), 100);
@@ -47,7 +52,7 @@ class PetController extends Controller
 
     public function store(StorePetRequest $request): JsonResponse
     {
-        $pet = Pet::create($request->validated())->refresh()->load('owner');
+        $pet = $this->petService->create($request->validated(), $request->file('photo'))->load('owner');
 
         return response()->json([
             'message' => 'Data hewan berhasil ditambahkan.',
@@ -66,29 +71,15 @@ class PetController extends Controller
 
     public function update(UpdatePetRequest $request, Pet $pet): JsonResponse
     {
-        $data = $request->validated();
-
-        $updatedPet = DB::transaction(function () use ($pet, $data): ?Pet {
-            $lockedPet = Pet::whereKey($pet->id)->lockForUpdate()->firstOrFail();
-
-            if (
-                isset($data['owner_id'])
-                && (int) $data['owner_id'] !== (int) $lockedPet->owner_id
-                && ($lockedPet->bookings()->exists() || $lockedPet->medicalRecords()->exists() || $lockedPet->vaccinationRecords()->exists())
-            ) {
-                return null;
-            }
-
-            $lockedPet->update($data);
-
-            return $lockedPet->fresh()->load('owner');
-        });
+        $updatedPet = $this->petService->updateForStaff($pet, $request->validated(), $request->file('photo'));
 
         if ($updatedPet === null) {
             return response()->json([
                 'message' => 'Pemilik hewan tidak dapat diubah karena hewan sudah memiliki riwayat booking atau rekam medis.',
             ], 409);
         }
+
+        $updatedPet->load('owner');
 
         return response()->json([
             'message' => 'Data hewan berhasil diperbarui.',
@@ -98,17 +89,7 @@ class PetController extends Controller
 
     public function destroy(Pet $pet): JsonResponse
     {
-        $deleted = DB::transaction(function () use ($pet) {
-            $lockedPet = Pet::whereKey($pet->id)->lockForUpdate()->firstOrFail();
-
-            if ($lockedPet->bookings()->exists() || $lockedPet->medicalRecords()->exists() || $lockedPet->vaccinationRecords()->exists()) {
-                return false;
-            }
-
-            $lockedPet->delete();
-
-            return true;
-        });
+        $deleted = $this->petService->deleteForStaff($pet);
 
         if (! $deleted) {
             return response()->json([
@@ -119,5 +100,10 @@ class PetController extends Controller
         return response()->json([
             'message' => 'Data hewan berhasil dihapus.',
         ]);
+    }
+
+    public function photo(Pet $pet): StreamedResponse|JsonResponse
+    {
+        return $this->petService->servePhoto($pet);
     }
 }

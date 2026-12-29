@@ -23,6 +23,7 @@ class CustomerPortalTest extends TestCase
 
     private function authAs(User $user): static
     {
+        $this->app['auth']->forgetGuards();
         $token = $user->createToken('test')->plainTextToken;
 
         return $this->withHeader('Authorization', 'Bearer '.$token);
@@ -195,5 +196,61 @@ class CustomerPortalTest extends TestCase
         $this->withHeaders($headers)
             ->deleteJson("/api/v1/portal/bookings/{$bookingId}")
             ->assertStatus(200);
+    }
+
+    public function test_customer_can_upload_update_remove_own_pet_photo_and_cannot_access_other_owners_pet_photo(): void
+    {
+        Storage::fake('local');
+
+        $customerA = User::factory()->customer()->create();
+        Owner::factory()->create(['user_id' => $customerA->id]);
+
+        $customerB = User::factory()->customer()->create();
+        Owner::factory()->create(['user_id' => $customerB->id]);
+
+        // Customer A uploads pet with photo
+        $createRes = $this->authAs($customerA)->post('/api/v1/portal/pets', [
+            'name' => 'Luna',
+            'species' => 'cat',
+            'gender' => 'female',
+            'photo' => UploadedFile::fake()->image('luna.png', 250, 250),
+        ], ['Accept' => 'application/json']);
+
+        $createRes->assertStatus(201);
+        $petId = $createRes->json('data.id');
+        $pet = Pet::findOrFail($petId);
+
+        $this->assertNotNull($pet->photo_path);
+        Storage::disk('local')->assertExists($pet->photo_path);
+        $this->assertStringContainsString("/api/v1/portal/pets/{$petId}/photo", (string) $createRes->json('data.photo_url'));
+
+        // Customer A can access own pet photo
+        $this->authAs($customerA)->get("/api/v1/portal/pets/{$petId}/photo")
+            ->assertStatus(200)
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+
+        // Customer B is blocked from Customer A's pet photo (anti-IDOR)
+        $this->authAs($customerB)->get("/api/v1/portal/pets/{$petId}/photo")
+            ->assertStatus(403);
+
+        // Customer A rejects non-image upload (422)
+        $this->authAs($customerA)->post("/api/v1/portal/pets/{$petId}", [
+            '_method' => 'PUT',
+            'photo' => UploadedFile::fake()->create('script.txt', 10, 'text/plain'),
+        ], ['Accept' => 'application/json'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['photo']);
+
+        // Customer A removes photo
+        $oldPath = $pet->photo_path;
+        $this->authAs($customerA)->putJson("/api/v1/portal/pets/{$petId}", [
+            'remove_photo' => true,
+        ])
+            ->assertStatus(200)
+            ->assertJsonPath('data.photo_url', null);
+
+        $pet->refresh();
+        $this->assertNull($pet->photo_path);
+        Storage::disk('local')->assertMissing($oldPath);
     }
 }

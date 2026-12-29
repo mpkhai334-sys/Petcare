@@ -29,6 +29,7 @@ use App\Models\User;
 use App\Models\VaccinationRecord;
 use App\Services\BookingService;
 use App\Services\ChatService;
+use App\Services\PetService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -41,6 +42,7 @@ class PortalController extends Controller
     public function __construct(
         private readonly BookingService $bookingService,
         private readonly ChatService $chatService,
+        private readonly PetService $petService,
     ) {}
 
     private function resolveOwner(Request $request): Owner
@@ -128,9 +130,9 @@ class PortalController extends Controller
     public function storePet(StorePortalPetRequest $request): JsonResponse
     {
         $owner = $this->resolveOwner($request);
-        $validated = $request->validated();
+        $validated = array_merge($request->validated(), ['owner_id' => $owner->id]);
 
-        $pet = $owner->pets()->create($validated)->refresh();
+        $pet = $this->petService->create($validated, $request->file('photo'));
 
         return response()->json([
             'message' => 'Hewan peliharaan berhasil ditambahkan.',
@@ -141,19 +143,12 @@ class PortalController extends Controller
     public function updatePet(UpdatePortalPetRequest $request, Pet $pet): JsonResponse
     {
         $owner = $this->resolveOwner($request);
-        $validated = $request->validated();
-
-        $updatedPet = DB::transaction(function () use ($pet, $owner, $validated): ?Pet {
-            $lockedPet = Pet::whereKey($pet->id)->lockForUpdate()->firstOrFail();
-
-            if ((int) $lockedPet->owner_id !== (int) $owner->id) {
-                return null;
-            }
-
-            $lockedPet->update($validated);
-
-            return $lockedPet->fresh();
-        }, 3);
+        $updatedPet = $this->petService->updateForOwner(
+            $pet,
+            $owner,
+            $request->validated(),
+            $request->file('photo'),
+        );
 
         if ($updatedPet === null) {
             return response()->json(['message' => 'Anda tidak memiliki akses ke data hewan ini.'], 403);
@@ -168,26 +163,7 @@ class PortalController extends Controller
     public function destroyPet(Request $request, Pet $pet): JsonResponse
     {
         $owner = $this->resolveOwner($request);
-
-        $outcome = DB::transaction(function () use ($pet, $owner): string {
-            $lockedPet = Pet::whereKey($pet->id)->lockForUpdate()->firstOrFail();
-
-            if ((int) $lockedPet->owner_id !== (int) $owner->id) {
-                return 'forbidden';
-            }
-
-            if (
-                $lockedPet->bookings()->exists()
-                || $lockedPet->medicalRecords()->exists()
-                || $lockedPet->vaccinationRecords()->exists()
-            ) {
-                return 'conflict';
-            }
-
-            $lockedPet->delete();
-
-            return 'deleted';
-        }, 3);
+        $outcome = $this->petService->deleteForOwner($pet, $owner);
 
         if ($outcome === 'forbidden') {
             return response()->json(['message' => 'Anda tidak memiliki akses ke data hewan ini.'], 403);
@@ -202,6 +178,17 @@ class PortalController extends Controller
         return response()->json([
             'message' => 'Data hewan berhasil dihapus.',
         ]);
+    }
+
+    public function showPetPhoto(Request $request, Pet $pet): StreamedResponse|JsonResponse
+    {
+        $owner = $this->resolveOwner($request);
+
+        if ((int) $pet->owner_id !== (int) $owner->id) {
+            return response()->json(['message' => 'Anda tidak memiliki akses ke foto hewan ini.'], 403);
+        }
+
+        return $this->petService->servePhoto($pet);
     }
 
     public function bookings(Request $request): AnonymousResourceCollection

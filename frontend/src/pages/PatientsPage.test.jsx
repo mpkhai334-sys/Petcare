@@ -103,4 +103,44 @@ describe('PatientsPage (Owners & Pets CRUD)', () => {
     expect(await screen.findByText('Rina Wijaya')).toBeInTheDocument()
     expect(document.querySelectorAll('svg.lucide-trash-2')).toHaveLength(1)
   })
+
+  it('submits new pet with optional photo file and rejects invalid file types', async () => {
+    const user = userEvent.setup({ applyAccept: false })
+    petsApi.create.mockResolvedValue({ message: 'Data hewan berhasil ditambahkan.' })
+
+    render(
+      <TestProviders>
+        <PatientsPage />
+      </TestProviders>,
+    )
+
+    expect(await screen.findByText('Rina Wijaya')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /Tambah Hewan/i }))
+    const dialog = await screen.findByRole('dialog')
+
+    await user.selectOptions(within(dialog).getByLabelText('Pemilik Hewan'), '1')
+    await user.type(within(dialog).getByLabelText('Nama Hewan'), 'Neko')
+
+    const fileInput = within(dialog).getByLabelText(/Foto Hewan/i)
+    const invalidFile = new File(['%PDF'], 'doc.pdf', { type: 'application/pdf' })
+    await user.upload(fileInput, invalidFile)
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(/JPG, PNG, atau WebP/i)
+
+    const validPhoto = new File(['img-bytes'], 'neko.png', { type: 'image/png' })
+    await user.upload(fileInput, validPhoto)
+    expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument()
+
+    await user.click(within(dialog).getByRole('button', { name: 'Tambah Hewan' }))
+
+    await waitFor(() => {
+      expect(petsApi.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          owner_id: 1,
+          name: 'Neko',
+          photo: validPhoto,
+        }),
+      )
+    })
+  })
 })

@@ -6,6 +6,8 @@ import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { extractApiError } from '@/api/client'
 import { ownersApi, petsApi } from '@/api/masterData'
+import { PetAvatar } from '@/components/pets/PetAvatar'
+import { PetPhotoField } from '@/components/pets/PetPhotoField'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -146,6 +148,9 @@ function PetFormModal({ isOpen, onClose, initialData, owners }) {
   const queryClient = useQueryClient()
   const toast = useToast()
   const isEditing = Boolean(initialData?.id)
+  const [photoFile, setPhotoFile] = useState(null)
+  const [removePhoto, setRemovePhoto] = useState(false)
+  const [photoError, setPhotoError] = useState('')
 
   const {
     register,
@@ -196,14 +201,20 @@ function PetFormModal({ isOpen, onClose, initialData, owners }) {
       const parsed = extractApiError(err)
       toast.error('Gagal menyimpan data hewan', parsed.message)
       for (const [field, msg] of Object.entries(parsed.fieldErrors)) {
-        setError(field, { type: 'server', message: msg })
+        if (field === 'photo') {
+          setPhotoError(msg)
+        } else {
+          setError(field, { type: 'server', message: msg })
+        }
       }
     },
   })
 
   function onSubmit(values) {
+    if (photoError) return
+
     const trimmedWeight = values.weight?.trim() ?? ''
-    mutation.mutate({
+    const payload = {
       owner_id: Number(values.owner_id),
       name: values.name,
       species: values.species,
@@ -212,7 +223,13 @@ function PetFormModal({ isOpen, onClose, initialData, owners }) {
       birth_date: values.birth_date?.trim() || null,
       weight: trimmedWeight !== '' ? Number(trimmedWeight) : null,
       notes: values.notes?.trim() ? values.notes.trim() : null,
-    })
+    }
+    if (photoFile) {
+      payload.photo = photoFile
+    } else if (isEditing && removePhoto) {
+      payload.remove_photo = true
+    }
+    mutation.mutate(payload)
   }
 
   const currentOwnerMissing =
@@ -279,6 +296,19 @@ function PetFormModal({ isOpen, onClose, initialData, owners }) {
             {...register('weight')}
           />
         </div>
+
+        <PetPhotoField
+          selectedFile={photoFile}
+          onSelectFile={setPhotoFile}
+          existingPhotoUrl={initialData?.photo_url || null}
+          removePhoto={removePhoto}
+          onToggleRemove={isEditing ? setRemovePhoto : undefined}
+          petName={initialData?.name || ''}
+          species={initialData?.species || 'cat'}
+          disabled={mutation.isPending}
+          error={photoError}
+          onValidationError={setPhotoError}
+        />
 
         <Textarea label="Catatan Alergi / Kondisi (Opsional)" error={errors.notes?.message} {...register('notes')} />
 
@@ -575,7 +605,12 @@ export function PatientsPage() {
                     const sp = SPECIES_META[pet.species] || { label: pet.species, variant: 'slate' }
                     return (
                       <tr key={pet.id} className="hover:bg-slate-50/70">
-                        <td className="px-5 py-3.5 font-bold text-slate-900">{pet.name}</td>
+                        <td className="px-5 py-3.5">
+                          <div className="flex items-center gap-3">
+                            <PetAvatar photoUrl={pet.photo_url} name={pet.name} species={pet.species} size="sm" />
+                            <span className="font-bold text-slate-900">{pet.name}</span>
+                          </div>
+                        </td>
                         <td className="px-5 py-3.5">
                           <div className="flex items-center gap-2">
                             <Badge variant={sp.variant}>{sp.label}</Badge>
@@ -624,6 +659,7 @@ export function PatientsPage() {
       />
 
       <PetFormModal
+        key={`${petModal.open ? 'open' : 'closed'}-${petModal.data?.id ?? 'new'}`}
         isOpen={petModal.open}
         onClose={() => setPetModal({ open: false, data: null })}
         initialData={petModal.data}

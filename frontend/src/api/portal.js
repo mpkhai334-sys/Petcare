@@ -1,4 +1,5 @@
 import { apiClient } from '@/api/client'
+import { preparePetRequestBody } from '@/api/petPayload'
 
 export const portalApi = {
   async getProfile() {
@@ -27,12 +28,16 @@ export const portalApi = {
   },
 
   async createPet(payload) {
-    const { data } = await apiClient.post('/portal/pets', payload)
+    const { body } = preparePetRequestBody(payload)
+    const { data } = await apiClient.post('/portal/pets', body)
     return data
   },
 
   async updatePet(id, payload) {
-    const { data } = await apiClient.put(`/portal/pets/${id}`, payload)
+    const { body, usePostForUpdate } = preparePetRequestBody(payload, { isUpdate: true })
+    const { data } = usePostForUpdate
+      ? await apiClient.post(`/portal/pets/${id}`, body)
+      : await apiClient.put(`/portal/pets/${id}`, body)
     return data
   },
 

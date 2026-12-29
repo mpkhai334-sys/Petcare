@@ -1,4 +1,5 @@
 import { apiClient } from '@/api/client'
+import { preparePetRequestBody } from '@/api/petPayload'
 
 function createCrudResource(resourcePath) {
   return {
@@ -33,7 +34,21 @@ export const ownersApi = {
   },
 }
 
-export const petsApi = createCrudResource('/pets')
+export const petsApi = {
+  ...createCrudResource('/pets'),
+  async create(payload) {
+    const { body } = preparePetRequestBody(payload)
+    const { data } = await apiClient.post('/pets', body)
+    return data
+  },
+  async update(id, payload) {
+    const { body, usePostForUpdate } = preparePetRequestBody(payload, { isUpdate: true })
+    const { data } = usePostForUpdate
+      ? await apiClient.post(`/pets/${id}`, body)
+      : await apiClient.put(`/pets/${id}`, body)
+    return data
+  },
+}
 export const servicesApi = createCrudResource('/services')
 export const roomsApi = createCrudResource('/rooms')
 export const usersApi = createCrudResource('/users')

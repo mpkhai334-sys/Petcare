@@ -70,6 +70,38 @@ describe('Customer Portal Pages', () => {
     })
   })
 
+  it('PortalPetsPage uploads optional pet photo when creating a pet', async () => {
+    const user = userEvent.setup()
+    portalApi.listPets.mockResolvedValue({
+      data: [],
+      meta: { current_page: 1, last_page: 1, total: 0, from: 0, to: 0 },
+    })
+    portalApi.createPet.mockResolvedValue({ message: 'Hewan peliharaan berhasil ditambahkan.' })
+
+    render(
+      <TestProviders authOverrides={{ user: customerUser }}>
+        <PortalPetsPage />
+      </TestProviders>,
+    )
+
+    await user.click(await screen.findByRole('button', { name: /Tambah Hewan/i }))
+    const dialog = await screen.findByRole('dialog')
+    await user.type(within(dialog).getByLabelText('Nama Hewan'), 'Kiko')
+
+    const photo = new File(['photo-bytes'], 'kiko.jpg', { type: 'image/jpeg' })
+    await user.upload(within(dialog).getByLabelText(/Foto Hewan/i), photo)
+    await user.click(within(dialog).getByRole('button', { name: 'Tambah Hewan' }))
+
+    await waitFor(() => {
+      expect(portalApi.createPet).toHaveBeenCalledWith(
+        expect.objectContaining({
+          name: 'Kiko',
+          photo,
+        }),
+      )
+    })
+  })
+
   it('PortalBookingsPage lists bookings and cancels a pending booking after confirmation', async () => {
     const user = userEvent.setup()
     portalApi.listBookings.mockResolvedValue({
