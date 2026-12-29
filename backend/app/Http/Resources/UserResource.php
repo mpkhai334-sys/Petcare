@@ -30,6 +30,7 @@ class UserResource extends JsonResource
             'is_demo' => $this->isDemoAccount(),
             'is_email_verified' => $this->hasVerifiedEmail(),
             'email_verified_at' => $this->email_verified_at?->toISOString(),
+            'schedules' => DoctorScheduleResource::collection($this->whenLoaded('schedules')),
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),
         ];

@@ -78,4 +78,14 @@ class User extends Authenticatable
     {
         return $this->hasMany(Conversation::class, 'doctor_id');
     }
+
+    public function schedules(): HasMany
+    {
+        return $this->hasMany(DoctorSchedule::class, 'doctor_id');
+    }
+
+    public function scheduleOverrides(): HasMany
+    {
+        return $this->hasMany(DoctorScheduleOverride::class, 'doctor_id');
+    }
 }

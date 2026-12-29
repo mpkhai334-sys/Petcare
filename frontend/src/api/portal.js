@@ -22,6 +22,16 @@ export const portalApi = {
     return data
   },
 
+  async getDoctorSchedules(doctorId) {
+    const { data } = await apiClient.get(`/portal/catalog/doctors/${doctorId}/schedules`)
+    return data
+  },
+
+  async getDoctorAvailableSlots(doctorId, params = {}) {
+    const { data } = await apiClient.get(`/portal/catalog/doctors/${doctorId}/available-slots`, { params })
+    return data
+  },
+
   async listPets(params = {}) {
     const { data } = await apiClient.get('/portal/pets', { params })
     return data

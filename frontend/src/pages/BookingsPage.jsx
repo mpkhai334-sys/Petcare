@@ -2,11 +2,14 @@ import { useEffect, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CalendarClock, CheckCircle2, Play, Plus, Search, XCircle } from 'lucide-react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
 import { bookingsApi } from '@/api/bookings'
 import { extractApiError } from '@/api/client'
 import { doctorsApi, petsApi, servicesApi } from '@/api/masterData'
+import { schedulesApi } from '@/api/schedules'
+import { DoctorSlotPicker } from '@/components/schedules/DoctorSlotPicker'
+import { formatDoctorDaysCompact } from '@/components/schedules/scheduleHelpers'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -34,7 +37,7 @@ const bookingSchema = z.object({
     .min(1, 'Tanggal booking wajib diisi.')
     .refine((val) => val >= getTodayDateInput(), 'Tanggal booking tidak boleh di masa lalu.')
     .refine((val) => val <= '2100-12-31', 'Tanggal booking tidak valid.'),
-  start_time: z.string().regex(/^\d{2}:\d{2}$/, 'Format jam mulai harus JJ:MM.'),
+  start_time: z.string().regex(/^\d{2}:\d{2}$/, 'Silakan pilih salah satu slot jam yang tersedia.'),
   complaint: z.string().max(1000).optional(),
   notes: z.string().max(1000).optional(),
 })
@@ -45,8 +48,10 @@ function CreateBookingModal({ isOpen, onClose, pets, services, doctors, currentU
 
   const {
     register,
+    control,
     handleSubmit,
     reset,
+    setValue,
     setError,
     formState: { errors },
   } = useForm({
@@ -56,7 +61,7 @@ function CreateBookingModal({ isOpen, onClose, pets, services, doctors, currentU
       service_id: '',
       doctor_id: isDoctor ? String(currentUser?.id || '') : '',
       booking_date: getTodayDateInput(),
-      start_time: '09:00',
+      start_time: '',
       complaint: '',
       notes: '',
     },
@@ -69,18 +74,28 @@ function CreateBookingModal({ isOpen, onClose, pets, services, doctors, currentU
         service_id: '',
         doctor_id: isDoctor ? String(currentUser?.id || '') : '',
         booking_date: getTodayDateInput(),
-        start_time: '09:00',
+        start_time: '',
         complaint: '',
         notes: '',
       })
     }
   }, [isOpen, isDoctor, currentUser, reset])
 
+  const selectedDoctorId = useWatch({ control, name: 'doctor_id' })
+  const selectedServiceId = useWatch({ control, name: 'service_id' })
+  const selectedDate = useWatch({ control, name: 'booking_date' })
+  const selectedStartTime = useWatch({ control, name: 'start_time' })
+
+  const serviceField = register('service_id')
+  const doctorField = register('doctor_id')
+  const dateField = register('booking_date')
+
   const mutation = useMutation({
     mutationFn: (payload) => bookingsApi.create(payload),
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ['bookings'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+      queryClient.invalidateQueries({ queryKey: ['doctor-available-slots'] })
       toast.success(res?.message || 'Booking berhasil dibuat.')
       onClose()
     },
@@ -125,7 +140,15 @@ function CreateBookingModal({ isOpen, onClose, pets, services, doctors, currentU
         </Select>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Select label="Layanan Klinis" error={errors.service_id?.message} {...register('service_id')}>
+          <Select
+            label="Layanan Klinis"
+            error={errors.service_id?.message}
+            {...serviceField}
+            onChange={(e) => {
+              serviceField.onChange(e)
+              setValue('start_time', '')
+            }}
+          >
             <option value="">-- Pilih Layanan --</option>
             {services
               .filter((srv) => srv.is_active)
@@ -139,34 +162,59 @@ function CreateBookingModal({ isOpen, onClose, pets, services, doctors, currentU
           {isDoctor ? (
             <div className="space-y-1.5">
               <label className="block text-sm font-semibold text-slate-700">Dokter Pemeriksa</label>
-              <input type="hidden" {...register('doctor_id')} />
+              <input type="hidden" {...doctorField} />
               <div className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-700">
                 {currentUser?.name || 'Dokter Aktif'}
               </div>
             </div>
           ) : (
-            <Select label="Dokter Pemeriksa" error={errors.doctor_id?.message} {...register('doctor_id')}>
+            <Select
+              label="Dokter Pemeriksa"
+              error={errors.doctor_id?.message}
+              {...doctorField}
+              onChange={(e) => {
+                doctorField.onChange(e)
+                setValue('start_time', '')
+              }}
+            >
               <option value="">-- Pilih Dokter --</option>
-              {doctors.map((doc) => (
-                <option key={doc.id} value={doc.id}>
-                  {doc.name}
-                </option>
-              ))}
+              {doctors.map((doc) => {
+                const days = formatDoctorDaysCompact(doc.schedules)
+                return (
+                  <option key={doc.id} value={doc.id}>
+                    {doc.name}
+                    {days ? ` (${days})` : ''}
+                  </option>
+                )
+              })}
             </Select>
           )}
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Input
-            label="Tanggal Booking"
-            type="date"
-            min={getTodayDateInput()}
-            max="2100-12-31"
-            error={errors.booking_date?.message}
-            {...register('booking_date')}
-          />
-          <Input label="Jam Mulai" type="time" error={errors.start_time?.message} {...register('start_time')} />
-        </div>
+        <Input
+          label="Tanggal Booking"
+          type="date"
+          min={getTodayDateInput()}
+          max="2100-12-31"
+          error={errors.booking_date?.message}
+          {...dateField}
+          onChange={(e) => {
+            dateField.onChange(e)
+            setValue('start_time', '')
+          }}
+        />
+
+        <input type="hidden" {...register('start_time')} />
+        <DoctorSlotPicker
+          cacheScope="staff"
+          doctorId={selectedDoctorId}
+          serviceId={selectedServiceId}
+          date={selectedDate}
+          selectedTime={selectedStartTime}
+          onSelectTime={(time) => setValue('start_time', time, { shouldValidate: true })}
+          fetchSlots={schedulesApi.getAvailableSlots}
+          error={errors.start_time?.message}
+        />
 
         <Textarea label="Keluhan Awal (Opsional)" rows={2} error={errors.complaint?.message} {...register('complaint')} />
         <Textarea label="Catatan Tambahan (Opsional)" rows={2} error={errors.notes?.message} {...register('notes')} />

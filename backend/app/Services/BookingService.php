@@ -16,6 +16,10 @@ use Illuminate\Validation\ValidationException;
 
 class BookingService
 {
+    public function __construct(
+        private readonly ?DoctorScheduleService $doctorScheduleService = null,
+    ) {}
+
     /**
      * State transition matrix for booking lifecycle.
      */
@@ -192,6 +196,19 @@ class BookingService
                     if (! $doctor) {
                         throw ValidationException::withMessages([
                             'doctor_id' => ['Dokter yang dipilih tidak valid atau sedang tidak aktif.'],
+                        ]);
+                    }
+
+                    $scheduleService = $this->doctorScheduleService ?? app(DoctorScheduleService::class);
+                    $scheduleCheck = $scheduleService->isWithinSchedule(
+                        (int) $doctor->id,
+                        $normalizedDate,
+                        $formattedStartTime,
+                        $endTime,
+                    );
+                    if (! $scheduleCheck['allowed']) {
+                        throw ValidationException::withMessages([
+                            'start_time' => [$scheduleCheck['message'] ?? 'Jam booking berada di luar jadwal praktik dokter.'],
                         ]);
                     }
 

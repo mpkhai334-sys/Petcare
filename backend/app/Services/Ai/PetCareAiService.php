@@ -10,6 +10,7 @@ use App\Models\Service;
 use App\Models\User;
 use App\Models\VaccinationRecord;
 use App\Services\DashboardService;
+use App\Services\DoctorScheduleService;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -27,6 +28,7 @@ class PetCareAiService
         private readonly GeminiAiClient $geminiClient,
         private readonly LocalPetCareAiEngine $localEngine,
         private readonly DashboardService $dashboardService,
+        private readonly ?DoctorScheduleService $doctorScheduleService = null,
     ) {}
 
     public function runTriage(
@@ -58,11 +60,23 @@ class PetCareAiService
             'duration_minutes' => (int) $service->duration_minutes,
         ])->values()->all();
 
-        $doctorsContext = $activeDoctors->map(fn (User $doctor): array => [
-            'id' => (int) $doctor->id,
-            'specialization' => $doctor->specialization ?? 'Dokter Hewan Umum',
-            'today_bookings_count' => (int) ($todayLoads[$doctor->id] ?? 0),
-        ])->values()->all();
+        $scheduleService = $this->doctorScheduleService ?? app(DoctorScheduleService::class);
+
+        $doctorsContext = $activeDoctors->map(function (User $doctor) use ($todayLoads, $scheduleService, $todayStr): array {
+            $effective = $scheduleService->getEffectiveWindowsForDate((int) $doctor->id, $todayStr);
+            $todayHours = array_map(
+                static fn (array $w): string => substr($w['start_time'], 0, 5).'–'.substr($w['end_time'], 0, 5),
+                $effective['windows'],
+            );
+
+            return [
+                'id' => (int) $doctor->id,
+                'specialization' => $doctor->specialization ?? 'Dokter Hewan Umum',
+                'today_bookings_count' => (int) ($todayLoads[$doctor->id] ?? 0),
+                'is_practicing_today' => $todayHours !== [],
+                'today_hours' => $todayHours,
+            ];
+        })->values()->all();
 
         $sourcesUsed = ['katalog_layanan', 'jadwal_dokter'];
         $petContext = null;

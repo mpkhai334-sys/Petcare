@@ -22,7 +22,9 @@ class UserController extends Controller
     public function doctors(Request $request): AnonymousResourceCollection
     {
         $perPage = min(max((int) $request->integer('per_page', 15), 1), 100);
-        $query = User::query()->where('role', 'doctor');
+        $query = User::query()
+            ->where('role', 'doctor')
+            ->with(['schedules' => fn ($q) => $q->where('is_active', true)->orderBy('day_of_week')->orderBy('start_time')]);
 
         if ($request->has('is_active') && $request->query('is_active') !== '') {
             $query->where('is_active', $request->boolean('is_active'));

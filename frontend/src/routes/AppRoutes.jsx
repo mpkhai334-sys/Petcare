@@ -22,6 +22,9 @@ const VerifyEmailPage = lazy(() =>
 const DashboardPage = lazy(() => import('@/pages/DashboardPage').then((m) => ({ default: m.DashboardPage })))
 const ChatPage = lazy(() => import('@/pages/ChatPage').then((m) => ({ default: m.ChatPage })))
 const BookingsPage = lazy(() => import('@/pages/BookingsPage').then((m) => ({ default: m.BookingsPage })))
+const DoctorSchedulesPage = lazy(() =>
+  import('@/pages/DoctorSchedulesPage').then((m) => ({ default: m.DoctorSchedulesPage })),
+)
 const ReservationsPage = lazy(() =>
   import('@/pages/ReservationsPage').then((m) => ({ default: m.ReservationsPage })),
 )
@@ -78,6 +81,7 @@ export function AppRoutes() {
                 <Route index element={<DashboardPage />} />
                 <Route path="/chat" element={<ChatPage />} />
                 <Route path="/bookings" element={<BookingsPage />} />
+                <Route path="/schedules" element={<DoctorSchedulesPage />} />
                 <Route path="/reservations" element={<ReservationsPage />} />
                 <Route path="/medical-records" element={<MedicalRecordsPage />} />
                 <Route path="/vaccinations" element={<VaccinationsPage />} />

@@ -1,6 +1,7 @@
 import {
   Building2,
   CalendarClock,
+  CalendarRange,
   ClipboardPlus,
   DoorOpen,
   LayoutDashboard,
@@ -35,6 +36,12 @@ export const NAV_GROUPS = [
         path: '/bookings',
         label: 'Booking Janji Temu',
         icon: CalendarClock,
+        roles: ['admin', 'doctor'],
+      },
+      {
+        path: '/schedules',
+        label: 'Jadwal Dokter',
+        icon: CalendarRange,
         roles: ['admin', 'doctor'],
       },
       {

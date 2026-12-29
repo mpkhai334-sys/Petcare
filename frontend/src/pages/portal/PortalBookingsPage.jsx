@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CalendarClock, Plus, XCircle } from 'lucide-react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { z } from 'zod'
 import { extractApiError } from '@/api/client'
 import { portalApi } from '@/api/portal'
+import { DoctorSlotPicker } from '@/components/schedules/DoctorSlotPicker'
+import { formatDoctorDaysCompact } from '@/components/schedules/scheduleHelpers'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -43,7 +45,7 @@ const bookingSchema = z
       .min(1, 'Tanggal wajib diisi.')
       .refine((val) => val >= getTodayDateInput(), 'Tanggal janji temu tidak boleh di masa lalu.')
       .refine((val) => val <= getMaxBookingDateInput(6), 'Tanggal janji temu maksimal 6 bulan ke depan.'),
-    start_time: z.string().regex(/^\d{2}:\d{2}$/, 'Format jam mulai harus JJ:MM.'),
+    start_time: z.string().regex(/^\d{2}:\d{2}$/, 'Silakan pilih salah satu slot jam praktik yang tersedia.'),
     complaint: z.string().max(1000).optional(),
   })
   .superRefine((data, ctx) => {
@@ -64,6 +66,7 @@ function PortalBookingModal({ isOpen, onClose, pets, services, doctors, initialP
   const appliedPrefillRef = useRef({ pet: false, service: false, doctor: false })
   const {
     register,
+    control,
     handleSubmit,
     reset,
     getValues,
@@ -77,7 +80,7 @@ function PortalBookingModal({ isOpen, onClose, pets, services, doctors, initialP
       service_id: '',
       doctor_id: '',
       booking_date: getTodayDateInput(),
-      start_time: '09:00',
+      start_time: '',
       complaint: '',
     },
   })
@@ -90,12 +93,21 @@ function PortalBookingModal({ isOpen, onClose, pets, services, doctors, initialP
         service_id: initialPrefill?.service_id || '',
         doctor_id: initialPrefill?.doctor_id || '',
         booking_date: getTodayDateInput(),
-        start_time: '09:00',
+        start_time: '',
         complaint: initialPrefill?.complaint || '',
       })
     }
     wasOpenRef.current = isOpen
   }, [isOpen, pets, reset, initialPrefill])
+
+  const selectedDoctorId = useWatch({ control, name: 'doctor_id' })
+  const selectedServiceId = useWatch({ control, name: 'service_id' })
+  const selectedDate = useWatch({ control, name: 'booking_date' })
+  const selectedStartTime = useWatch({ control, name: 'start_time' })
+
+  const serviceField = register('service_id')
+  const doctorField = register('doctor_id')
+  const dateField = register('booking_date')
 
   useEffect(() => {
     if (!isOpen) return
@@ -130,6 +142,7 @@ function PortalBookingModal({ isOpen, onClose, pets, services, doctors, initialP
     mutationFn: (payload) => portalApi.createBooking(payload),
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ['portal-bookings'] })
+      queryClient.invalidateQueries({ queryKey: ['doctor-available-slots'] })
       toast.success(res?.message || 'Janji temu berhasil dibuat.')
       onClose()
     },
@@ -173,7 +186,15 @@ function PortalBookingModal({ isOpen, onClose, pets, services, doctors, initialP
             </option>
           ))}
         </Select>
-        <Select label="Layanan Klinik" error={errors.service_id?.message} {...register('service_id')}>
+        <Select
+          label="Layanan Klinik"
+          error={errors.service_id?.message}
+          {...serviceField}
+          onChange={(e) => {
+            serviceField.onChange(e)
+            setValue('start_time', '')
+          }}
+        >
           <option value="">-- Pilih Layanan --</option>
           {services.map((s) => (
             <option key={s.id} value={s.id}>
@@ -181,25 +202,49 @@ function PortalBookingModal({ isOpen, onClose, pets, services, doctors, initialP
             </option>
           ))}
         </Select>
-        <Select label="Dokter Hewan" error={errors.doctor_id?.message} {...register('doctor_id')}>
+        <Select
+          label="Dokter Hewan"
+          error={errors.doctor_id?.message}
+          {...doctorField}
+          onChange={(e) => {
+            doctorField.onChange(e)
+            setValue('start_time', '')
+          }}
+        >
           <option value="">-- Pilih Dokter --</option>
-          {doctors.map((d) => (
-            <option key={d.id} value={d.id}>
-              {d.name} {d.specialization ? `(${d.specialization})` : ''}
-            </option>
-          ))}
+          {doctors.map((d) => {
+            const days = formatDoctorDaysCompact(d.schedules)
+            return (
+              <option key={d.id} value={d.id}>
+                {d.name} {d.specialization ? `(${d.specialization})` : ''}
+                {days ? ` • ${days}` : ''}
+              </option>
+            )
+          })}
         </Select>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Input
-            label="Tanggal"
-            type="date"
-            min={getTodayDateInput()}
-            max={getMaxBookingDateInput(6)}
-            error={errors.booking_date?.message}
-            {...register('booking_date')}
-          />
-          <Input label="Jam Mulai" type="time" error={errors.start_time?.message} {...register('start_time')} />
-        </div>
+        <Input
+          label="Tanggal"
+          type="date"
+          min={getTodayDateInput()}
+          max={getMaxBookingDateInput(6)}
+          error={errors.booking_date?.message}
+          {...dateField}
+          onChange={(e) => {
+            dateField.onChange(e)
+            setValue('start_time', '')
+          }}
+        />
+        <input type="hidden" {...register('start_time')} />
+        <DoctorSlotPicker
+          cacheScope="portal"
+          doctorId={selectedDoctorId}
+          serviceId={selectedServiceId}
+          date={selectedDate}
+          selectedTime={selectedStartTime}
+          onSelectTime={(time) => setValue('start_time', time, { shouldValidate: true })}
+          fetchSlots={portalApi.getDoctorAvailableSlots}
+          error={errors.start_time?.message}
+        />
         <Textarea label="Keluhan (Opsional)" rows={2} error={errors.complaint?.message} {...register('complaint')} />
         <div className="flex justify-end gap-2 pt-2">
           <Button variant="outline" disabled={mutation.isPending} onClick={onClose}>

@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\BookingController;
 use App\Http\Controllers\Api\ConversationController;
 use App\Http\Controllers\Api\DashboardAiController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\DoctorScheduleController;
 use App\Http\Controllers\Api\MedicalRecordController;
 use App\Http\Controllers\Api\OwnerController;
 use App\Http\Controllers\Api\PetController;
@@ -50,6 +51,11 @@ Route::prefix('v1')->group(function () {
                 Route::apiResource('rooms', RoomController::class)->only(['index', 'show']);
 
                 Route::get('doctors', [UserController::class, 'doctors']);
+                Route::get('doctors/{doctor}/schedules', [DoctorScheduleController::class, 'index']);
+                Route::get('doctors/{doctor}/available-slots', [DoctorScheduleController::class, 'availableSlots']);
+                Route::get('doctor-schedule-overrides', [DoctorScheduleController::class, 'listOverrides']);
+                Route::post('doctor-schedule-overrides', [DoctorScheduleController::class, 'storeOverride']);
+                Route::delete('doctor-schedule-overrides/{doctorScheduleOverride}', [DoctorScheduleController::class, 'destroyOverride']);
 
                 // Booking Module (Fase 5)
                 Route::apiResource('bookings', BookingController::class)->except(['update']);
@@ -119,6 +125,13 @@ Route::prefix('v1')->group(function () {
                 Route::apiResource('services', ServiceController::class)->only(['store', 'update', 'destroy']);
                 Route::apiResource('rooms', RoomController::class)->only(['store', 'update', 'destroy']);
                 Route::apiResource('users', UserController::class);
+
+                // Admin-only Doctor Schedule management & leave approval
+                Route::post('doctors/{doctor}/schedules', [DoctorScheduleController::class, 'store']);
+                Route::put('doctor-schedules/{doctorSchedule}', [DoctorScheduleController::class, 'update']);
+                Route::patch('doctor-schedules/{doctorSchedule}', [DoctorScheduleController::class, 'update']);
+                Route::delete('doctor-schedules/{doctorSchedule}', [DoctorScheduleController::class, 'destroy']);
+                Route::patch('doctor-schedule-overrides/{doctorScheduleOverride}/review', [DoctorScheduleController::class, 'reviewOverride']);
             });
 
             // Customer Portal routes (terisolasi ketat per owner_id)
@@ -128,6 +141,8 @@ Route::prefix('v1')->group(function () {
 
                 Route::get('catalog/services', [PortalController::class, 'catalogServices']);
                 Route::get('catalog/doctors', [PortalController::class, 'catalogDoctors']);
+                Route::get('catalog/doctors/{doctor}/schedules', [DoctorScheduleController::class, 'index']);
+                Route::get('catalog/doctors/{doctor}/available-slots', [DoctorScheduleController::class, 'availableSlots']);
 
                 Route::get('pets', [PortalController::class, 'pets']);
                 Route::post('pets', [PortalController::class, 'storePet']);

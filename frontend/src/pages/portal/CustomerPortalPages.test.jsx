@@ -19,6 +19,7 @@ vi.mock('@/api/portal', () => ({
     cancelBooking: vi.fn(),
     listServices: vi.fn(),
     listDoctors: vi.fn(),
+    getDoctorAvailableSlots: vi.fn(),
     listConversations: vi.fn(),
     createConversation: vi.fn(),
     getConversation: vi.fn(),
@@ -36,6 +37,15 @@ const customerUser = { id: 10, name: 'Budi Santoso', role: 'customer', owner_id:
 describe('Customer Portal Pages', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    portalApi.getDoctorAvailableSlots.mockResolvedValue({
+      data: {
+        day_label: 'Senin',
+        source: 'weekly',
+        windows: [{ start_time: '08:00', end_time: '17:00' }],
+        slots: [{ start_time: '09:00', end_time: '09:30', available: true, reason: 'available' }],
+        weekly_summary: [],
+      },
+    })
   })
 
   it('PortalPetsPage lists customer pets and creates a new pet', async () => {

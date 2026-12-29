@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Booking;
 use App\Models\Conversation;
+use App\Models\DoctorSchedule;
 use App\Models\MedicalRecord;
 use App\Models\Owner;
 use App\Models\Pet;
@@ -55,6 +56,45 @@ class DatabaseSeeder extends Seeder
                 'is_active' => true,
             ],
         ));
+
+        // ── 1B. Jadwal Praktik Spesifik Dokter ───────────────────
+        $doctorScheduleTemplates = [
+            'andi@petcare.id' => [
+                [1, '08:00:00', '12:00:00'], [1, '13:00:00', '17:00:00'],
+                [2, '08:00:00', '12:00:00'], [2, '13:00:00', '17:00:00'],
+                [3, '08:00:00', '12:00:00'], [3, '13:00:00', '17:00:00'],
+                [4, '08:00:00', '12:00:00'], [4, '13:00:00', '17:00:00'],
+                [5, '08:00:00', '12:00:00'], [5, '13:00:00', '17:00:00'],
+            ],
+            'sari@petcare.id' => [
+                [2, '09:00:00', '13:00:00'], [2, '14:00:00', '18:00:00'],
+                [3, '09:00:00', '13:00:00'], [3, '14:00:00', '18:00:00'],
+                [4, '09:00:00', '13:00:00'], [4, '14:00:00', '18:00:00'],
+                [5, '09:00:00', '13:00:00'], [5, '14:00:00', '18:00:00'],
+                [6, '09:00:00', '15:00:00'],
+            ],
+            'budi@petcare.id' => [
+                [1, '09:00:00', '15:00:00'],
+                [3, '09:00:00', '15:00:00'],
+                [5, '09:00:00', '15:00:00'],
+                [6, '08:00:00', '14:00:00'],
+            ],
+        ];
+
+        foreach ($doctors as $doc) {
+            if (! $doc->schedules()->exists() && isset($doctorScheduleTemplates[$doc->email])) {
+                foreach ($doctorScheduleTemplates[$doc->email] as [$day, $start, $end]) {
+                    DoctorSchedule::create([
+                        'doctor_id' => $doc->id,
+                        'day_of_week' => $day,
+                        'start_time' => $start,
+                        'end_time' => $end,
+                        'slot_interval_minutes' => 30,
+                        'is_active' => true,
+                    ]);
+                }
+            }
+        }
 
         // ── 2. Services ───────────────────────────────────────────
         $services = collect([

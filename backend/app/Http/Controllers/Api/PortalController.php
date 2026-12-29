@@ -109,6 +109,7 @@ class PortalController extends Controller
         $doctors = User::query()
             ->where('role', 'doctor')
             ->where('is_active', true)
+            ->with(['schedules' => fn ($q) => $q->where('is_active', true)->orderBy('day_of_week')->orderBy('start_time')])
             ->orderBy('name')
             ->get(['id', 'name', 'role', 'specialization', 'avatar']);
 

@@ -33,6 +33,7 @@ class PublicStaffResource extends JsonResource
             'role' => $this->role,
             'specialization' => $this->specialization,
             'avatar' => self::normalizeAvatar($this->avatar),
+            'schedules' => DoctorScheduleResource::collection($this->whenLoaded('schedules')),
         ];
     }
 }

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { bookingsApi } from '@/api/bookings'
 import { doctorsApi, petsApi, servicesApi } from '@/api/masterData'
+import { schedulesApi } from '@/api/schedules'
 import { BookingsPage } from '@/pages/BookingsPage'
 import { TestProviders } from '@/test/TestProviders'
 
@@ -19,6 +20,12 @@ vi.mock('@/api/masterData', () => ({
   petsApi: { list: vi.fn() },
   servicesApi: { list: vi.fn() },
   doctorsApi: { list: vi.fn() },
+}))
+
+vi.mock('@/api/schedules', () => ({
+  schedulesApi: {
+    getAvailableSlots: vi.fn(),
+  },
 }))
 
 const sampleBookings = {
@@ -60,6 +67,15 @@ describe('BookingsPage', () => {
       data: [{ id: 1, name: 'Pemeriksaan Umum', duration_minutes: 30, price: 100000, is_active: true }],
     })
     doctorsApi.list.mockResolvedValue({ data: [{ id: 2, name: 'Dr. Andi' }] })
+    schedulesApi.getAvailableSlots.mockResolvedValue({
+      data: {
+        day_label: 'Senin',
+        source: 'weekly',
+        windows: [{ start_time: '08:00', end_time: '17:00' }],
+        slots: [{ start_time: '09:00', end_time: '09:30', available: true, reason: 'available' }],
+        weekly_summary: [],
+      },
+    })
   })
 
   it('transitions booking status and enforces doctor-only Selesai button', async () => {

@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\DoctorSchedule;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -35,6 +36,42 @@ class UserFactory extends Factory
             'is_active' => true,
             'remember_token' => Str::random(10),
         ];
+    }
+
+    public function configure(): static
+    {
+        return $this->afterCreating(function (User $user): void {
+            if ($user->role !== 'doctor' || $user->schedules()->exists()) {
+                return;
+            }
+
+            $rows = [];
+            $now = now();
+            for ($day = 1; $day <= 7; $day++) {
+                $rows[] = [
+                    'doctor_id' => $user->id,
+                    'day_of_week' => $day,
+                    'start_time' => '08:00:00',
+                    'end_time' => '20:00:00',
+                    'slot_interval_minutes' => 30,
+                    'is_active' => true,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
+            }
+
+            DoctorSchedule::insert($rows);
+        });
+    }
+
+    /**
+     * Create doctor without default weekly schedules.
+     */
+    public function withoutSchedules(): static
+    {
+        return $this->afterCreating(function (User $user): void {
+            $user->schedules()->delete();
+        });
     }
 
     /**
