@@ -61,15 +61,15 @@ Seluruh tangkapan layar di bawah diambil langsung dari aplikasi web **PetCare** 
 
 ---
 
-## 2. Bukti Eksekusi Automated Testing & Code Quality (28 Des 2026)
+## 2. Bukti Eksekusi Automated Testing & Code Quality (30 Des 2026)
 
 | Suite / Alat Verifikasi | Perintah Eksekusi | Hasil Aktual | Status |
 |---|---|---|---|
-| **Backend Feature & Unit Tests** | `php artisan test --compact` | **`192` passed (`1,213` assertions), `0` failed** | **PASS** |
+| **Backend Feature & Unit Tests** | `php artisan test --compact` | **`199` passed (`1,306` assertions), `0` failed** | **PASS** |
 | **Backend Code Style** | `vendor/bin/pint --test` | **`passed`** (`0` style violations) | **PASS** |
-| **Frontend Static Linter** | `npm run lint` (`oxlint`) | **`0` warnings, `0` errors** (`99` files) | **PASS** |
-| **Frontend Component & Unit Tests** | `npm test` (`vitest run`) | **`17` suites passed, `54` tests passed, `0` failed** | **PASS** |
-| **Frontend Production Build** | `npm run build` (`vite build`) | **`3,099` modules built cleanly** (`0` errors) | **PASS** |
+| **Frontend Static Linter** | `npm run lint` (`oxlint`) | **`0` warnings, `0` errors** (`112` files) | **PASS** |
+| **Frontend Component & Unit Tests** | `npm test` (`vitest run`) | **`21` suites passed, `66` tests passed, `0` failed** | **PASS** |
+| **Frontend Production Build** | `npm run build` (`vite build`) | **`3,108` modules built cleanly** (`0` errors) | **PASS** |
 
 ---
 

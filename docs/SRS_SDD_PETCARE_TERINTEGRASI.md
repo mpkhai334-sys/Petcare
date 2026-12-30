@@ -228,7 +228,9 @@ Sistem backend menggunakan 12 model Eloquent di `backend/app/Models/`: `User`, `
 11. `conversations`: Inbox konsultasi (`owner_id`, `doctor_id`, `subject`, `status`, `last_message_at`).
 12. `messages`: Pesan konsultasi (`conversation_id`, `sender_type`, `sender_id`, `body`, `attachment_path`, `read_at`).
 13. **`ai_triage_logs`**: `id`, `owner_id` (FK `CASCADE`), `pet_id` (nullable FK `NULL ON DELETE`), `symptoms`, `duration_days`, `engine` (`gemini|local_fallback`), `model_name`, `fallback_reason`, `urgency_level`, `summary`, `care_tips` (JSON), `recommended_service_id`, `recommended_doctor_id`, `recommendation_reason`, `sources_used` (JSON), `vaccine_alert`, `user_decision` (`pending|accepted_booking|consulted_chat|dismissed`), `decision_note`, `decided_at`, timestamps.
-14. **Tabel Infrastruktur Laravel (`7` tabel sistem):** `sessions`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs`, dan `password_reset_tokens` (total `20` tabel MySQL 8 InnoDB dari `19` file migrasi).
+14. **`doctor_schedules`**: `id`, `doctor_id` (FK `users`), `day_of_week` (`1` Senin – `7` Minggu), `start_time`, `end_time`, `slot_interval_minutes` (default `30`), `is_active`, timestamps (mendukung multi-shift per hari, dikelola eksklusif oleh Admin).
+15. **`doctor_schedule_overrides`**: `id`, `doctor_id` (FK `users`), `date`, `type` (`off|custom_hours`), `start_time`, `end_time`, `reason`, `status` (`pending|approved|rejected`), `requested_by`, `reviewed_by`, `reviewed_at`, `review_notes`, timestamps (alur pengajuan izin Dokter dan persetujuan Admin dengan validasi anti-bentrok booking aktif). *(Kolom `pets.photo_path` turut ditambahkan pada migrasi `2026_12_30_000001` untuk penyimpanan foto hewan privat.)*
+16. **Tabel Infrastruktur Laravel (`7` tabel sistem):** `sessions`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs`, dan `password_reset_tokens` (total `22` tabel MySQL 8 InnoDB dari `21` file migrasi).
 
 ### 7.2 Kontrak Endpoint REST API Utama (`/api/v1/*`)
 Lihat spesifikasi lengkap seluruh endpoint di [Laporan Dokumentasi CRUD API](LAPORAN_DOKUMENTASI_CRUD_API.md) dan koleksi siap uji di [PetCare_API_CRUD.postman_collection.json](PetCare_API_CRUD.postman_collection.json) (`13` folder).
@@ -242,8 +244,8 @@ Lihat spesifikasi lengkap seluruh endpoint di [Laporan Dokumentasi CRUD API](LAP
 | ID FR (SRS) | Controller / Service (SDD) | Sequence | Tabel DB (SDD) | Layar UI (SPA) |
 |---|---|---|---|---|
 | FR-001 s.d. FR-003 | `AuthController`, `AccountRecoveryController`, `AccountSecurityService`, `RoleMiddleware`, `EnsureUserIsActive` | SQ-01 | `users`, `owners`, `personal_access_tokens`, `password_reset_tokens` | `/login`, `/register`, `/forgot-password`, `/reset-password`, `/verify-email` |
-| FR-004 s.d. FR-007 | `OwnerController`, `PetController`, `PortalController` | SQ-02 | `owners`, `pets` | `/patients`, `/portal/pets` |
-| FR-008 | `ServiceController`, `RoomController`, `UserController` | — | `services`, `rooms`, `users` | `/catalog`, `/staff` |
+| FR-004 s.d. FR-007 | `OwnerController`, `PetController`, `PetService`, `PortalController` | SQ-02 | `owners`, `pets` (`photo_path`) | `/patients`, `/portal/pets` |
+| FR-008 | `ServiceController`, `RoomController`, `UserController`, `DoctorScheduleController`, `DoctorScheduleService` | — | `services`, `rooms`, `users`, `doctor_schedules`, `doctor_schedule_overrides` | `/catalog`, `/staff`, `/schedules` |
 | FR-009 s.d. FR-013 | `BookingController`, `BookingService`, `PortalController` | SQ-02 | `bookings`, `services`, `pets` | `/bookings`, `/portal/bookings` |
 | FR-014 | `ReservationController`, `ReservationService` | SQ-02 | `reservations`, `rooms` | `/reservations` |
 | FR-015 s.d. FR-017 | `MedicalRecordController`, `MedicalRecordService` | SQ-03 | `medical_records`, `pets`, `bookings` | `/medical-records`, `/portal/medical-records` |
@@ -257,7 +259,7 @@ Lihat spesifikasi lengkap seluruh endpoint di [Laporan Dokumentasi CRUD API](LAP
 | Mata Kuliah Terintegrasi | Dosen Pengampu | Artefak Acuan dari SRS/SDD | Hasil Implementasi Terverifikasi |
 |---|---|---|---|
 | **Analisis & Perancangan Sistem (`IF301`)** | Meidyan Permata Putri, S.Kom., M.Kom. | Bab 1–4 & 7 (Elisitasi, FR/NFR, BPMN, Use Case, Activity, ERD) | Spesifikasi kebutuhan `FR-001..030`, `UC-01..12`, & 9 diagram SVG terintegrasi |
-| **Rekayasa Perangkat Lunak (RPL)** | Atin Triwahyuni, S.T., M.Eng. | Bab 5–8 (SDLC, Class, Sequence, State, Deployment, RTM) | Arsitektur Laravel 13 + React 19 modular, Docker Compose, & dokumen SRS/SDD v3.0 Final |
-| **Metode Pengujian** | Atin Triwahyuni, S.T., M.Eng. | Bab 1.4, Bab 4, & Bab 8 + 4 Dokumen Bukti QA | **Alpha 100% (10/10 skenario + 192 PHPUnit + 54 Vitest PASS)**, evaluasi **5 responden kampus**, & Bug Log `BUG-01..06` |
+| **Rekayasa Perangkat Lunak (RPL — `IF303`)** | Atin Triwahyuni, S.T., M.Eng. | Bab 5–8 (`IF303-CPMK1` SDLC & `IF303-CPMK2` dokumentasi kebutuhan/desain) | Arsitektur Laravel 13 + React 19 modular, Docker Compose, & dokumen SRS/SDD v3.0 Final |
+| **Metode Pengujian** | Atin Triwahyuni, S.T., M.Eng. | Bab 1.4, Bab 4, & Bab 8 + 4 Dokumen Bukti QA (`CPMK-1` & `CPMK-2`) | **Alpha 100% (10/10 skenario + 199 PHPUnit + 66 Vitest PASS)**, evaluasi **5 responden kampus**, & Bug Log `BUG-01..06` |
 | **Pemrograman Web Lanjutan (PWL)** | Intra Swadaya Hidayat, S.Kom., M.Kom. | Bab 5, 6, & 7 (REST API, Sanctum RBAC, Reverb, Hybrid AI, Deploy) | Aplikasi full-stack + Hybrid AI (Zero-PII & Human Oversight) live di `https://petcareku.web.id` |
 | **Technopreneurship** | Muhammad Fajar Ariwibowo, S.E., M.M. | Bab 1 (Problem Statement, Stakeholder, Scope) & Bab 6 | Model bisnis B2B SaaS klinik + Customer Portal gratis, analitik pendapatan/retensi, & Pitch Deck |

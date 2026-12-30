@@ -91,7 +91,7 @@
       border-radius: 18px;
       padding: 13px 16px;
       display: grid;
-      grid-template-columns: 1.02fr 1.05fr 0.96fr 1.27fr;
+      grid-template-columns: 1.38fr 1.02fr 0.88fr 1.15fr;
       gap: 12px;
       box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
     }
@@ -386,8 +386,10 @@
     <section class="meta-strip">
       <div class="meta-col">
         <div class="meta-title navy">🎯 1. CPMK</div>
-        <div class="meta-text">
-          Mampu merancang aplikasi web full-stack terintegrasi basis data, menerapkan fitur AI secara etis &amp; aman, menganalisis insight bisnis digital, serta menguji kualitas sistem (Alpha &amp; Beta).
+        <div class="meta-text" style="font-size: 9.6px; line-height: 1.3;">
+          <strong>MP:</strong> <strong>CPMK-1</strong> Menyusun kasus uji untuk memverifikasi perangkat lunak; <strong>CPMK-2</strong> Menerapkan teknik pengujian unit, integrasi, dan sistem.<br />
+          <strong>RPL (IF303):</strong> <strong>IF303-CPMK1</strong> Menerapkan tahapan SDLC dalam pengembangan perangkat lunak; <strong>IF303-CPMK2</strong> Menyusun dokumentasi kebutuhan dan desain perangkat lunak.<br />
+          <em>[Tambahkan manual di Canva: CPMK Ansis, Techno, &amp; PWL]</em>
         </div>
       </div>
       <div class="meta-col">
@@ -469,7 +471,7 @@
         <div class="features-head">⚙️ Fitur utama</div>
         <ul class="features-list">
           <li><strong>Login &amp; RBAC 3 Peran:</strong> Sanctum token (<em>Admin</em>, <em>Doctor</em>, <em>Customer</em>), verifikasi email &amp; lupa sandi (Resend), rate limiter, &amp; proteksi demo.</li>
-          <li><strong>CRUD &amp; 14 Tabel Relasional:</strong> Pasien, katalog, booking anti-bentrok, reservasi ruangan, EMR private, &amp; <strong>Buku Vaksin Digital</strong>.</li>
+          <li><strong>CRUD &amp; 15 Tabel Domain Relasional:</strong> Pasien + <strong>upload foto hewan</strong>, <strong>jadwal spesifik dokter &amp; izin cuti</strong>, booking slot otomatis, reservasi ruangan, EMR private, &amp; <strong>Buku Vaksin Digital</strong>.</li>
           <li><strong>Dashboard Analitik:</strong> KPI pendapatan/kunjungan, grafik Recharts tren &amp; spesies, jadwal harian.</li>
           <li><strong>2 Fitur Hybrid AI:</strong> <em>PetCare AI Assistant</em> (triase gejala &amp; rekomendasi layanan/dokter) + <em>AI Clinic Insight</em>.</li>
           <li><strong>Chat Konsultasi Realtime:</strong> WebSocket Laravel Reverb 2 arah dengan lampiran terproteksi.</li>
@@ -487,7 +489,7 @@
           <div class="card-body">
             <p><strong>Stack:</strong> React 19 + Vite 8 + Tailwind v4 • Laravel 13 REST API + Sanctum + Reverb + Resend • MySQL 8.0 • Gemini 2.5 Flash + Local Rule Engine.</p>
             <p><strong>Metode &amp; Deploy:</strong> Iterative Incremental + TDD; Docker Compose 5 Container di Cloud VPS Ubuntu 24.04 + Cloudflare Full (Strict) SSL.</p>
-            <p><strong>ERD Inti:</strong> <code>users</code>, <code>owners</code>, <code>pets</code>, <code>services</code>, <code>rooms</code>, <code>bookings</code>, <code>reservations</code>, <code>medical_records</code>, <code>vaccination_records</code>, <code>conversations</code>, <code>ai_triage_logs</code>.</p>
+            <p><strong>ERD Inti:</strong> <code>users</code>, <code>owners</code>, <code>pets</code>, <code>services</code>, <code>rooms</code>, <code>doctor_schedules</code>, <code>doctor_schedule_overrides</code>, <code>bookings</code>, <code>reservations</code>, <code>medical_records</code>, <code>vaccination_records</code>, <code>conversations</code>, <code>ai_triage_logs</code>.</p>
           </div>
         </div>
       </div>
@@ -511,11 +513,11 @@
       <div>
         <div class="card-title" style="margin-bottom: 3px;">Hasil pengujian (Quality Assurance)</div>
         <div class="qa-metrics">
-          <span><strong>Alpha:</strong> 10/10 skenario sistem LULUS (100% pasca-retest) • <strong>192 PHPUnit + 54 Vitest PASS</strong></span>
-          <span><strong>Beta:</strong> Evaluasi <strong>5 responden kampus</strong> (umpan balik UX &amp; alur nyata terverifikasi)</span>
+          <span><strong>Alpha:</strong> 10/10 skenario sistem LULUS (100% pasca-retest) • <strong>199 PHPUnit + 66 Vitest PASS</strong></span>
+          <span><strong>Beta:</strong> Evaluasi <strong>5 responden kampus</strong> &amp; pemenuhan revisi dosen (foto hewan + jadwal spesifik dokter)</span>
         </div>
         <div class="card-body">
-          <strong>Temuan &amp; perbaikan utama:</strong> Mengganti konten Latin menjadi kasus klinis Bahasa Indonesia (masukan Mirza), timeline slot ruangan harian (masukan Tegar), perbaikan async pre-fill dropdown booking AI, cache refresh sekali-pakai, &amp; guardrail keamanan dosis obat (<code>BUG-01</code> s.d. <code>BUG-06</code> tuntas).
+          <strong>Temuan &amp; perbaikan utama:</strong> Konten klinis Bahasa Indonesia (Mirza), timeline slot ruangan (Tegar), upload foto hewan privat &amp; jadwal spesifik dokter + approval izin Admin (revisi dosen), perbaikan async pre-fill booking AI, cache refresh sekali-pakai, &amp; guardrail anti-dosis obat (<code>BUG-01</code> s.d. <code>BUG-06</code> tuntas).
         </div>
       </div>
     </section>
